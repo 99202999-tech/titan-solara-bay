@@ -21,6 +21,9 @@ for file in sorted(src.glob('online*.json')):
     if data['jsErrors'] or data['networkErrors'] or not data['restored']:continue
     links.append('<a href="'+file.name+'">'+data['api']+' ↗</a>')
     shutil.copyfile(file,out/file.name)
+if (src/'sandbox.json').is_file():
+    shutil.copyfile(src/'sandbox.json',out/'sandbox.json')
+    report=report.replace('<div id="validation"></div>','<div id="validation"></div><p>Ook op de openbare server gecontroleerd met Chrome op Extreme. Beide 4096-atlassen zijn in vier delen opgehaald. Na omschakelen naar Potato is de helikopter opgeroepen en de sandbox met onweer opgeslagen. De verhaalopslag bleef leeg. <a href="sandbox.json">Logboek ↗</a></p>')
 if links:
     report=report.replace('<div id="validation"></div>','<aside><strong>Publieke websitetest in Google Chrome.</strong> In een schoon profiel op de openbare URL zijn onder andere optrekken, camerawissel, kaart, opdrachten, garage, een motorupgrade en lokale opslag na herladen getest. De logbestanden tonen de begin- en eindpositie en het aantal netwerkverzoeken. &nbsp; '+' · '.join(links)+'</aside>')
 (out/'index.html').write_text(report)

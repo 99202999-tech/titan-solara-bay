@@ -416,7 +416,9 @@ class Titan {
        this.camera=new Camera(this.cfg)
        const initial=[]
        this.sim=new Simulation(this.stream,this.cfg,save,(...ev)=>initial.push(ev))
-       this.sim.emit=this.onEvent
+       // A home-screen benchmark uses a disposable world. No save, including
+       // the automatic save on blur or quit, may escape to the sandbox slot.
+       this.sim.emit=bench?()=>{}:this.onEvent
        this.sim.drawExtras=(models,cam)=>{
          this.effects.draw(models,this.sim,cam,this.camera.photo?0:this.currentDt)
          if(!this.camera.photo)this.guidance.draw(models,this.sim)
@@ -495,7 +497,10 @@ class Titan {
     this.stream.retarget(sim.focus.x,sim.focus.z)
     this.hud.root.hidden=true
     this.monitor.hide()
-    if(fromHome)this.quit()
+    if(fromHome){
+       this.sim=null
+       this.quit()
+    }
     else this.sound.radio(sim.save.radio)
     this.menu('settings',{tab:'test'})
     if(cancelled)toast({text:'Prestatietest gestopt',icon:'monitor'})
