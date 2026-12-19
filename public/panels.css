@@ -300,3 +300,101 @@
 .g-info h4 span{font-size:1em}
 .g-info .palette{gap:.47em}
 
+
+/* Keep the actions accessible at 720p, in split screen and portrait. */
+.g-info{padding:1em 1.24em}
+.g-info .upgrade{min-height:3.3em;padding:.57em .3em}
+.g-info .g-bars{margin:.65em 0}
+.g-info .p-actions{margin-top:.7em}
+.g-info h2{margin-bottom:.14em}
+.pause-item{min-height:2em}
+@media (max-width:1024px),(max-height:620px){
+ #panel{--px:3.4vw;--py:3.2vh;font-size:clamp(12px,1.56vw,15px)}
+ .p-wrap{gap:1.75vh}
+ .quick-grid button{min-height:7em;padding:1.1em}
+ .job-art{height:15.5vh}
+ .g-info{padding:.86em}
+ .job-stats{column-gap:1em}
+ .g-item{gap:.4em;font-size:.95em}
+ .quality{grid-template-columns:repeat(4,1fr)}
+ .g-controls{font-size:.9em}
+}
+@media (max-width:770px){
+ .pause-layout{grid-template-columns:43% 1fr;gap:4%}
+ .sand-cols,.two-col,.credits-grid,.guides,.bind-grid{grid-template-columns:100%;gap:1em}
+ .job-stats{grid-template-columns:1fr}
+ .p-setting{gap:.6em}
+ .p-range{width:53%;gap:.3em}
+ .p-range output{width:3.3em}
+ .quick-grid button{padding:.95em;min-height:6.4em}
+ .quick-grid b{font-size:1.35em}
+ .p-h{gap:.55em}
+ .job-pick{padding:.9em;gap:.56em}
+ .brief-txt{padding:1em}
+ .panel-name h1{font-size:2.55em}
+ .g-info{padding:.75em}
+ .g-controls{left:50%}
+ .g-controls button{padding:0 .7em}
+}
+@media (max-aspect-ratio:7/6){
+ #panel.garage-screen{--py:1.5vh}
+ .garage-brand{font-size:.75em}
+ .garage-brand small,.garage-view footer span{display:none}
+ .g-list,.g-info{top:45%;bottom:calc(var(--py) + 4em)}
+ .g-stage{top:4.7em;bottom:55%;left:0;right:0}
+ .g-list{width:36%}
+ .g-info{width:57%}
+ .g-controls{transform:none;left:auto;right:var(--px)}
+ .g-item{flex-direction:column;align-items:flex-start;padding:.6em .84em}
+ .g-item img{width:100%;height:4.3em}
+ .g-item span{display:block}
+ .g-item small{display:block}
+ .g-info h2{font-size:1.73em}
+ .g-info .p-tab{padding:.4em .72em}
+ .g-info .btn{min-width:0;white-space:normal}
+}
+@media (max-width:580px){
+ #panel{font-size:13px;--px:4.5vw;--py:2.7vh}
+ .p-header,.panel-balance{gap:.7em}
+ .panel-name h1{font-size:clamp(20px,7.36vw,32px)}
+ .panel-balance span{font-size:1.15em}
+ .p-wrap .lead,.note,.save-entry{padding:1em}
+ .p-tab{min-height:3.1em;padding:.76em}
+ .p-tabs{max-width:100%}
+ .p-wrap h2{font-size:1.88em}
+ .pause-layout{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);gap:1em}
+ .pause-nav{display:grid;grid-template-columns:1fr 1fr;padding:.52em 1em}
+ .pause-item{font-size:1.23em;padding:.48em .62em;min-height:2.35em;gap:.48em}
+ .pause-item kbd{display:none}
+ .quick-grid{grid-template-columns:1fr 1fr;gap:.63em}
+ .book-view{grid-template-columns:100%;grid-template-rows:35% minmax(0,1fr);gap:1em}
+ .job-pick{min-height:3.5em}
+ .job-stats{grid-template-columns:1fr 1fr}
+ .quality .p-tab{font-size:.91em;padding:.7em .1em}
+ .quality{gap:4px}
+ .job-art{min-height:5.7em;height:11vh}
+ .brief-actions{padding:.65em 1em}
+ .p-foot{font-size:.88em}
+ .foot-actions{justify-content:flex-end}
+ .foot-actions .btn{padding:.7em .9em}
+ .p-foot>button kbd{display:none}
+ .stat-cards,.award-grid{grid-template-columns:1fr 1fr}
+ .p-setting>span{min-width:0}
+ .device small{overflow-wrap:anywhere}
+ .device .p-h{flex-wrap:wrap}
+ .g-info .g-bars{font-size:.9em}
+}
+@media (max-height:480px){
+ .p-wrap{gap:1vh}
+ .panel-name h1{font-size:2.25em}
+ .p-foot{font-size:.87em}
+ .quick-grid{align-content:start}
+ .job-art{min-height:5.3em}
+ .p-tab{min-height:2.65em;padding:.65em 1em}
+ .g-controls{font-size:.82em}
+ .g-list,.g-info,.g-stage{top:calc(var(--py) + 3.75em);bottom:calc(var(--py) + 3.32em)}
+}
+
+.duo textarea{display:block;width:100%;margin:.65em 0;resize:none;min-height:4.7em;background:#060f20;color:#fff4da;border:1px solid #6cc3d489;border-radius:.25em;padding:.8em;font:14px/1.35 monospace;user-select:text;letter-spacing:normal;text-transform:none}
+.duo label{display:block;margin:1.55em 0 .45em}
+.duo p{margin:.75em 0}

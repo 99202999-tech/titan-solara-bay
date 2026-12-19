@@ -11,7 +11,7 @@ function set(m){
    m.tube([0,-.52,0],[0,-.02,0],4.7,80,0x596373,26)
    m.tube([0,-.22,0],[0,-.165,0],4.72,80,0x49f2f1,4)
    m.box(0,-.57,0,66,.08,66,0x233141,26)
-   const pos=(i,y,r)=>[Math.cos(i*TAU/80)*r,y,Math.sin(i*TAU/80)*r]
+   const pos=(i,y,r)=>[Math.cos(i*TAU/80)*r*(r>10?2.75:1),y,Math.sin(i*TAU/80)*r*(r>10?2.75:1)]
    for(let i=0;i<80;i++){
      m.quad(pos(i,-.01,4.35),pos(i+1,-.01,4.35),pos(i+1,-.01,4.415),pos(i,-.01,4.415),0x6ce1eb,4)
      m.quad(pos(i,-.01,4.57),pos(i+.8,-.01,4.57),pos(i+.8,-.01,4.592),pos(i,-.01,4.592),0xd6e8ed,4)
@@ -71,10 +71,10 @@ export class Garage {
    const width=innerWidth,height=innerHeight,ratio=width/height
    const portrait=ratio<1.17
    const down=portrait?.0:-.01
-   const distance=scale*Math.max(5.85,(portrait?7.1:12.45)/ratio)*this.zoom
+   const distance=scale*Math.max(8.15,(portrait?9.8:21.1)/ratio)*this.zoom
    const a=this.angle,c=Math.cos(a),s=Math.sin(a)
-   const right=distance*.64*ratio*(portrait?0:.045)
-   const aim=spec.height*(large?.48:.45)+(v.kind==='boat'?.73:0)-distance*(portrait?.166:down)
+   const right=distance*.64*ratio*(portrait?0:.024)
+   const aim=spec.height*(large?.48:.45)+(v.kind==='boat'?.73:0)-distance*(portrait?.149:down)
    const eye=[s*distance-right*c,aim+distance*this.height,-c*distance-right*s]
    const target=[-right*c,aim,-right*s]
    r.frames=0
@@ -90,7 +90,7 @@ export class Garage {
    m.car(v,true)
    for(let i=0;i<10;i++){
      const a=i/10*TAU
-     m.glow(12.38*scale*Math.sin(a),1.7*scale,12.38*scale*Math.cos(a),4.3*scale,0x40b5ff,.23,44,3.8)
+     m.glow(34.88*scale*Math.sin(a),1.7*scale,34.88*scale*Math.cos(a),4.3*scale,0x40b5ff,.23,44,3.8)
    }
    m.flat(0,.01,0,spec.width*1.52,spec.length*1.25,40,0x061124,.55)
    r.end()

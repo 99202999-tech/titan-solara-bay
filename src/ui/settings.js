@@ -44,7 +44,7 @@ function settingsBody(p,which){
  const O=(name,label,list,note='')=>choose(label,name,c[name],list,note)
  if(which==='picture'){
    return `<div class="lead device"><div class="p-h"><span>${icon('monitor')} Aanbevolen &nbsp; · &nbsp; <b class="fg-aqua">${hw.preset}</b></span>${btn('recommend','Advies toepassen','spark','small')}</div>
-    <p>${deviceDescription(hw)}</p><small>${esc(app.r?.backend.deviceName||hw.gpu)}</small></div>
+    <p>${deviceDescription(hw)}</p><small>${esc(app.r?.backend.deviceName||hw.gpu)}${hw.calibration?' · Startmeting '+hw.calibration.preset+' · '+hw.calibration.size.join('×')+' · '+hw.calibration.ms.toFixed(1)+' ms ('+hw.calibration.count+' beelden)':''}</small></div>
     ${section('Kwaliteitsprofiel')}
     <div id="quality-options" class="quality">${[...Object.keys(PRESETS),'Custom'].map(x=>tab('preset:'+x,x,c.preset===x)).join('')}</div>
     ${T('autoQuality','Automatisch profiel','Voert bij het laden een korte test uit en verlaagt zo nodig de kwaliteit. Een handmatig profiel schakelt dit uit.')}
@@ -156,6 +156,11 @@ export function settingInput(p,el,commit){
        const active=button.dataset.act==='preset:Custom'
        button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))
     }
+ }
+ if(k==='autoQuality'&&c.autoQuality&&commit){
+    applyPreset(c,app.hw.preset);app.hw.calibration=null
+    if(app.sim){app.r.auto.reset();app.stream.retarget(app.sim.focus.x,app.sim.focus.z);app.sim.population.refresh(true)}
+    p.refresh()
  }
  if(k==='scale'||k==='dynamic')app.r?.auto.reset()
  if(commit){

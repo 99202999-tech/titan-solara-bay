@@ -1,4 +1,4 @@
-import {probe,preferences,storePreferences,keyLabel,applyPreset} from './core/config.js'
+import {PRESETS,probe,preferences,storePreferences,keyLabel,applyPreset} from './core/config.js'
 import {clamp} from './core/math.js'
 import {Renderer} from './render/renderer.js'
 import {Models} from './render/models.js'
@@ -309,6 +309,7 @@ class Titan {
    this.animate()
  }
  quit(){
+    this.peers?.close()
     this.persist()
     this.state='home'
     this.controls.clear();this.controls.unlockPointer()
@@ -335,8 +336,42 @@ class Titan {
     old.replaceWith(old.cloneNode(false))
     this.r=null;this.stream=null
  }
+ async calibrate(cam){
+    const {hw,cfg,r}=this
+    if(!cfg.autoQuality||hw.calibration?.backend===r.backend.name)return
+    this.load(.99,'Beeldkwaliteit meten')
+    const {device,gl}=r.backend
+    const px=new Uint8Array(4)
+    const sync=async()=>{
+      if(device)await device.queue.onSubmittedWorkDone()
+      else gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)
+    }
+    await sync()
+    const samples=[],start=performance.now()
+    // Submit complete 3D frames using the actual startup scene. Exclude shader warmup.
+    do{
+       const t=performance.now()
+       this.models.draw(this.sim,cam,dt)
+       await sync()
+       samples.push(performance.now()-t)
+    }while(samples.length<12&&performance.now()-start<340)
+    const median=samples.slice().sort((x,y)=>x-y)[samples.length>>1]
+    hw.calibration={backend:r.backend.name,preset:cfg.preset,ms:median,count:samples.length,size:[r.w,r.h]}
+    const names=Object.keys(PRESETS),rank=names.indexOf(cfg.preset)
+    const pressure=median*cfg.goal/1000
+    if(rank>0&&pressure>1.26){
+      hw.preset=names[Math.max(0,rank-(pressure>2.32?2:1))]
+      applyPreset(cfg,hw.preset)
+      this.sim.population.refresh(true)
+      r.auto.reset()
+      this.stream.retarget(this.sim.focus.x,this.sim.focus.z)
+      this.models.draw(this.sim,cam,dt)
+    }
+    r.auto.reset()
+ }
  async start(mode,override=null){
     if(this.state==='loading')return
+    this.peers?.close()
     const bench=mode==='benchmark'
     const save=override||(!bench?loadProfile(mode):fresh('sandbox'))
     const intro=!save.intro
@@ -402,6 +437,7 @@ class Titan {
        await nextFrame()
        const cam=this.camera.calculate(this.sim,0)
        this.models.draw(this.sim,cam,this.currentDt)
+       if(!bench)await this.calibrate(cam)
        this.load(1,'Welkom in Solara Bay')
        await nextFrame()
        if(this.state!=='loading')return

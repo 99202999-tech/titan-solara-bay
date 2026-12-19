@@ -3,6 +3,7 @@ import {icon} from './icons.js'
 import {settings,settingsAction,settingInput,bindCode} from './settings.js'
 import {book,logbook,result,startJob} from './book.js'
 import {serviceAction,serviceInput,serviceView,albumView} from './services.js'
+import {convoy,connect} from './convoy.js'
 import {Garage} from './garage.js'
 import {Arcade} from './arcade.js'
 import {rankFor,rankName} from '../game/explore.js'
@@ -49,7 +50,7 @@ function pause(p){
  const list=[
    ['resume','play','Verder spelen'],['go:map','map','Kaart','map'],['go:jobs','flag','Opdrachten','jobs'],
    ['go:garage','garage','Garage','garage'],['go:log','book','Logboek'],['go:quick','cube','Snelmenu','phone'],
-   ...(sim.sandbox?[['go:sandbox','sun','Sandbox','sandbox']]:[]),
+   ...(sim.sandbox?[['go:sandbox','sun','Sandbox','sandbox'],['go:convoy','user','Samen rijden']]:[]),
    ['go:settings','settings','Instellingen'],['go:help','help','Handleiding'],['home','home','Hoofdmenu']
  ]
  const nav=list.map(([act,i,label,k],index)=>`<button class="pause-item ${index===0?'resume':''}" data-act="${act}">${icon(i)}<span>${label}</span>${k?key(k,cfg):''}</button>`).join('')
@@ -174,7 +175,7 @@ export class Panels {
        this.arcade.open(host,actions,id)
        return
     }
-    const fn={pause,quick,credits,help,settings,jobs:book,log:logbook,result}[id]
+    const fn={pause,convoy,quick,credits,help,settings,jobs:book,log:logbook,result}[id]
     host.innerHTML=fn?fn(this):serviceView(this)||help(this)
     if(this.loadAlbum)albumView(this)
     this.ensure()
@@ -189,6 +190,7 @@ export class Panels {
     if(!act)return
     const [a,v,n]=act.split(':'),app=this.app,s=app.sim
     if(a!=='back')app.sound.ui('confirm')
+    if(a.startsWith('duo-')){connect(this,a);return}
     if(this.garage?.action(a,v,n))return
     switch(a){
       case 'back':this.back();break
