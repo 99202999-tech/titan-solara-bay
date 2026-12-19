@@ -100,8 +100,8 @@ export class Models {
      this.person({...driver,action:'moto',x,y,z},true,mount)
    }
    if(spec.kind!=='boat'&&d<95){
-     const h=car.ground??y,shadow=spec.kind==='heli'?clamp((30-y+h)/30)*.57:.72
-     if(y-h<30)this.flat(x,h+.045,z,spec.width*1.64,spec.length*1.23,40,0x0b1021,shadow,dir,car.pitch||0)
+     const h=car.ground??y,shadow=spec.kind==='heli'?clamp((30-y+h)/30)*.57:.85
+     if(y-h<30)this.flat(x,h+.082,z,spec.width*1.79,spec.length*1.46,40,0x0b1021,shadow,dir,car.pitch||0)
    }
    if((r.atmo.night>.24||brake||key==='patrol')&&d<120){
      for(const s of [-1,1]){
@@ -166,7 +166,7 @@ export class Models {
          this.animated(o,flags,d);count++
          continue
        }
-       const variant=lod===0?o.variant||0:0
+       const variant=lod===0||lod===1&&quality>1?o.variant||0:0
        const id=(plants?'tree':'decor')+key+lod+(plants?variant:'')
        const model=this.get(id,m=>plants?plant(m,key,lod,variant):landmark(m,key,lod))
        b.place(model,x,y,z,rot,scale,flags,o.color)

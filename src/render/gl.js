@@ -24,6 +24,8 @@ export class GLBackend {
  }
  async init(sources){
   const gl=this.gl
+  this.materials=[null,null]
+  this.half=!!gl.getExtension('EXT_color_buffer_float')
   const ext=gl.getExtension('KHR_parallel_shader_compile')
   const shaders=[]
   for(const name of programs){
@@ -67,6 +69,11 @@ export class GLBackend {
   this.textures.push(tex)
   return tex
  }
+ setMaterial(i,levels){
+  const old=this.materials[i]
+  this.materials[i]=levels?this.upload(levels,false):null
+  if(old){this.gl.deleteTexture(old);this.textures.splice(this.textures.indexOf(old),1)}
+ }
  createMesh({vertices,indices}){
   if(!indices.length)return null
   const gl=this.gl
@@ -106,7 +113,7 @@ export class GLBackend {
     return tex
   }
   const depth=create(gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST)
-  const rgb=color?create(gl.COLOR_ATTACHMENT0,gl.RGBA8,gl.LINEAR):null
+  const rgb=color?create(gl.COLOR_ATTACHMENT0,this.hdr?gl.RGBA16F:gl.RGBA8,gl.LINEAR):null
   if(!color){gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Ongeldige framebuffer')
   const t={fb,depth,rgb,w,h}
@@ -121,13 +128,14 @@ export class GLBackend {
   }
   this.targets.length=0
  }
- resize(w,h,shadow,res,post){
+ resize(w,h,shadow,res,post,hdr=false){
+  this.hdr=hdr&&this.half&&post
   this.clearTargets()
   this.w=this.canvas.width=w;this.h=this.canvas.height=h
   this.shadow=this.target(shadow||1,shadow||1,false)
   this.reflection=this.target(Math.max(1,Math.floor(w*res)),Math.max(1,Math.floor(h*res)))
   this.main=post?this.target(w,h):{fb:null,w,h}
-  this.targetBytes=this.targets.reduce((n,t)=>n+t.w*t.h*(t.rgb?8:4),0)
+  this.targetBytes=this.targets.reduce((n,t)=>n+t.w*t.h*(t.rgb?(this.hdr?12:8):4),0)
  }
  bind(t){
   const gl=this.gl
@@ -188,6 +196,7 @@ export class GLBackend {
     this.drawPass(batch,CAST,'shadow')
   }
   this.texture(0,this.sourceTex[0]);this.texture(1,this.sourceTex[1]);this.texture(2,this.shadow.depth)
+  this.texture(4,this.materials[0]||this.sourceTex[0]);this.texture(5,this.materials[1]||this.sourceTex[0])
   if(frame.mirror){
     this.texture(3,this.sourceTex[0])
     this.uniforms(frame.mirror)

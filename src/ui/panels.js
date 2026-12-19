@@ -38,7 +38,7 @@ function credits(p){
  <section><h3>Techniek</h3><p>WebGPU, WebGL 2, Web Audio en een afzonderlijke worker voor de wereld. Matrixberekeningen met gl-matrix. Lettertypen via Fontsource.</p>
  <h3>Licenties</h3><p><a target="_blank" rel="noopener" href="./gl-matrix-LICENSE.txt">gl-matrix</a> · ${['Barlow','Barlow Condensed','Yellowtail','Teko','Orbitron','Space Grotesk'].map(f=>`<a target="_blank" rel="noopener" href="./fonts/${f.toLowerCase().replaceAll(' ','-')}-LICENSE.txt">${f}</a>`).join(' · ')}</p>
  </section></div>
- <div class="p-actions"><a class="btn" href="./rapport/" target="_blank" rel="noopener">${icon('monitor')} Testverslag</a><a class="btn" href="./downloads/TITAN-broncode.zip" download>${icon('save')} Broncode</a>${btn('go:help','Handleiding','help')}</div>
+ <div class="p-actions"><a class="btn" href="./rapport/" target="_blank" rel="noopener">${icon('monitor')} Testverslag</a><a class="btn" href="./downloads/" target="_blank" rel="noopener">${icon('save')} Broncode</a>${btn('go:help','Handleiding','help')}</div>
  </div>`
  return p.layout('Credits','',body,'credits','TITAN · Solara Bay')
 }

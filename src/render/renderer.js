@@ -5,7 +5,7 @@ import {DEG,clamp} from '../core/math.js'
 import {GLBackend} from './gl.js'
 import {GPUBackend} from './gpu.js'
 import {uniformSize,fields} from './shaders.js'
-import {makeTextures} from './textures.js'
+import {makeTextures,Surfaces} from './textures.js'
 import {lightAt} from './lighting.js'
 import {AutoScale} from '../core/config.js'
 function uniforms(){
@@ -23,7 +23,7 @@ export class Renderer {
  static async create(canvas,cfg,hardware,failure=()=>{}){
    const requested=cfg.backend
    let backend,warning=''
-   const preferGPU=requested==='WebGPU'||(requested==='Auto'&&hardware.webgpu&&!hardware.soft&&hardware.preset!=='Low')
+   const preferGPU=requested==='WebGPU'||(requested==='Auto'&&hardware.webgpu&&!hardware.soft&&!['Low','Potato'].includes(hardware.preset))
    const textures=await makeTextures(cfg.detail<1.1)
    if(preferGPU){
      try{
@@ -51,6 +51,8 @@ export class Renderer {
  constructor(backend,cfg,hw,warning){
    this.backend=backend;this.canvas=backend.canvas;this.cfg=cfg;this.hw=hw;this.warning=warning
    this.batch=new Batch()
+   this.surfaces=new Surfaces(backend)
+   this.surfaces.update(cfg.textures||0)
    this.auto=new AutoScale(cfg)
    this.u=uniforms();this.v=uniforms()
    this.view=mat4.create();this.proj=mat4.create()
@@ -70,11 +72,11 @@ export class Renderer {
    const ceiling=Math.min(1920/ww,1080/hh)
    const scale=Math.min(ceiling,this.auto.scale*fxScale*Math.min(dpr,ceiling))
    const w=Math.max(4,Math.round(ww*scale/2)*2),h=Math.max(4,Math.round(hh*scale/2)*2)
-   const post=Boolean(cfg.aa==='FXAA'||cfg.ao||cfg.bloom||cfg.blur||cfg.brightness!==100||cfg.contrast!==104||cfg.saturation!==106||cfg.vignette!==15)
-   const key=[w,h,cfg.shadow,cfg.reflection,post].join()
+   const post=Boolean(cfg.hdr||cfg.ssr||cfg.dof||cfg.shafts||cfg.aa==='FXAA'||cfg.ao||cfg.bloom||cfg.blur||cfg.brightness!==100||cfg.contrast!==104||cfg.saturation!==106||cfg.vignette!==15)
+   const key=[w,h,cfg.shadow,cfg.reflection,post,cfg.hdr,ww,hh].join()
    if(this.sizeKey===key&&!force)return
    this.sizeKey=key;this.width=ww;this.height=hh;this.w=w;this.h=h;this.post=post
-   this.backend.resize(w,h,cfg.shadow,cfg.reflection,post)
+   this.backend.resize(w,h,cfg.shadow,cfg.reflection,post,cfg.hdr)
  }
  model(fn){
    const m=new Mesh()
@@ -105,6 +107,7 @@ export class Renderer {
   return true
  }
  begin(cam,weather,elapsed,dt,lights={}){
+   this.surfaces.update(this.cfg.textures||0)
    this.auto.sample(dt)
    this.resize()
    const {u,v,cfg}=this,eye=cam.eye,target=cam.target
@@ -140,6 +143,9 @@ export class Renderer {
    u.lamp.set(lights.pos||[0,0,0,0]);u.axis.set(lights.axis||[0,0,0,0])
    u.params.set([cfg.draw,clamp(l.night*1.4+l.rain*.48),cfg.shadow>=2048?1:0,1])
    u.tone.set([cfg.brightness*.01,cfg.saturation*.01,cfg.vignette*.01,cfg.contrast*.01]);u.misc.set([near,lights.damage||0,0,0])
+   u.envFx.set([cfg.ssr*.01,cfg.dof*.01,cfg.shafts*.01,this.backend.hdr?1:0])
+   u.surface.set([this.surfaces.current,cfg.relief*.01,cfg.clouds,cfg.bounce*.01])
+   u.misc[2]=cam.focus||Math.max(7,vec3.distance(cam.eye,cam.target)+2);u.misc[3]=cfg.preset==='Potato'?1:0
    v.data.set(u.data);v.params[3]=-1;v.eye[1]=-v.eye[1];v.view[3]=0
    this.batch.begin()
    return this.batch
@@ -149,5 +155,5 @@ export class Renderer {
    b.render(this.batch,{cast:!!this.cfg.shadow,main:this.u.data,mirror:this.mirror?this.v.data:null})
    this.frames++
  }
- dispose(){this.backend.dispose()}
+ dispose(){this.surfaces.stop();this.backend.dispose()}
 }

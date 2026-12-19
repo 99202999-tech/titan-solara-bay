@@ -47,6 +47,7 @@ function settingsBody(p,which){
     <p>${deviceDescription(hw)}</p><small>${esc(app.r?.backend.deviceName||hw.gpu)}</small></div>
     ${section('Kwaliteitsprofiel')}
     <div id="quality-options" class="quality">${[...Object.keys(PRESETS),'Custom'].map(x=>tab('preset:'+x,x,c.preset===x)).join('')}</div>
+    ${T('autoQuality','Automatisch profiel','Voert bij het laden een korte test uit en verlaagt zo nodig de kwaliteit. Een handmatig profiel schakelt dit uit.')}
     ${O('backend','Renderengine',['Auto','WebGPU','WebGL 2'],app.r?'Actief · '+app.r.backend.name+'. Wijziging na terugkeer naar het hoofdmenu.':'Auto kiest de beschikbare engine voor je apparaat.')}
     ${O('limit','FPS-limiet',[30,45,60,75,90,120,144,165,240,[0,'Onbeperkt']])}
     ${T('dynamic','Dynamische resolutie','Past de interne resolutie aan bij zware scènes.')}
@@ -59,15 +60,23 @@ function settingsBody(p,which){
  if(which==='details')return `${section('Wereld')}
     ${R('draw','Zichtafstand',600,3600,50,' m')}
     ${R('detail','Modeldetail',.45,2,.01,'×')}
+    ${O('textures','Materiaaltexturen',[[0,'Uit'],[512,'512 px'],[1024,'1K'],[2048,'2K'],[4096,'4K']])}
+    ${R('relief','Oppervlaktereliëf',0,140,1,'%')}
     ${R('traffic','Verkeer',0,120,1,'')}
     ${R('people','Voetgangers',0,140)}
     ${section('Licht en effecten')}
     ${O('shadow','Dynamische schaduwen',[[0,'Uit'],[512,'512 px'],[1024,'1024 px'],[2048,'2048 px'],[3072,'3072 px'],[4096,'4096 px']])}
-    ${O('reflection','Waterreflecties',[[0,'Omgeving'],[.25,'Laag'],[.35,'Hoog'],[.52,'Ultra']])}
+    ${O('reflection','Waterreflecties',[[0,'Omgeving'],[.25,'Laag'],[.35,'Hoog'],[.52,'Ultra'],[.67,'Extreme'],[1,'Cinematic']])}
+    ${R('ssr','Schermreflecties bij regen',0,100,1,'%')}
+    ${R('bounce','Indirect licht',0,100,1,'%')}
+    ${O('clouds','Wolken',[[0,'Lichtgewicht'],[1,'Dynamisch'],[2,'Volumetrisch'],[3,'Volumetrisch +']])}
+    ${R('shafts','Zonnestralen',0,100,1,'%')}
+    ${R('dof','Scherptediepte',0,100,1,'%')}
+    ${T('hdr','HDR en tonemapping','Hoger kleurbereik bij de lichtberekening. Uitvoer in SDR.')}
     ${R('ao','Omgevingsocclusie',0,100,1,'%')}
     ${R('bloom','Lichtgloed',0,100,1,'%')}
     ${R('blur','Bewegingsonscherpte',0,80,1,'%')}
-    ${R('particles','Deeltjes',0,150,1,'%')}
+    ${R('particles','Deeltjes',0,200,1,'%')}
     ${section('Kleur')}
     ${R('brightness','Helderheid',60,145,1,'%')}
     ${R('contrast','Contrast',70,130,1,'%')}
@@ -141,7 +150,8 @@ export function settingInput(p,el,commit){
  if(!Object.hasOwn(c,k))return
  c[k]=optionValue(el,c[k])
  if(tuneKeys.has(k)){
-    c.preset='Custom'
+    c.preset='Custom';c.autoQuality=false
+    const auto=p.root.querySelector('[data-opt=autoQuality]');if(auto)auto.checked=false
     for(const button of p.root.querySelectorAll('#quality-options button')){
        const active=button.dataset.act==='preset:Custom'
        button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))
@@ -181,7 +191,7 @@ function setSlot(p,save){
 export function settingsAction(p,action,v){
  const app=p.app,c=app.cfg,sim=app.sim
  const preset=key=>{
-   applyPreset(c,key);app.saveOptions();app.r?.auto.reset()
+   applyPreset(c,key);c.autoQuality=action==='recommend';app.saveOptions();app.r?.auto.reset()
    if(sim){app.stream.retarget(sim.focus.x,sim.focus.z);sim.population.refresh(true)}
    p.refresh()
  }

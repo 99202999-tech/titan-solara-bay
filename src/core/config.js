@@ -1,10 +1,14 @@
 import {clamp} from './math.js'
 export const PRESETS={
- Low:   {scale:85,dynamic:true,goal:30,limit:60,draw:1000,detail:0.68,traffic:16,people:18,shadow:0,reflection:0,ao:0,bloom:0,aa:'Off',blur:0,particles:40},
- Medium:{scale:100,dynamic:true,goal:45,limit:60,draw:1500,detail:1,traffic:30,people:32,shadow:1024,reflection:0,ao:0,bloom:0,aa:'FXAA',blur:0,particles:75},
- High:  {scale:100,dynamic:true,goal:60,limit:120,draw:2100,detail:1.28,traffic:52,people:56,shadow:2048,reflection:0.35,ao:45,bloom:45,aa:'FXAA',blur:9,particles:100},
- Ultra: {scale:100,dynamic:true,goal:60,limit:144,draw:3150,detail:1.65,traffic:80,people:96,shadow:3072,reflection:0.52,ao:70,bloom:58,aa:'FXAA',blur:15,particles:145}
+ Potato: {scale:60,dynamic:true,goal:30,limit:60,draw:650,detail:.5,traffic:9,people:10,shadow:0,reflection:0,ao:0,bloom:0,aa:'Off',blur:0,particles:18,textures:0,relief:0,clouds:0,ssr:0,shafts:0,dof:0,hdr:false,bounce:0},
+ Low: {scale:85,dynamic:true,goal:30,limit:60,draw:1000,detail:.68,traffic:16,people:18,shadow:0,reflection:0,ao:0,bloom:0,aa:'Off',blur:0,particles:40,textures:512,relief:30,clouds:1,ssr:0,shafts:0,dof:0,hdr:false,bounce:35},
+ Medium: {scale:100,dynamic:true,goal:45,limit:60,draw:1500,detail:1,traffic:30,people:32,shadow:1024,reflection:0,ao:0,bloom:20,aa:'FXAA',blur:0,particles:75,textures:1024,relief:56,clouds:1,ssr:0,shafts:0,dof:0,hdr:false,bounce:54},
+ High: {scale:100,dynamic:true,goal:60,limit:120,draw:2100,detail:1.28,traffic:52,people:56,shadow:2048,reflection:.35,ao:46,bloom:43,aa:'FXAA',blur:7,particles:100,textures:2048,relief:84,clouds:2,ssr:0,shafts:27,dof:0,hdr:true,bounce:72},
+ Ultra: {scale:100,dynamic:true,goal:60,limit:144,draw:2850,detail:1.56,traffic:72,people:80,shadow:3072,reflection:.52,ao:62,bloom:50,aa:'FXAA',blur:10,particles:125,textures:2048,relief:100,clouds:2,ssr:40,shafts:44,dof:0,hdr:true,bounce:85},
+ Extreme: {scale:100,dynamic:true,goal:60,limit:144,draw:3300,detail:1.82,traffic:92,people:108,shadow:4096,reflection:.67,ao:72,bloom:56,aa:'FXAA',blur:13,particles:165,textures:4096,relief:113,clouds:3,ssr:67,shafts:58,dof:9,hdr:true,bounce:95},
+ Cinematic: {scale:100,dynamic:false,goal:30,limit:60,draw:3600,detail:2,traffic:104,people:128,shadow:4096,reflection:1,ao:79,bloom:62,aa:'FXAA',blur:15,particles:200,textures:4096,relief:124,clouds:3,ssr:85,shafts:72,dof:28,hdr:true,bounce:100}
 }
+
 export const DEFAULT_KEYS={
  forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',enter:'KeyF',use:'KeyE',jump:'Space',sprint:'ShiftLeft',
  down:'KeyQ',camera:'KeyC',reset:'KeyR',lookBack:'KeyV',horn:'KeyH',radio:'KeyT',photo:'KeyB',map:'KeyM',
@@ -29,17 +33,17 @@ export function probe(){
  const mobile=/Android|Mobile|CrOS/i.test(navigator.userAgent)
  const heavy=/RTX (40[7-9]|[5-9][0-9]|309|308)|RX [79][89]|M[345] Max/i.test(gpu)
  const dedicated=/NVIDIA|GeForce|Radeon RX|RTX|Apple M|Arc A/i.test(gpu)
- const preset=soft||mobile||cpu<=4||memory<4?'Low':heavy?'Ultra':dedicated?'High':/Intel\(R\) (HD|UHD)|Chrome OS/i.test(gpu)?'Low':'Medium'
+ const preset=soft?'Potato':mobile||cpu<=4||memory<4?'Low':heavy?'Ultra':dedicated?'High':/Intel\(R\) (HD|UHD)|Chrome OS/i.test(gpu)?'Low':'Medium'
  ctx?.getExtension('WEBGL_lose_context')?.loseContext()
  return {preset,cpu,memory,gpu,soft,webgl:!!ctx,webgpu:!!navigator.gpu,mobile}
 }
 export const configKey='titan.solara.config.v1'
 export function preferences(hw,defaultsOnly=false){
- const initial={preset:hw.preset,...PRESETS[hw.preset],backend:'Auto',meter:0,volume:62,music:36,fx:75,mute:false,
+ const initial={autoQuality:true,preset:hw.preset,...PRESETS[hw.preset],backend:'Auto',meter:0,volume:62,music:36,fx:75,mute:false,
    sensitivity:1,shake:32,invert:false,autoCam:true,fov:66,km:true,hud:true,guide:true,mini:true,subtitles:true,compass:true,
    brightness:100,saturation:106,contrast:104,vignette:15,flashes:true,units:'km',reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
    bindings:{...DEFAULT_KEYS},autoSave:true,trafficAssist:true,steering:1,gamepad:true,touch:'Auto',mapRotate:true}
- if(hw.soft)Object.assign(initial,{scale:65,goal:30})
+
  try{
   const c=!defaultsOnly&&JSON.parse(localStorage.getItem(configKey))
   if(c&&typeof c==='object')for(const [k,v] of Object.entries(initial)){

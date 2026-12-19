@@ -11,6 +11,7 @@ window.initStreet=async(gpu,preset)=>{
  const issues=[]
  const r=await Renderer.create(document.getElementById('scene'),cfg,hw,msg=>{issues.push(msg);console.error(msg)})
  const rendererTime=performance.now()
+ await r.surfaces.ready; if(r.surfaces.error)throw Error(r.surfaces.error)
  const s=new Stream(r)
  await s.boot()
  const models=new Models(r,s)
@@ -30,6 +31,7 @@ window.initStreet=async(gpu,preset)=>{
    let cam={first:fp,fov,eye:[x-Math.sin(d)*back,y+2.69,z+Math.cos(d)*back],target:[x+Math.sin(d)*4,y+1,z-Math.cos(d)*4]}
    if(fp)cam={first:true,fov:66,near:.045,eye:[x+.055,y+1.009,z+.395],target:[x-8,y+.41,z+.395]}
    await s.warm(x,z)
+   r.frames=0
    const before=performance.now()
    models.draw(sim,cam,0)
    if(r.backend.device)await r.backend.device.queue.onSubmittedWorkDone()

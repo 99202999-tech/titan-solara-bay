@@ -36,7 +36,7 @@ function labels(size) {
  }
  return levels(new Uint8Array(c.getImageData(0,0,size,size).data.buffer),size)
 }
-function levels(bytes,n){
+export function levels(bytes,n){
  const result=[{size:n,data:bytes}]
  while(n>1){
    const size=n>>1
@@ -83,4 +83,49 @@ export function encodeBC1({data,size}){
    dst[p++]=lookup;dst[p++]=lookup>>8;dst[p++]=lookup>>16;dst[p++]=lookup>>24
  }
  return dst
+}
+export class Surfaces {
+ constructor(backend){
+   this.backend=backend
+   this.current=0
+   this.target=null
+   this.sizes=[0,0]
+   this.bytes=0
+   this.pending=null
+ }
+ update(size){
+    if(this.target===size)return
+    this.stop()
+    this.target=size;this.error=null
+    if(!size){
+       this.backend.setMaterial(0,null);this.backend.setMaterial(1,null)
+       this.sizes.fill(0);this.current=this.bytes=0
+       this.ready=Promise.resolve(false)
+       return
+    }
+    const worker=this.worker=new Worker('./maps-worker.js',{type:'module',name:'TITAN • Oppervlakken'})
+    this.ready=new Promise(done=>{this.finish=done})
+    const fail=msg=>{
+       this.error=msg
+       console.warn('Materiaalstream',msg)
+       this.stop()
+    }
+    worker.onerror=e=>fail(e.message)
+    worker.onmessage=({data})=>{
+       if(worker!==this.worker)return
+       if(data.error){fail(data.error);return}
+       try{
+         this.backend.setMaterial(data.index,data.mips)
+         this.sizes[data.index]=size
+         this.current=Math.min(...this.sizes)
+         this.bytes=Math.ceil(this.sizes.reduce((a,s)=>a+s*s*16/3,0))
+         if(data.index===1){this.finish(true);this.finish=null;this.stop()}
+       }catch(e){fail(e.message)}
+    }
+    worker.postMessage({size})
+ }
+ stop(){
+   this.worker?.terminate();this.worker=null
+   this.finish?.(false);this.finish=null
+ }
 }

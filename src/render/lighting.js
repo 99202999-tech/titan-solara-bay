@@ -30,14 +30,14 @@ export function lightAt(w,draw){
  const direct=dayLightStrength*.69+(1-daylight)*.36
  const moon=sunAngle+Math.PI
  const beta=h<5.4||h>18.8?moon:sunAngle
- const sun=unit([Math.cos(beta),Math.max(.066,Math.sin(beta)),Math.cos(beta)*.22-.31])
+ const sun=unit([Math.cos(beta),Math.max(.066,Math.sin(beta)),-.61*Math.cos(beta)-.19])
  const rain=w.rain??0,cover=w.cloud??.18,veil=w.mist??0
  const v=clamp(cover*.69+rain*.32+veil*.42)
- const gray=lerp(.23,.94,daylight)
+ const gray=lerp(.36,.94,daylight)
  const cloudy=(idx,c)=>mixVec(color(idx),rgb(c).map(n=>n*gray),v)
  const flash=w.flash||0
  const key=cloudy(6,0xb9c9df).map(x=>x*direct*(1-.82*v))
- const ambient=cloudy(5,0xccdeec).map(x=>x*lerp(.71,.79,daylight)*(1-.18*rain))
+ const ambient=cloudy(5,0xccdeec).map(x=>x*lerp(.82,.79,daylight)*(1-.08*rain))
  const horizon=cloudy(2,0xdce9ed),zenith=cloudy(1,0x526683)
  const sky=cloudy(3,0xbcc9da)
  const fog=cloudy(4,0xc7d7e1)

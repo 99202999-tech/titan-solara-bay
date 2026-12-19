@@ -151,6 +151,56 @@ function highrise(m,b,lod){
         }
       }
    }
+   // Keep the cadence of the bays aligned with the procedural facade UVs.
+   if(lod===0 && h>lobby+3){
+     const rows=Math.max(1,Math.round((h-lobby)/3.45)),bay=(h-lobby)/rows
+     const trim=shade(body,.73)
+     const trimH=isTower?.13:.25
+     for(let i=1;i<rows;i++){
+       if(i>7&&i%3!==0)continue
+       const fy=y+lobby+i*bay
+       if(!deco&&!hotel)floorTrim(m,x,fy,z,w-setback,d-setback,trim,.24,trimH)
+     }
+     for(const q of [-1,1]){
+       const face=z+q*(d-setback)*.5
+       const edge=x+q*(w-setback)*.5
+       const spanX=Math.max(2,Math.round((w-setback)/(isTower?2.45:3.72)))
+       const spanZ=Math.max(2,Math.round((d-setback)/(isTower?2.45:3.72)))
+       for(let j=1;j<spanZ;j+=2){
+          const cz=z+(j/spanZ-.5)*(d-setback)
+          m.box(edge,y+(h+lobby)*.5,cz,.49,h-lobby,isTower?.14:.34,trim,isTower?2:27)
+       }
+       if(!hotel)for(let j=1;j<spanX;j+=2){
+          const cx=x+(j/spanX-.5)*(w-setback)
+          m.box(cx,y+(h+lobby)*.5,face,isTower?.15:.37,h-lobby,.51,trim,isTower?2:27)
+       }
+       // Deep shopfront canopies, soffit lighting and striped fabric valances.
+       const streetZ=z+q*(d*.5+1.04)
+       if(q!==side){
+         m.box(x,y+lobby-.42,streetZ,w*.94,.34,2.38,isTower?metal:shade(accent,.72),isTower?2:0)
+         m.box(x,y+lobby-.58,streetZ+q*1.15,w*.94,.14,.12,isTower?0x99deec:accent,5)
+       }
+       m.box(edge+q*1.18,y+lobby-.28,z,2.1,.28,d*.9,dark,2)
+       m.box(edge+q*2.15,y+lobby-.45,z,.17,.22,d*.9,accent,5)
+       for(let j=1;j<5;j++){
+         m.box(edge+q*.5,y+lobby*.44,z+d*(j-2.5)*.24,.76,lobby*.88,.55,shade(body,.79),27)
+       }
+       if(!isTower&&!hotel&&!deco){
+         const bw=(w-setback)/spanX
+         for(let j=1;j<spanX-1;j+=3){
+           const cx=x+(j+.5-spanX*.5)*bw
+           for(let k=1;k<Math.min(5,rows);k++){
+              if((j+mark)%4===0)continue
+              const height=y+lobby+k*bay
+              m.box(cx,height,face+q*.72,bw*1.3,.19,1.63,tileWhite)
+              m.box(cx,height+.55,face+q*1.46,bw*1.28,.92,.075,0x608593,3)
+              m.box(cx,height+1.04,face+q*1.46,bw*1.31,.082,.14,metal,2)
+              for(let a of [-1,1])m.box(cx+a*bw*.627,height+.55,face+q*.77,.12,1.03,1.52,trim)
+           }
+         }
+       }
+     }
+   }
    if(mark%3!==1||style==='shop'){
      const tw=Math.min(11.5,w*.77),height=Math.min(2.15,lobby*.53)
      m.box(x,y+lobby-.64,front+side*.61,tw+.29,height+.24,1.34,0x2d3948)

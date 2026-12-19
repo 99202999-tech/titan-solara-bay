@@ -409,7 +409,7 @@ class Titan {
        if(bench){this.startBenchmark(true);return}
        this.resume()
        if(intro)this.persist()
-       if(this.hw.soft&&intro)toast({text:'Softwareweergave gedetecteerd · profiel Low aanbevolen',tone:'gold',icon:'monitor'})
+       if(this.hw.soft&&intro)toast({text:'Softwareweergave gedetecteerd · profiel Potato aanbevolen',tone:'gold',icon:'monitor'})
     }catch(error){this.fail(error)}
  }
  fail(error){

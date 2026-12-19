@@ -32,7 +32,7 @@ export function buildRoad(m,e,lod){
  span(-h,h,y+rim,surface,type==='gravel'?23:17)
  if(!grid&&!bridge&&!tunnel){
     for(const s of [-1,1]){
-     span(h*s,(h+1.49)*s,y+rim,0x928979,26)
+     strip(a.junction?Math.min(.48,(a.half||6)/len):0,b.junction?Math.max(.52,1-(b.half||6)/len):1,h*s,(h+1.49)*s,y+rim-.022,0x928979,26)
      wall((h+1.47)*s,(h+1.47)*s,y+rim,-.8,0x867f75,26)
     }
  }

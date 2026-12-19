@@ -10,14 +10,17 @@ import {BLEND,MAIN,MIRROR,CAST} from './batch.js'
 // A fixed-size pool holds the fields that survive from one frame to the next.
 // Rain, the flock animations and insect paths are evaluated analytically.
 const PUFF=0, DROP=1, SPARK=2, CIRCLE=3, WAKE=4, BOOST=5, PRINT=6, CHIP=7
+const LOCAL=0, WEATHER=1, WATER=2
 const MAX_PARTICLES=832, MAX_TRACKS=336, MAX_RAIN=2304
 const WHITE=0xffffff,STRAND=0
 const {sin,cos,sqrt,abs,min,max}=Math
 const makeParticle=()=>({
- kind:0,age:0,life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,size:0,grow:0,color:0,alpha:0,extra:0,floor:0
+ kind:0,source:0,age:0,life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,size:0,grow:0,color:0,alpha:0,extra:0,floor:0
 })
 const makeTrack=()=>({matrix:transform(),age:0,life:0,color:0,alpha:0})
 const coords=()=>({x:0,y:0,z:0})
+const tunnel=(x,y,z)=>isTunnel(x,z)&&y<tunnelY(z)+8.8
+const underDeck=(road,y)=>road?.e.bridge&&y<road.y-1&&road.dist<road.e.half+.7
 const tint=(color,r,g,b)=>clamp((color>>16)*r,0,255)<<16|
  clamp(((color>>8)&255)*g,0,255)<<8|clamp((color&255)*b,0,255)|0
 
@@ -55,6 +58,29 @@ function rotorTrail(m){
        m.quad(point(a,.49),point(a,4.01),point(b,4.01),point(b,.49),0x202433,MAT.RAIN,uv)
        m.quad(point(a,4.01),point(a,4.24),point(b,4.24),point(b,4.01),0xffcf63,MAT.RAIN,uv)
     }
+ }
+}
+function bowCrest(m){
+ // One side of a breaking wave. The leading edge follows the lower chine.
+ // As it rolls outwards the crest rises, folds over and merges with the wake.
+ const rail=[
+    // longitudinal position, hull width, breaking width, height
+    [-2.86,.382,.32,.07],[-2.35,.651,.58,.34],[-1.85,.795,.91,.53],
+    [-1.16,.896,1.14,.67],[-.44,.975,1.32,.64],[.18,1.046,1.51,.49],
+    [.95,1.058,1.52,.32],[1.68,1.004,1.37,.19],[2.43,.97,1.62,.02]
+ ]
+ const section=[[0,0],[.24,.68],[.49,1],[.67,.88],[1,0]]
+ const point=(i,j)=>{
+   const [z,w,b,h]=rail[i],[across,lift]=section[j]
+   return [w+across*b,.035+h*lift,z+.35*across]
+ }
+ for(let i=1;i<rail.length;i++){
+   const v=i/(rail.length-1),u=(i-1)/(rail.length-1)
+   for(let j=1;j<section.length;j++){
+     const a=section[j-1][0],b=section[j][0]
+     m.quad(point(i-1,j-1),point(i,j-1),point(i,j),point(i-1,j),WHITE,MAT.FOAM,
+       [[a,u],[a,v],[b,v],[b,u]])
+   }
  }
 }
 function makeWiper(m){
@@ -116,7 +142,7 @@ export class Effects {
    this.rainOffset=0;this.wiperClock=0;this.beadOffset=0
    this.sunCheck=0;this.sunVisibility=0
    this.sim=null;this.cam=null
-   this.enabled=false;this.sheltered=false;this.rng=random(.4175)
+   this.enabled=false;this.source=LOCAL;this.enclosed=this.sheltered=false;this.rng=random(.4175)
  }
  impact({force,x,y,z}){
    if(force<2||this.hitCount>=this.hits.length)return
@@ -134,7 +160,7 @@ export class Effects {
  put(kind,life,x,y,z,vx,vy,vz,size,grow,color,alpha,extra=0,floor=0){
    const i=this.count<MAX_PARTICLES?this.count++:this.overwrite++%MAX_PARTICLES
    const p=this.particles[i]
-   p.kind=kind;p.life=life;p.age=0
+   p.kind=kind;p.source=this.source;p.life=life;p.age=0
    p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz
    p.size=size;p.grow=grow;p.color=color;p.alpha=alpha;p.extra=extra;p.floor=floor
  }
@@ -178,6 +204,7 @@ export class Effects {
    this.tread=models.get('fx-tread',makeTread)
    this.quads[STRAND]=models.get('fx-strand',makeStrand)
    this.blades=models.get('fx-rotor',rotorTrail)
+   this.crest=models.get('fx-crest',bowCrest)
    this.wiper=models.get('fx-wiper',makeWiper)
    this.gull=models.get('fx-gull',gullBody)
    this.wing=models.get('fx-wing',gullWing)
@@ -206,11 +233,20 @@ export class Effects {
    }
    const {eye}=cam
    const road=sim.roads.nearest(eye[0],eye[2],16)
-   this.sheltered=!!sim.inRoom||
-     isTunnel(eye[0],eye[2])&&eye[1]<tunnelY(eye[2])+7.8||
-     !!(road?.e.bridge&&eye[1]<road.y-1&&road.dist<road.e.half+.7)
-   this.flocks()
+   const room=!!sim.inRoom
+   this.enclosed=room||tunnel(...eye)||tunnel(p.x,p.y,p.z)
+   this.sheltered=this.enclosed||!!underDeck(road,eye[1])
+   const flashes=!this.sheltered&&sim.cfg.flashes&&!sim.cfg.reduced
+   if(!flashes){
+     this.boltLife=0;this.lastFlash=sim.weather.flash
+   }
+   if(room){
+     if(this.dt>0)this.evolve()
+     this.hitCount=0;this.skidding=false;this.sim=null;this.cam=null
+     return
+   }
    if(!this.sheltered){
+      this.flocks()
       this.haze()
       if(eye[1]<83)this.surf()
       if(quality>=.65&&!sim.cfg.reduced&&this.wet<.18)this.sunlight()
@@ -218,15 +254,23 @@ export class Effects {
    if(this.dt>0){
      this.evolve()
      this.collisions(p)
-     if(!this.sheltered&&this.wet>.12)this.puddles()
+     if(!this.sheltered&&this.wet>.12){
+       this.source=WEATHER
+       this.puddles()
+       if(this.wet>.35&&quality>=.55)this.traffic()
+     }
+     this.source=v?.kind==='boat'||!v&&p.swimming?WATER:LOCAL
      if(v?.kind==='heli')this.downwash(v)
-     else if(v?.kind==='boat')this.wake(v)
+     else if(v?.kind==='boat'){
+       if(!this.enclosed)this.wake(v)
+     }
      else if(v)this.wheels(v)
-     else this.steps(p)
+     else if(!p.swimming||!this.enclosed)this.steps(p)
+     this.source=LOCAL
      if(v&&v.damage>.5)this.engineSmoke(v)
-     if(!this.sheltered&&this.wet>.35&&quality>=.55)this.traffic()
    }
    this.paintTracks()
+   if(v?.kind==='boat'&&!this.enclosed&&v.speed>2)this.bowWave(v)
    if(v&&v.kind!=='boat'&&v.kind!=='heli')this.tyreMist(v)
    if(v?.kind==='heli'&&!cam.first&&v.rotorSpeed>.15&&v.model){
      transform(0,2.996,0,0,v.rotor,0,1,1,1,this.root)
@@ -243,7 +287,7 @@ export class Effects {
        }
      }
      if(this.wet<.28&&this.night>.24)this.fireflies()
-     if(sim.cfg.flashes&&!sim.cfg.reduced)this.lightning()
+     if(flashes)this.lightning()
    }
    this.sim=null;this.cam=null
  }
@@ -290,6 +334,7 @@ export class Effects {
    const eye=this.cam.eye,r=this.r
    for(let i=0;i<this.count;i++){
      const p=this.particles[i],{x,y,z,kind,size,color}=p
+     if(p.source===WEATHER&&this.sheltered||p.source===WATER&&this.enclosed)continue
      const f=p.age/p.life,life=1-f,g=size+p.grow*f
      if(!r.visible(x,y,z,g*1.4))continue
      const range=(x-eye[0])**2+(y-eye[1])**2+(z-eye[2])**2
@@ -301,7 +346,9 @@ export class Effects {
         this.puff(x,y,z,g,g*p.extra,MAT.SMOKE,color,alpha)
      }else if(kind===DROP){
         if(range<.73)continue
-        this.streak(x,y,z,p.vx*.028,p.vy*.028,p.vz*.028,size,color,p.alpha*(1-f*f))
+        const boat=p.extra===2&&this.cam.first&&this.sim.vehicle?.kind==='boat'?this.sim.vehicle:null
+        const dx=boat?p.vx-boat.vx:p.vx,dz=boat?p.vz-boat.vz:p.vz
+        this.streak(x,y,z,dx*.026,p.vy*.026,dz*.026,size,color,p.alpha*(1-f*f))
      }else if(kind===CIRCLE){
         this.flat(x,y,z,g,g,0,MAT.RING,color,alpha)
      }else if(kind===WAKE){
@@ -321,7 +368,7 @@ export class Effects {
         if(range<.74)continue
         const speed=.047*(.36+life*.64)
         this.streak(x,y,z,p.vx*speed,p.vy*speed,p.vz*speed,size,color,p.alpha*(1-f*f))
-        this.puff(x,y,z,.32,.32,MAT.FLARE,0xff790e,alpha*.8)
+        if(this.sim.cfg.flashes&&!this.sim.cfg.reduced)this.puff(x,y,z,.32,.32,MAT.FLARE,0xff790e,alpha*.8)
      }
    }
  }
@@ -532,7 +579,7 @@ export class Effects {
    for(const v of this.sim.vehicles){
      if(v===p||v.hidden||v.speed<8||v.kind==='boat'||v.kind==='heli')continue
      const dist=(v.x-p.x)**2+(v.z-p.z)**2
-     if(dist>54*54||!this.r.visible(v.x,v.y,v.z,6))continue
+     if(dist>54*54||tunnel(v.x,v.y,v.z)||!this.r.visible(v.x,v.y,v.z,6))continue
      if(r()>this.dt*11*this.quality*this.wet*clamp(v.speed/16))continue
      const side=r()<.5?-1:1,def=VEHICLES[v.key]
      const rear=def.length*.46
@@ -582,6 +629,39 @@ export class Effects {
    if(s>.69&&surface!=='paved'&&this.wet<.27){
      this.put(PUFF,.62,x,p.y+.13,z,-tx*.27,.54,-tz*.27,.26,.81,
        surface==='grass'?this.soil:this.dust,.28,.74)
+   }
+ }
+
+ // The leading crest sits on the chines. Spray from the bow travels with the
+ // hull for a moment before peeling away, visible over the rails from the helm.
+ bowWave(v){
+   const tx=sin(v.dir),tz=-cos(v.dir),t=this.sim.time,r=this.rng
+   const speed=ease(2,27,v.speed),roll=clamp(v.roll*2.7,-.51,.51)
+   const chop=.76+.13*sin(t*8.14)+.11*sin(t*12.98)
+   const n=this.emit(4,82*speed*chop/sqrt(max(1,this.quality)))
+   for(let side=-1;side<=1;side+=2){
+     const power=clamp(speed*(chop+.14-side*roll))
+     const x=v.x+tx*1.95-tz*side*.94,z=v.z+tz*1.95+tx*side*.94
+     const crest=transform(v.x,0,v.z,0,-v.dir,0,side,.09+power*.8,1,this.root)
+     this.r.batch.instance(this.crest,crest,BLEND,this.foam,WHITE,0,0,power*(this.cam.first?.61:.91))
+     this.flat(x-tx*2.33-tz*.65*side,.043,z-tz*2.33+tx*.65*side,
+       1.83,6.53,v.dir-side*.286,MAT.FOAM,this.foam,.87*power)
+     const dx=-tx*2.75-tz*side*1.16,dz=-tz*2.75+tx*side*1.16
+     this.streak(x+dx*.56,.18+power*.27,z+dz*.56,dx,power*.29,dz,.37+power*.97,this.foam,.47*power,MAT.SMOKE)
+   }
+   for(let i=0;i<n;i++){
+     const side=r()<.5?1:-1
+     const strength=clamp(chop-.83*side*roll,.53,1.22)
+     const reach=r(1.78,2.51),lateral=side*r(.85,1.18)
+     const x=v.x+tx*reach-tz*lateral,z=v.z+tz*reach+tx*lateral
+     const spray=side*r(1.67,4.2)*speed,jet=v.speed*r(.82,.975)
+     const vx=tx*jet-tz*spray,vz=tz*jet+tx*spray
+     const lift=r(2.9,5.67)*speed*strength
+     if(i%3===0&&r()<.46){
+       this.put(PUFF,.24,x,.35,z,vx,lift*.85,vz,.22,.71,this.foam,.3*speed,.73)
+     }else{
+       this.put(DROP,.53,x,.24,z,vx,lift,vz,r(.012,.029),0,this.foam,.87*speed,2,.028)
+     }
    }
  }
 
@@ -647,7 +727,7 @@ export class Effects {
       if(abs(h-v.ground)>1.77)continue
       const speed=r(5,12)*power
       const vx=(ax+az*.23)*speed,vz=(az-ax*.23)*speed
-      const damp=water||this.wet>.24
+      const damp=water||!this.sheltered&&this.wet>.24
       const tint=damp?this.mist:this.dust
       if(i<n){
          this.put(PUFF,r(.65,1.26),x,h+.29,z,vx,r(.52,1.83),vz,r(1.94,3.42),r(1.82,4.17),
@@ -681,6 +761,8 @@ export class Effects {
    const hx=x-p.x,hy=y-p.y-.46,hz=z-p.z
    const tx=sin(p.dir),tz=-cos(p.dir)
    const bumper=lights?VEHICLES[p.key].length*.5:0
+   const portal=abs(x)<26&&z< -1551&&z> -2350
+   const bridge=x< -924&&x> -2084&&y<35&&(abs(z-120)<35||z< -680&&z> -1027)
    for(let i=0;i<density*4;i+=4){
       const size=drops[i+3]
       const terminal=13.2+6*size
@@ -689,6 +771,8 @@ export class Effects {
       const ay=mod(drops[i+1]*halfHeight*2-terminal*t-y+halfHeight,halfHeight*2)-halfHeight
       const depth=f[0]*ax+f[1]*ay+f[2]*az
       if(depth<minDist||!this.r.visible(x+ax,y+ay,z+az,.62))continue
+      if(portal&&tunnel(x+ax,y+ay,z+az)||
+         bridge&&underDeck(this.sim.roads.nearest(x+ax,z+az,16),y+ay))continue
       const range=max(abs(ax),abs(az),abs(ay)*1.62)
       let alpha=opacity*clamp((15.37-range)/3.3)*clamp((depth-minDist)*.83)*(.52+.48*size)
       let color=tone
@@ -770,7 +854,7 @@ export class Effects {
      const x=ex+ax*along-az*side,z=ez+az*along+ax*side
      const road=sim.roads.nearest(x,z,16)
      const h=max(0,sim.terrain.ground(x,z,ey,road))
-     if(abs(h-ey)>13||!this.r.visible(x,h,z,.56))continue
+     if(abs(h-ey)>13||tunnel(x,h,z)||underDeck(road,h)||!this.r.visible(x,h,z,.56))continue
      const hidden=sim.walls.roof(x,z)
      if(hidden>h+.53)continue
      const water=h<=.02
@@ -834,8 +918,36 @@ export class Effects {
          const side=sin(x+z+time*3)*.28
          this.flat(x+nx*(crest+.32)+nz*side,.021,z+nz*(crest+.32)-nx*side,
            len*1.44,width*2.7,angle,MAT.FOAM,this.foam,h*.35)
+         const spray=h*ease(.24,.56,phase)*ease(.88,.68,phase)*(.16+.27*this.wet)
+         if(spray>.035){
+           const curl=crest+side*.37
+           this.puff(x+nx*curl,.06+spray*.4,z+nz*curl,
+             len*.94,width*(.27+spray),MAT.SMOKE,this.mist,spray)
+         }
        }
      }
+   }
+   if(this.wet>.18&&this.quality>.5)this.whitecaps(fade)
+ }
+ whitecaps(fade){
+   // Wind-driven breaking waves only form on exposed water. The crests are
+   // world-locked and advect obliquely to the prevailing weather front.
+   const {eye}=this.cam,t=this.sim.time,terrain=this.sim.terrain
+   const wind=ease(.18,1,this.wet)*fade
+   if(wind<.03||terrain.at(eye[0],eye[2])>30)return
+   const count=51*this.quality*(.4+wind*.6),range=121
+   for(let i=0;i<count;i++){
+     const phase=mod(hash(i,18)+t*(.22+.13*hash(i,8)),1)
+     const power=wind*ease(0,.27,phase)*ease(1,.39,phase)
+     if(power<.045)continue
+     const dx=mod(hash(i,9)*242+t*2.7-eye[0]+range,242)-range
+     const dz=mod(hash(i,4)*242+t*1.23-eye[2]+range,242)-range
+     const x=eye[0]+dx,z=eye[2]+dz,d=dx*dx+dz*dz
+     if(d>range*range||!this.r.visible(x,0,z,9)||terrain.at(x,z)>-.69)continue
+     const k=power*ease(range*range,6500,d)
+     const width=5.1+8.41*hash(i,2),angle=-1.42+.59*hash(i,17)
+     this.flat(x,.043,z,width,.61+.83*phase,angle,MAT.FOAM,this.foam,.86*k)
+     this.puff(x,.14,z,width*.84,.64+.73*k,MAT.SMOKE,this.mist,k*.33)
    }
  }
  // Warm low-angle glints. The lens ghosts follow the projected light source.
@@ -876,25 +988,43 @@ export class Effects {
  haze(){
    const w=this.sim.weather
    const mist=max(w.mist||0,this.wet*.65)
-   const {eye}=this.cam,t=this.sim.time
-   if(mist<.17&&eye[1]<180)return
-   const altitude=ease(164,325,eye[1])
-   const lifted=altitude*clamp(w.cloud+.1)
-   const shade=this.mist
-   const density=max(mist,lifted)
-   const range=63+altitude*75
-   const count=21*this.quality*density
-   for(let j=0;j<count;j++){
-      const ax=mod(hash(j,8)*range*2+t*1.72-eye[0]+range,range*2)-range
-      const az=mod(hash(j,9)*range*2+t*.32-eye[2]+range,range*2)-range
+   const height=this.cam.eye[1]
+   if(mist>.14)this.fogLayer(mist,false)
+   if(height>144&&(w.mist>.26||this.sim.cfg.clouds!==0)){
+      const fog=ease(144,278,height)*max(mist,w.cloud*.91)
+      if(fog>.12)this.fogLayer(fog,true)
+   }
+ }
+ fogLayer(density,high){
+   // Independent stable cells for ground veils and low cloud. Keeping the
+   // two periods fixed avoids sliding the field when the aircraft climbs.
+   const {eye}=this.cam,t=this.sim.time,range=high?155:69,span=range*2
+   const level=high?262:0,detailed=this.quality>.67
+   const count=Math.ceil((high?24:21)*max(.4,this.quality)*density)
+   const opacity=density*(high?.31:.137)/sqrt(max(1,this.quality))
+   const drift=high?2.36:1.04
+   for(let i=0;i<count;i++){
+      const j=high?i+53:i
+      const ax=mod(hash(j,8)*span+t*drift-eye[0]+range,span)-range
+      const az=mod(hash(j,9)*span+t*drift*.24-eye[2]+range,span)-range
       const x=eye[0]+ax,z=eye[2]+az
-      const d=sqrt(ax*ax+az*az)/range
-      if(d<.19||d>=1)continue
-      const y=altitude>.1?244+hash(j,10)*119:max(0,this.sim.terrain.at(x,z))+hash(j,10)*3.9
-      const size=(16+hash(j,11)*27)*(1+altitude*1.28)
-      if(!this.r.visible(x,y,z,size*.5))continue
-      const amount=density*ease(.19,.42,d)*ease(1,.75,d)*(.126+.11*altitude)
-      this.puff(x,y,z,size,size*(.21+altitude*.35),MAT.SMOKE,shade,amount)
+      const distance=sqrt(ax*ax+az*az),d=distance/range
+      if(d<.14||d>=1)continue
+      const seed=TAU*hash(j,14),phase=t*(.22+.21*hash(j,7))+seed
+      const y=high?level+hash(j,10)*105+sin(phase)*5:
+        max(0,this.sim.terrain.at(x,z))+hash(j,10)*3.4+sin(phase)*.72
+      const size=min(distance*1.08,(.31+hash(j,11)*.4)*range)
+      if(!this.r.visible(x,y,z,size*.59))continue
+      const h=size*(high?.39:.157)*(.86+.21*cos(phase))
+      const amount=opacity*ease(.14,.43,d)*ease(1,.71,d)
+      this.puff(x,y,z,size,h,MAT.SMOKE,this.mist,amount)
+      if(detailed&&amount>.024){
+         const curl=sin(phase),lift=cos(phase)*h*.19
+         this.puff(x+size*(.14+.09*curl),y+lift,z+size*.12,
+           size*.74,h*1.2,MAT.SMOKE,this.mist,amount*.65)
+         if(this.quality>1.17)this.puff(x-size*.17,y+h*.06-lift,z+size*curl*.18,
+           size*.58,h*(1.17+curl*.47),MAT.SMOKE,this.foam,amount*.47)
+      }
    }
  }
  lightning(){

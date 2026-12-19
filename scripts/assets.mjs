@@ -5,6 +5,7 @@ import {blake3} from '@noble/hashes/blake3.js'
 const mime={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',ogg:'audio/ogg',woff2:'font/woff2',svg:'image/svg+xml',webp:'image/webp',jpg:'image/jpeg',png:'image/png',zip:'application/zip',txt:'text/plain; charset=utf-8',md:'text/markdown; charset=utf-8'}
 const assets=[]
 for(const file of (await readdir('dist',{recursive:true})).sort()){
+ if(file.endsWith('-4096.webp'))continue
  if(file.startsWith('_')||file.startsWith('.')||file.includes('/.'))continue
  const local=path.join('dist',file)
  if(!(await stat(local)).isFile())continue

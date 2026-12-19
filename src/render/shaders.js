@@ -1,3 +1,4 @@
+import {detailLib,normalMapping,clouds,windows,bounceLight,wetReflections,depthOfField,shafts,filmic} from './surface.js'
 // The portable subset of WGSL below has explicit types. The tiny lowering pass at
 // the end only maps these declarations, entry points and texture access to GLSL ES.
 // Matrices, materials and light calculations are shared by both backends.
@@ -5,7 +6,7 @@ export const fields = {
   vp:'mat4x4f',inv:'mat4x4f',light:'mat4x4f',prev:'mat4x4f',
   eye:'vec4f',sun:'vec4f',key:'vec4f',ambient:'vec4f',zenith:'vec4f',horizon:'vec4f',
   fog:'vec4f',weather:'vec4f',view:'vec4f',fx:'vec4f',lamp:'vec4f',axis:'vec4f',
-  params:'vec4f',tone:'vec4f',misc:'vec4f',sky:'vec4f'
+  params:'vec4f',tone:'vec4f',misc:'vec4f',sky:'vec4f',envFx:'vec4f',surface:'vec4f'
 }
 export const uniformSize=Object.values(fields).reduce((a,v)=>a+(v[0]==='m'?16:4),0)
 export const attributes = {
@@ -84,9 +85,9 @@ const skyFrag=`
   ray.y=ray.y*u.params.w;
   let time:f32=u.eye.w;
   let cosSun:f32=dot(ray,u.sun.xyz);
-  let disc:f32=smoothstep(0.99856,0.99872,cosSun)*(1.0-u.weather.y*0.75);
+  let disc:f32=smoothstep(0.9991,0.99923,cosSun)*(1.0-u.weather.y*0.75);
   var col:vec3f=skyLight(ray);
-  col=mix(col,vec3f(1.0,0.97,0.76)+vec3f(0.15,0.15,0.24)*u.sun.w,disc);
+  col=mix(col,vec3f(1.0,0.97,0.76)+vec3f(1.05,0.72,0.23)*u.sun.w,disc);
   if(ray.y>0.0){
     let p:vec2f=ray.xz/(ray.y+0.12);
     if(u.sun.w<0.7){
@@ -96,6 +97,7 @@ const skyFrag=`
       col=col+vec3f(stars*(1.0-u.sun.w)*smoothstep(0.0,0.36,ray.y)*0.78);
     }
     let wind:vec2f=vec2f(time*0.00096,0.0);
+    ${clouds}
     let st:vec2f=vec2f(0.076,0.166)*p+wind;
     let a:f32=grain(st).g;
     let b:f32=grain(st*2.35+wind).g;
@@ -107,10 +109,11 @@ const skyFrag=`
     let gray:vec3f=u.ambient.rgb*0.76;
     let cloudCol:vec3f=mix(white,gray,clamp((skyNoise-mask-0.095)*1.6,0.0,0.87));
     col=mix(col,cloudCol,clouds*0.85);
+    }
   }
   return vec4f(col+vec3f(u.weather.z),1.0);
 `
-const surfaceLib=`
+const surfaceLib=detailLib+`
 fn shadowFactor(w:vec3f,normal:vec3f,cosLight:f32) -> f32 {
   if(u.view.z<=0.0 || cosLight<=0.0 || u.params.w<0.0){return 1.0;}
   let q:vec4f=u.light*vec4f(w+normal*0.034,1.0);
@@ -120,13 +123,22 @@ fn shadowFactor(w:vec3f,normal:vec3f,cosLight:f32) -> f32 {
   let bias:f32=max(0.00011,0.00048*(1.0-cosLight));
   let z:f32=loc.z-bias;
   let uv:vec2f=loc.xy;
-  let r:f32=u.view.z*0.71;
+  let r:f32=u.view.z*0.86;
   var vis:f32=step(z,shadowRead(uv));
   if(u.params.z>0.5){
     vis=(vis+step(z,shadowRead(uv+vec2f(r,r)))+
       step(z,shadowRead(uv+vec2f(-r,r)))+
       step(z,shadowRead(uv+vec2f(-r,-r)))+
       step(z,shadowRead(uv+vec2f(r,-r))))*0.2;
+  }
+  if(u.view.z<0.0003){
+    let rad:f32=2.3*u.view.z;
+    var pen:f32=0.0;
+    for(var i:i32=0;i<9;i=i+1){
+       let theta:f32=f32(i)*2.39996;
+       pen=pen+step(z,shadowRead(uv+rad*sqrt((f32(i)+0.5)/9.0)*vec2f(cos(theta),sin(theta))));
+    }
+    vis=mix(vis,pen*(1.0/9.0),0.63);
   }
   return mix(vis,1.0,smoothstep(0.77,0.995,edge));
 }
@@ -196,9 +208,9 @@ const sceneFrag=`
     return vec4f(mix(sea,fogAt(dir),smoothstep(110.0,u.fog.w*1.4,dist)),1.0);
   }
   if(id==1 || id==13 || id==2){
-    rough=0.26+v.status.x*0.44;
-    metal=0.22;
-    env=0.18;
+    rough=0.206+v.status.x*0.44;
+    metal=0.31;
+    env=0.245;
     if(id==2){metal=0.78;rough=0.21;env=0.51;}
     if(v.status.x>0.0){color=color*(1.0-v.status.x*(0.25+grain(uv*0.5).r*0.26));}
   }else if(id==3){
@@ -217,7 +229,8 @@ const sceneFrag=`
       emit=color*(0.1+step(0.0,sin(8.7*t))*1.6);
     }
   }else if(id==16){
-    n=normalize(n+vec3f(0.0,0.47,0.0));
+    n=normalize(vec3f(n.x,0.39+0.56*abs(n.y),n.z));
+    color=color*(0.84+0.31*grain(w.xz*0.68+vec2f(w.y*0.22)).g);
     emit=color*u.ambient.rgb*0.19;
   }else if(id==17 || id==18 || id==26){
     let wide:vec2f=grain(w.xz*0.023).gb;
@@ -243,12 +256,7 @@ const sceneFrag=`
     }
     windowMask=mix(windowMask,0.67,farMix);
     let light:f32=smoothstep(0.63,0.68,variation);
-    let pane:vec3f=vec3f(0.095,0.197,0.267)*(0.64+variation*0.64);
-    color=mix(color,pane+color*0.18,windowMask);
-    env=windowMask*reflectivity;
-    rough=0.74-windowMask*0.54;
-    let warmth:vec3f=mix(vec3f(0.6,0.85,1.0),vec3f(1.0,0.71,0.36),fract(variation*26.32));
-    emit=warmth*(light*0.96*night*windowMask*(0.52+cell.y*0.4));
+    ${windows}
   }else if(id==21){
     let sign:vec3f=letter(uv).rgb;
     color=color*sign;emit=color*(0.33+0.63*night);
@@ -267,6 +275,7 @@ const sceneFrag=`
   }else if(id==32 || id==33){
     emit=color*(0.31+night*0.8);
   }
+  ${normalMapping}
   let lightDir:vec3f=u.sun.xyz;
   let cosL:f32=max(0.0,dot(n,lightDir));
   let cosV:f32=max(0.01,-dot(dir,n));
@@ -276,6 +285,7 @@ const sceneFrag=`
   let fill:vec3f=u.ambient.rgb*skyRatio*ao;
   let direct:vec3f=u.key.rgb*shadow;
   var lighting:vec3f=fill+cosL*direct;
+  ${bounceLight}
   if(dist<95.0 && (u.lamp.w>0.0 || u.axis.z>0.0)){lighting=lighting+roadLight(w,dist);}
   var lit:vec3f=color*lighting;
   if(rough<0.79){
@@ -294,10 +304,23 @@ const sceneFrag=`
     let reflectAmount:f32=clamp(env*(0.62+0.84*pow5(1.0-cosV)),0.0,0.95);
     lit=mix(lit,skyCol,reflectAmount)+direct*min(spec,vec3f(1.44));
   }
+  if(n.y>0.63 && (id==17 || id==18 || id==26) && night>0.12){
+    // Reflected strip lighting from shopfronts and lamps, locked to city blocks
+    let block:vec2f=abs(fract(w.xz/120.0+vec2f(0.5))-vec2f(0.5))*120.0;
+    let edge:f32=min(block.x,block.y);
+    let lamp:f32=fract(max(block.x,block.y)/32.0+0.12);
+    let band:f32=exp(-0.49*abs(edge-9.85));
+    let pool:f32=exp(-5.4*abs(lamp-0.5))*band;
+    lit=lit+night*(vec3f(0.31,0.176,0.067)*pool+vec3f(0.026,0.077,0.096)*band*wet);
+  }
   lit=lit+emit+vec3f(u.weather.z*0.68);
   let haze:f32=1.0-exp(-dist*1.04/u.fog.w);
   let fade:f32=max(haze,smoothstep(u.params.x*0.70,u.params.x,dist));
-  return vec4f(mix(lit,fogAt(dir),fade),1.0);
+  var mask:f32=1.0;
+  if(u.envFx.x>0.0 && wet>0.055 && n.y>0.7 && (id==17 || id==18 || id==26)){
+    mask=0.19+0.68*grain(w.xz*0.023).g;
+  }
+  return vec4f(mix(lit,fogAt(dir),fade),mask);
 `
 const transparentFrag=`
   let id:i32=i32(v.paint.w+0.5);
@@ -354,6 +377,7 @@ const postFrag=`
     }
     col=col*(1.0-u.fx.x*amount*0.08);
   }
+  ${wetReflections}
   if(u.fx.w>0.0001){
     let p:vec4f=u.inv*vec4f(uv*2.0-vec2f(1.0),depth*2.0-1.0,1.0);
     let old:vec4f=u.prev*p;
@@ -362,6 +386,7 @@ const postFrag=`
     for(var j:i32=1;j<=4;j=j+1){blurred=blurred+sceneRead(uv+offset*0.25*f32(j));}
     col=col*0.36+blurred*0.16;
   }
+  ${depthOfField}
   if(u.fx.y>0.0){
     var bloom:vec3f=vec3f(0.0);
     for(var k:i32=0;k<12;k=k+1){
@@ -372,10 +397,12 @@ const postFrag=`
     }
     col=col+bloom*u.fx.y*(1.0/42.0);
   }
+  ${shafts}
   let vignette:f32=1.0-u.tone.z*smoothstep(0.25,0.78,length(uv-vec2f(0.5)));
   col=mix(vec3f(lum(col)),col,u.tone.y);
   col=(col-vec3f(0.45))*u.tone.w+vec3f(0.45);
   col=col*vignette*u.tone.x;
+  ${filmic}
   col=mix(col,vec3f(1.0,0.106,0.075),u.misc.y*smoothstep(0.20,0.62,length(uv-vec2f(0.5))));
   return vec4f(col,1.0);
 `
@@ -383,18 +410,21 @@ const postFrag=`
 const resources = {
   main:[
     ['noiseTex','grain','repeat'], ['artTex','letter','repeat'],
-    ['shadows','shadowRead','depth'],['mirror','reflectionRead','color']
+    ['shadows','shadowRead','depth'],['mirror','reflectionRead','color'],
+    ['groundAtlas','groundRead','packed'],['wallAtlas','wallRead','packed']
   ],
   post:[['baseTex','sceneRead','color'],['zBuffer','depthRead','depth']]
 }
 export const programs=['shadow','world','sky','blend','post']
 const types={vec2f:'vec2',vec3f:'vec3',vec4f:'vec4',mat4x4f:'mat4',i32:'int',u32:'uint',f32:'float'}
 const table=(obj,fn)=>Object.entries(obj).map(([k,v],i)=>fn(k,v,i)).join('\n')
-const textureHelper=(gpu,post)=>{
+const textureHelper=(gpu,post)=>resourcesCode(gpu,post)+(post?(gpu?'\nfn wetRead(st:vec2f) -> f32 {return textureSampleLevel(baseTex,bilinear,vec2f(st.x,1.0-st.y),0.0).a;}':'\nfloat wetRead(vec2 st){return texture(baseTex,st).a;}'):'')
+const resourcesCode=(gpu,post)=>{
  const list=resources[post?'post':'main']
  if(gpu){
   return '@group(1) @binding(0) var bilinear: sampler;\n'+list.map(([name,fn,type],i)=>{
     const dep=type==='depth',rep=type==='repeat'
+    if(type==='packed')return '@group(1) @binding('+(i+1)+') var '+name+': texture_2d<f32>;\nfn '+fn+'(st:vec2f,lod:f32) -> vec4f {return textureSampleLevel('+name+',bilinear,st,lod);}'
     const res=dep?'texture_depth_2d':'texture_2d<f32>'
     const uv=rep?'st':'vec2f(st.x,1.0-st.y)'
     const sample=dep?'let sz:vec2i=vec2i(textureDimensions('+name+')); return textureLoad('+name+',clamp(vec2i('+uv+'*vec2f(sz)),vec2i(0),sz-vec2i(1)),0);':
@@ -402,7 +432,7 @@ const textureHelper=(gpu,post)=>{
     return '@group(1) @binding('+(i+1)+') var '+name+': '+res+';\nfn '+fn+'(st:vec2f) -> '+(dep?'f32':'vec3f')+' {'+sample+'}'
   }).join('\n')
  }
- return list.map(([name,fn,type])=>'uniform highp sampler2D '+name+';\n'+(type==='depth'?'float':'vec3')+' '+fn+'(vec2 st){return texture('+name+',st).'+(type==='depth'?'r':'rgb')+';}').join('\n')
+ return list.map(([name,fn,type])=>type==='packed'?'uniform highp sampler2D '+name+';\nvec4 '+fn+'(vec2 st,float lod){return textureLod('+name+',st,lod);}':'uniform highp sampler2D '+name+';\n'+(type==='depth'?'float':'vec3')+' '+fn+'(vec2 st){return texture('+name+',st).'+(type==='depth'?'r':'rgb')+';}').join('\n')
 }
 export const texnames=post=>resources[post?'post':'main'].map(e=>e[0])
 function glsl(s) {

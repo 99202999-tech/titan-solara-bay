@@ -24,7 +24,7 @@ export class GPUBackend {
    {binding:0,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}},
    ...types.map((sampleType,i)=>({binding:i+1,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType}}))
   ]})
-  const resources=this.resourceLayout=makeLayout(['float','float','depth','float'])
+  const resources=this.resourceLayout=makeLayout(['float','float','depth','float','float','float'])
   const postTextures=this.postLayout=makeLayout(['float','depth'])
   const alloc=()=>{
     const buffer=d.createBuffer({size:uniformSize*4,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
@@ -39,6 +39,8 @@ export class GPUBackend {
     {arrayStride:STRIDE,attributes:vAttr.slice(0,4)},
     {arrayStride:INSTANCE,stepMode:'instance',attributes:vAttr.slice(4)}
   ]
+  this.materials=[null,null]
+  this.hdrPipes={}
   this.pipes={}
   await Promise.all(programs.map(async name=>{
     const shader=makeShader(name,true)
@@ -59,6 +61,10 @@ export class GPUBackend {
       descriptor.fragment={module:d.createShaderModule({code:shader.fs}),entryPoint:'fs',targets:[target]}
     }
     this.pipes[name]=await d.createRenderPipelineAsync(descriptor)
+    if(!shadow&&!post){
+      descriptor.fragment.targets[0].format='rgba16float'
+      this.hdrPipes[name]=await d.createRenderPipelineAsync(descriptor)
+    }
   }))
   const error=await d.popErrorScope()
   if(error)throw Error(error.message)
@@ -97,21 +103,31 @@ export class GPUBackend {
     this.targets.push(t)
     return t.createView()
   }
-  return {rgb:color?alloc(this.format):null,depth:alloc('depth24plus')}
+  return {rgb:color?alloc(this.hdr?'rgba16float':this.format):null,depth:alloc('depth24plus')}
  }
- resize(w,h,shadow,res,post){
+ resize(w,h,shadow,res,post,hdr=false){
+  this.hdr=hdr&&post
   this.targets.forEach(t=>t.destroy())
   this.targets=[]
   this.w=this.canvas.width=w;this.h=this.canvas.height=h
   this.shadow=this.target(shadow||1,shadow||1,false)
   this.reflection=this.target(Math.max(1,Math.floor(w*res)),Math.max(1,Math.floor(h*res)))
   this.main=this.target(w,h,post)
-  this.targetBytes=this.targets.reduce((n,t)=>n+t.width*t.height*4,0)
+  this.targetBytes=this.targets.reduce((n,t)=>n+t.width*t.height*(t.format==='rgba16float'?8:4),0)
+  this.refreshBindings()
+ }
+ setMaterial(i,levels){
+   this.materials[i]?.destroy()
+   this.materials[i]=levels?this.upload(levels):null
+   if(this.main)this.refreshBindings()
+ }
+ refreshBindings(){
   const group=(layout,entries)=>this.device.createBindGroup({layout,entries:[{binding:0,resource:this.sampler},...entries.map((resource,i)=>({binding:i+1,resource}))]})
   const shared=[this.noise.createView(),this.art.createView(),this.shadow.depth]
-  this.worldGroup=group(this.resourceLayout,[...shared,this.reflection.rgb])
-  this.mirrorGroup=group(this.resourceLayout,[...shared,shared[0]])
-  this.postGroup=post?group(this.postLayout,[this.main.rgb,this.main.depth]):null
+  const maps=this.materials.map(t=>t?.createView()||shared[0])
+  this.worldGroup=group(this.resourceLayout,[...shared,this.reflection.rgb,...maps])
+  this.mirrorGroup=group(this.resourceLayout,[...shared,shared[0],...maps])
+  this.postGroup=this.main.rgb?group(this.postLayout,[this.main.rgb,this.main.depth]):null
  }
  start(encoder,t,output){
   const desc={colorAttachments:[]}
@@ -120,7 +136,7 @@ export class GPUBackend {
   return encoder.beginRenderPass(desc)
  }
  drawPass(pass,batch,flags,name){
-  pass.setPipeline(this.pipes[name])
+  pass.setPipeline(this.hdr&&this.hdrPipes[name]||this.pipes[name])
   pass.setVertexBuffer(1,this.instances)
   for(const g of batch.draws){
     if(!(g.flags&flags))continue
@@ -132,7 +148,7 @@ export class GPUBackend {
   }
  }
  screen(pass,name){
-  pass.setPipeline(this.pipes[name]);pass.draw(3)
+  pass.setPipeline(this.hdr&&this.hdrPipes[name]||this.pipes[name]);pass.draw(3)
   this.calls++
  }
  render(batch,frame){
