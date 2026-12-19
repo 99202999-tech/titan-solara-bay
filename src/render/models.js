@@ -148,6 +148,7 @@ export class Models {
      const list=plants?tile.foliage:tile.decor
      const max=plants?255*quality+148:304*quality+116
      for(const o of list){
+       if(o.understory&&quality<.92)continue
        const {x,y,z,rot,key,rad,s:scale}=o
        const dx=ex-x,dz=ez-z,dy=ey-y
        const dist2=dx*dx+dz*dz+dy*dy

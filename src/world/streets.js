@@ -17,6 +17,7 @@ function streetPoint(e,t,side,rise){
 export function buildRoad(m,e,lod){
  const {a,b,len,half:h,grid,tunnel,bridge,type}=e
  const full=lod===0,near=lod!==2
+ const trimA=e.trimA||0,trimB=1-(e.trimB||0)
  const p=(t,s,y=0)=>streetPoint(e,t,s,y)
  const strip=(lo,hi,x0,x1,y,col,mat=18)=>{
     if(hi>lo)m.quad(p(lo,x0,y),p(lo,x1,y),p(hi,x1,y),p(hi,x0,y),col,mat)
@@ -32,8 +33,9 @@ export function buildRoad(m,e,lod){
  span(-h,h,y+rim,surface,type==='gravel'?23:17)
  if(!grid&&!bridge&&!tunnel){
     for(const s of [-1,1]){
-     strip(a.junction?Math.min(.48,(a.half||6)/len):0,b.junction?Math.max(.52,1-(b.half||6)/len):1,h*s,(h+1.49)*s,y+rim-.022,0x928979,26)
-     wall((h+1.47)*s,(h+1.47)*s,y+rim,-.8,0x867f75,26)
+     strip(trimA,trimB,h*s,(h+1.49)*s,y+rim-.022,0x928979,26)
+     const ox=(h+1.47)*s
+     if(trimB>trimA)m.quad(p(trimA,ox,y+rim),p(trimB,ox,y+rim),p(trimB,ox,-.8),p(trimA,ox,-.8),0x867f75,26)
     }
  }
  if(bridge){
@@ -85,7 +87,7 @@ export function buildRoad(m,e,lod){
    }
  }
  if(!near||type==='gravel')return
- const lo=grid?(a.half+1.12)/len:0,hi=grid?1-(b.half+1.12)/len:1
+ const lo=grid?(a.half+1.12)/len:trimA,hi=grid?1-(b.half+1.12)/len:trimB
  const lift=y+rim+.026
  for(const s of [-1,1]){
    const outside=h-(h>10?1.86:.48)
@@ -98,7 +100,7 @@ export function buildRoad(m,e,lod){
    if(h>=8.7&&type!=='circuit'){
      const x=outside*.487*s
      const cycle=grid?9:10.4
-     for(let k=grid?lo*len:(cycle-e.offset%cycle)%cycle;k<hi*len;k+=cycle)strip(k/len,Math.min((k+4.3)/len,hi),x-.08,x+.08,lift,white)
+     for(let k=grid?lo*len:(cycle-e.offset%cycle)%cycle;k<hi*len;k+=cycle)strip(Math.max(lo,k/len),Math.min((k+4.3)/len,hi),x-.08,x+.08,lift,white)
    }
    if(full&&grid){
      const nearA=s>0,sign=nearA?1:-1

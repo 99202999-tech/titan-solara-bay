@@ -72,7 +72,7 @@ fn gradient(ray:vec3f) -> vec3f {
 fn skyLight(ray:vec3f) -> vec3f {
   let s:f32=max(0.0,dot(ray,u.sun.xyz));
   let col:vec3f=gradient(ray);
-  return col+u.key.rgb*(0.17*pow(s,7.0)+0.29*pow(s,85.0)+0.43*pow(s,720.0));
+  return col+u.key.rgb*(0.116*pow(s,7.0)+0.29*pow(s,85.0)+0.43*pow(s,720.0));
 }
 fn fogAt(dir:vec3f) -> vec3f {
   return mix(u.fog.rgb,u.horizon.rgb,sat(dir.y*3.0+0.15))+
@@ -203,6 +203,22 @@ const sceneFrag=`
   var env:f32=0.0;
   var ao:f32=v.normal.w;
   var emit:vec3f=vec3f(0.0);
+  if(u.misc.w>0.8 && (id==0 || (id>=16 && id<=20) || (id>=22 && id<=24) || (id>=26 && id<=29))){
+    // Integrated graphics path: diffuse lighting and a single facade or road sample.
+    if(id==17 || id==26){color=color*(0.84+0.28*grain(w.xz*0.11).r);}
+    if(id==19 || id==20){
+       let cell:vec2f=fract(uv);
+       let edge:vec2f=min(cell,vec2f(1.0)-cell);
+       let pane:f32=step(0.055+f32(id-19)*0.12,min(edge.x,edge.y));
+       let room:f32=hash2(floor(uv));
+       color=mix(color,vec3f(0.115,0.212,0.348)+u.zenith.rgb*(room*0.26+max(0.0,dir.y)*0.4),pane);
+       emit=pane*night*step(0.68,room)*mix(vec3f(1.0,0.62,0.3),vec3f(0.34,0.8,1.0),fract(room*24.0));
+    }
+    var irradiance:vec3f=u.ambient.rgb*(0.84+0.16*n.y)*ao+u.key.rgb*max(0.0,dot(n,u.sun.xyz));
+    if(dist<45.0 && (u.lamp.w>0.0 || u.axis.z>0.0)){irradiance=irradiance+roadLight(w,dist);}
+    let haze:f32=max(1.0-exp(-dist/u.fog.w),smoothstep(u.params.x*0.78,u.params.x,dist));
+    return vec4f(mix(emit+color*irradiance+vec3f(u.weather.z*0.68),u.fog.rgb,haze),1.0);
+  }
   if(id==25 || id==30){
     let sea:vec3f=waterLight(w,dir,dist,uv.x);
     return vec4f(mix(sea,fogAt(dir),smoothstep(110.0,u.fog.w*1.4,dist)),1.0);

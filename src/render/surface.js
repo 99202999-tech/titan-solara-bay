@@ -57,21 +57,22 @@ export const clouds=`
       var count:i32=7;
       if(u.surface.z>2.5){count=13;}
       let stride:f32=1.0/f32(count);
-      let cover:f32=0.531-0.21*u.weather.y;
+      let cover:f32=0.566-0.245*u.weather.y;
       let jitter:f32=0.27+0.36*hash2(floor(v.coord*u.view.xy));
       let sunward:f32=pow(max(0.0,cosSun),5.0);
       for(var i:i32=0;i<13;i=i+1){
         if(i>=count || transmission<0.015){break;}
         let h:f32=(f32(i)+jitter)*stride;
-        let f:f32=0.42+0.225*h;
-        let uv:vec2f=(ray.xz/(ray.y+0.105))*f*vec2f(0.132,0.209)+u.eye.xz*0.000079+wind;
+        let f:f32=0.465+0.128*h;
+        let uv:vec2f=(ray.xz/(ray.y+0.105))*f*vec2f(0.176,0.31)+u.eye.xz*0.000079+wind;
         let coeff:f32=abs(0.49-h);
         let large:f32=grain(uv+vec2f(h*0.006)).g;
-        let small:vec2f=grain(uv*3.1+vec2f(-h*0.015,h*0.008)).gb;
-        let density:f32=smoothstep(cover+0.16*coeff,cover+0.135+coeff*0.244,large*0.73+small.x*0.21+small.y*0.06);
+        let curl:vec2f=grain(uv*1.72+vec2f(0.22,0.73)).gb-vec2f(0.5);
+        let small:vec2f=grain(uv*3.1+curl*0.046+vec2f(-h*0.015,h*0.008)).gb;
+        let density:f32=smoothstep(cover+0.16*coeff,cover+0.135+coeff*0.244,large*0.66+small.x*0.24+small.y*0.1);
         let shadow:f32=grain(uv+u.sun.xz*0.014).g;
         let visibility:f32=clamp(0.57+h*0.69-0.45*density+(large-shadow)*3.2,0.04,1.0);
-        let direct:vec3f=u.sky.rgb*(0.93+sunward*0.38)+u.key.rgb*sunward*(0.62-density*0.39);
+        let direct:vec3f=u.sky.rgb*(0.93+sunward*0.16)+u.key.rgb*sunward*(0.46-density*0.39);
         let indirect:vec3f=mix(u.ambient.rgb,u.fog.rgb,0.24)*(0.69-0.21*u.weather.x);
         let light:vec3f=mix(indirect,direct,visibility);
         let extinction:f32=1.0-exp(-stride*density*5.2);
@@ -193,7 +194,7 @@ export const shafts=`
           weight=weight*0.934;
         }
         let energy:f32=visibility*0.071*(1.0-smoothstep(0.02,0.78,radius));
-        col=col+energy*u.key.rgb*u.envFx.z*(0.68+0.64*(1.0-u.sun.y));
+        col=col+energy*u.key.rgb*u.envFx.z*(0.45+0.37*(1.0-u.sun.y));
       }
     }
   }

@@ -47,6 +47,19 @@ export class RoadNet {
     n.tx=(b.x-a.x)/l;n.tz=(b.z-a.z)/l
    }
   }
+  // Clip shoulders and road paint back from forks, including the next
+  // spline chord when the last one is shorter than the intersection.
+  for(const node of this.junctions)for(const link of node.links){
+     if(link.e.grid)continue
+     let cut=node.half*1.65+3,curr=node,next=link
+     for(let i=0;i<4&&next&&cut>0;i++){
+       const edge=next.e,k=curr===edge.a?'trimA':'trimB'
+       edge[k]=Math.max(edge[k]||0,Math.min(1,cut/edge.len))
+       cut-=edge.len;curr=next.to
+       if(curr.links.length!==2)break
+       next=curr.links.find(q=>q.e!==edge&&!q.e.grid)
+     }
+  }
   this.seen=0
  }
  getNode(x,z,y=5){

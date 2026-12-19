@@ -394,7 +394,7 @@ export class Plan {
  }
  woods(){
    const t=this.terrain
-   const rng=random(.45415)
+   const rng=random(.45415),under=random(.915734)
    // One deterministic candidate in each cell. Roads, cargo and runways get a
    // clearance margin independent of the current level of detail.
    for(let x=-3390;x<=3420;x+=16)for(let z=-3430;z<=3210;z+=16){
@@ -410,6 +410,17 @@ export class Plan {
     const steep=t.normal(px,pz)[1]<.78
     const key=steep||rng()<.1?'rock':forest?rng.pick(['pine','pine','pine','oak','cypress']):beach?rng.pick(['palm','bush','fan','rock']):dry?rng.pick(['cactus','rock','rock','bush']):rng.pick(['pine','oak','bush','bloom'])
     this.flora(key,px,y,pz,rng,key==='rock'?rng(.9,3.9):rng(.64,1.44))
+    // Separate random stream preserves all existing obstacles, roads and spawns.
+    if(!steep && forest && under()<.67){
+       for(let i=0;i<3;i++){
+          const a=under(0,TAU),r=under(3.5,10)
+          const bx=px+Math.cos(a)*r,bz=pz+Math.sin(a)*r
+          const by=t.at(bx,bz)
+          if(by<1||Math.abs(by-y)>7||this.roads.nearest(bx,bz,12))continue
+          const extra=this.flora(i===0?'pine':i===1?'bush':'grass',bx,by,bz,under,i===0?under(.29,.55):under(1.2,2.4),false)
+          extra.understory=true
+       }
+    }
     if(!steep&&rng()<.28)this.flora(rng.pick(['blossom','bush','grass']),px+2,t.at(px+2,pz+3),pz+3,rng,1.9,false)
    }
  }
