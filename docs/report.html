@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TITAN · Beeld en prestaties</title><link rel="icon" href="../art/icon.svg">
+<link rel="stylesheet" href="../fonts/local.css">
+<style>
+*{box-sizing:border-box}html{background:#07101e;color:#fff4df;scroll-behavior:smooth;--a:#58f6e1;--b:#ffb64f;--dim:#b3c4d8}
+body{margin:0 auto;width:min(1140px,91vw);font:17px/1.53 barlow,sans-serif}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{height:92px;border-bottom:1px solid #fff3}header div{font:900 italic 33px barlow-condensed,sans-serif}em{font:400 27px yellowtail;color:var(--a);margin-left:.22em}
+a{color:var(--a);text-decoration:none;font-weight:700}a:hover{text-decoration:underline}
+a.cta,button{display:inline-block;color:white;background:#193046;padding:11px 16px;border:0;border-radius:4px;cursor:pointer;font:700 16px barlow,sans-serif}
+button:hover{background:#294568}button[aria-pressed=true],a.cta{background:linear-gradient(115deg,#ff7835,#ef334f);text-shadow:0 1px 3px #66130b77}
+h1,h2,h3{font:900 italic clamp(38px,6.6vw,91px)/1 barlow-condensed,sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:.22em 0}
+h2{font-size:clamp(34px,4vw,60px)}h3{font-size:27px}
+p,li{color:var(--dim);max-width:84ch}b,strong{color:#fff4df}
+section{margin:52px 0 64px}small,.tag{font:700 15px barlow-condensed;letter-spacing:.13em;color:var(--a);text-transform:uppercase}
+nav{display:flex;gap:5px;margin:22px 0 10px;overflow:auto}nav button{white-space:nowrap;flex-grow:1}
+figure{margin:0;position:relative;background:#11243b;isolation:isolate;aspect-ratio:16/9;overflow:hidden;--split:39%}
+figure img,figure input{position:absolute;inset:0;width:100%;height:100%;margin:0}figure input{opacity:0;cursor:ew-resize}
+figure img+img{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure::after{content:'';position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#fff;pointer-events:none}
+figure span{position:absolute;top:14px;left:13px;font-weight:700;font-size:15px;background:#061327e6;padding:6px 12px;border-radius:3px}
+figure span+span{left:auto;right:13px}
+figure i{position:absolute;left:var(--split);top:50%;transform:translate(-50%,-50%);background:#fff;color:#091221;width:43px;height:43px;line-height:38px;text-align:center;border-radius:50%;z-index:2;pointer-events:none;font-size:27px}
+figure:focus-within{outline:2px solid var(--a)}
+.row{margin-top:11px;color:var(--dim)}.row a{margin-right:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(309px,100%),1fr));gap:16px}
+.grid article,aside{background:#11223a;padding:24px;border-top:2px solid #29506a}
+.grid article h3{margin:0 0 14px}.grid p{margin:0}
+.grid a{background:#14273b;display:block;padding-bottom:12px}
+.grid a img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;margin-bottom:10px}
+.grid a span{padding-left:12px}
+aside{border-color:var(--b);margin:18px 0;color:var(--dim)}
+.table{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
+td,th{padding:13px 15px;text-align:right;border-bottom:1px solid #ffffff24;font-variant-numeric:tabular-nums}
+th{font:700 16px barlow-condensed;text-transform:uppercase;color:#b1c9de}td:first-child,th:first-child{text-align:left}
+td.fps{color:var(--b);font-weight:700;font-size:21px}
+footer{padding:32px 0 55px;border-top:1px solid #fff3}
+@media(max-width:620px){body{font-size:16px}section{margin:34px 0 47px}header{height:76px}em{font-size:21px}nav button,a.cta{padding:10px}figure span{top:7px;padding:4px 8px}figure i{width:32px;height:32px;font-size:21px;line-height:29px}th,td{padding:10px}header div{font-size:26px}}
+</style>
+</head>
+<body>
+<header><div>TITAN <em>Solara Bay</em></div><a class="cta" href="../">Speel in Chrome ↗</a></header>
+<section>
+<small>01 &nbsp; / &nbsp; Grafische vergelijking</small>
+<h1>Solara in nieuw licht</h1>
+<p>Sleep over het beeld om twee versies van dezelfde 3D-scène te vergelijken. Chrome heeft beide opnamen op <b>1920 × 1080</b> gerenderd met WebGL 2 en het profiel High. De positie, het tijdstip en de kijkrichting zijn gelijk. De beelden zijn voor deze pagina als WebP opgeslagen.</p>
+<nav id="tabs" aria-label="Locaties"></nav>
+<figure id="compare"><img id="after" alt="Nieuwe versie"><img id="before" alt="Eerdere versie"><span>Voor</span><span>Na</span><i>↔</i><input id="slider" aria-label="Aandeel van de eerdere opname" type="range" min="0" max="100" value="39"></figure>
+<div class="row"><b id="legend"></b><div><a id="rawBefore" target="_blank" rel="noopener">Voor ↗</a><a id="rawAfter" target="_blank" rel="noopener">Na ↗</a></div></div>
+<p>De referentie komt uit de eerdere speelbare ontwikkelversie. Bij een camerawissel kon die nog bewegingsonscherpte van de vorige scène tonen. Dat zie je vooral bij de nachtbeelden. De nieuwe versie wist de bewegingshistorie bij een sprong. De vaste testcamera gebruikt een vereenvoudigde populatie en toont geen HUD of dynamische deeltjes.</p>
+</section>
+<section>
+<small>02 &nbsp; / &nbsp; Prestaties</small><h2>Vijf scènes in Chrome</h2>
+<p>Een rondrit van ongeveer 40 seconden voert langs boulevard, brug, avondspits in de regen, bergpas en baai. De eerste 1,4 seconde per scène telt niet mee. De test gebruikt de echte tijd tussen animatieframes. Het gemiddelde is het aantal gemeten frames gedeeld door de gemeten tijd. P95 toont de beeldtijd waar 95% van de frames onder of op zat.</p>
+<aside><strong>Gemeten met softwareweergave.</strong> Google Chrome for Testing 159 op Linux met SwiftShader en een cloudcomputer met vier CPU-kernen als limiet. WebGPU draait hier ook op de CPU. De uitkomsten voorspellen de prestaties van je eigen GPU niet. De dynamische schaal verlaagt het interne aantal pixels tijdens zware scènes.</aside>
+<div class="table"><table><thead><tr><th>Profiel</th><th>Engine</th><th>Venster</th><th>Schaal</th><th>Frames</th><th>Gem. FPS</th><th>P95</th><th>Data</th></tr></thead><tbody id="results"></tbody></table></div>
+<p>De schaal is het werkelijk waargenomen bereik in de meetperioden. Bij weinig frames is de uitkomst extra gevoelig voor uitschieters. De JSON bevat de afzonderlijke scènes, resoluties, objectaantallen en tijdmetingen. De GPU- en geheugentellers in het spel zijn deels schattingen.</p>
+<div class="grid"><article><h3>Chromebook · 8 GB</h3><p>Begin met Low, WebGL 2 en een doel van 30 FPS. Gebruik Potato als de frametijden te hoog blijven. Er is geen Chromebook-meting uitgevoerd.</p></article>
+<article><h3>GeForce RTX 4070 Laptop</h3><p>Probeer High of Ultra via WebGPU. Meet eerst met een doel van 60 FPS en verhoog daarna de limiet tot 144. Extreme en Cinematic vragen veel meer geheugen en rekentijd. Deze laptop is niet getest.</p></article>
+<article><h3>Zelf meten</h3><p>Open Instellingen → Prestaties → Start prestatietest. De rit gebruikt tijdelijke spelgegevens en bewaart lokaal een exporteerbaar resultaat. Wissel tijdens het spelen met de toets &#96; tussen FPS, detailweergave en uit.</p></article></div>
+</section>
+<section>
+<small>03 &nbsp; / &nbsp; Spel en wereld</small><h2>Van de pier tot de bergpas</h2>
+<p>20 gebieden en 101,58 km wegennet, inclusief tunnel, brug en industrie. Van 1.183 gebouwen hebben er 13 een speelbaar interieur. De wereld wordt per tegel van 120 meter verfijnd. De plaatsing van gebouwen en vegetatie is reproduceerbaar.</p>
+<div class="grid" id="gallery"></div>
+<p>Het opdrachtenboek bevat 19 verhaalmissies, 32 races op de weg, onverhard, op het water en in de lucht, 12 uitdagingen, 6 wisselende opdrachten en 18 fotolocaties. Daarbuiten zijn er 64 cassettes, 16 snelheidsmetingen en 22 prestaties. De totale speeltijd is niet gemeten.</p>
+<p>Spelvoortgang wordt lokaal in je browser opgeslagen. Gebruik <b>Instellingen → Opslag</b> om je verhaal of sandbox naar een ander apparaat over te brengen. Bewaar foto's apart. De back-up van het project bevat de spelcode en assets. Je persoonlijke voortgang blijft op je eigen apparaat.</p>
+</section>
+<section><small>04 &nbsp; / &nbsp; Verificatie</small><h2>Getest en afgebakend</h2>
+<ul>
+<li><strong>93 geslaagde tests</strong> in de uitgebreide Node.js-testrun. De automatische bestuurder voltooit 32 races met stuurinput en zonder willekeurig omgevingsverkeer. Bij de 19 verhaalscripts plaatst een test de speler bij de doelen en controleert onder meer voorwaarden, uitbetaling en opslag. Dat is geen doorlopende menselijke speelsessie. <a href="tests.txt">Volledig log ↗</a></li>
+<li>Google Chrome heeft de vijf shaderprogramma’s op WebGPU en WebGL 2 gecompileerd. Voor alle zeven vaste profielen zijn echte 3D-scènes op WebGL 2 getekend. Er zijn ook WebGPU-opnamen op High en Extreme. De 1080p-controle op High omvatte 15 locaties en camerastanden.</li>
+<li>De browsertests controleren onder meer de kaart, de speelhal, het hoofdmenu, de radio, het opslaan van instellingen en het opnieuw openen van de garage. De effectentest bevat 11.520 simulatiestappen en controleert onder meer opspattend water, bandensporen en beschutting tegen regen.</li>
+<li>In Sandbox → Pauze → Samen rijden kunnen twee spelers een directe WebRTC-verbinding maken met privé uitgewisselde codes. De overdracht van posities en voertuigen is tussen twee lokale Chrome-pagina’s getest. Verkeer en missies draaien per speler. Werking over internet is niet gegarandeerd.</li>
+</ul>
+<div id="validation"></div>
+<p><strong>Technische grenzen.</strong> De renderer ondersteunt onder meer HDR-buffers waar beschikbaar, dynamische schaduwen, spiegeling op water, schermruimtereflecties op natte wegen vanaf Ultra, omgevingsschaduw, volumetrische wolken, lichtstralen en scherptediepte. Indirect licht en glasreflecties zijn benaderingen. Reliëf gebruikt normal mapping en parallax. De hoogste twee profielen laden twee atlaskaarten van 4096² met elk vier materiaalvlakken. Het 3D-beeld blijft begrensd tot 1920 × 1080. Geen path tracing of temporele upscaling.</p>
+</section>
+<footer><a href="../">← Terug naar TITAN</a><a href="../downloads/">Download broncode ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id)
+const scenes=[['spawn','Boulevard','Zonlicht, schaduw en reliëf in asfalt en straattegels'],['night','Neon','Gevelverlichting, ruiten en zicht in de regen'],['downtown','Centrum','Kozijnen, luifels en de verlichting tussen gebouwen'],['sea','Baai','Spiegeling, wolken en atmosferisch licht'],['forest','Bergpas','Berm, begroeiing en markering bij de splitsing'],['bridge','Brug','Water, staalkabels en licht boven de horizon']]
+for(const [id,title,note] of scenes){
+ const b=document.createElement('button');b.textContent=title
+ b.onclick=()=>{
+  $('after').src=$('rawAfter').href=id+'-na.webp'
+  $('before').src=$('rawBefore').href=id+'-voor.webp'
+  $('legend').textContent=note
+  for(const button of $('tabs').children)button.setAttribute('aria-pressed',String(button===b))
+ }
+ $('tabs').appendChild(b)
+}
+$('tabs').firstChild.click()
+$('slider').oninput=e=>$('compare').style.setProperty('--split',e.target.value+'%')
+for(const [id,label] of [['fx-Medium-storm','Onweer vanuit de cockpit'],['fx-Medium-wake','Kielzog in de baai'],['fx-Medium-heli','Opstijgen bij Aeropuerto Vega'],['fx-Medium-swimmer','Zwemmen aan de kust'],['ui-map','Kaart van Solara'],['ui-garage','Corsa Garage'],['ui-jobs','Opdrachtenboek'],['ui-sandbox','Sandboxinstellingen'],['ui-arcade','Speelhal']]){
+ let a=document.createElement('a');a.href=id+'.webp';a.target='_blank';a.rel='noopener';a.innerHTML=`<img src="${a.href}" alt="${label}" loading="lazy"><span>${label} ↗</span>`;$('gallery').appendChild(a)
+}
+const number=v=>v.toLocaleString('nl-NL',{maximumFractionDigits:2})
+for(const data of MEASUREMENTS){
+ const r=data.all,lo=Math.min(...data.scenes.map(s=>s.scaleMin)),hi=Math.max(...data.scenes.map(s=>s.scaleMax))
+ $('results').insertAdjacentHTML('beforeend',`<tr><td>${data.settings.preset}</td><td>${data.renderer}</td><td>${data.viewport.join('×')}</td><td>${Math.round(100*lo)}–${Math.round(100*hi)}%</td><td>${r.frames}</td><td class="fps">${number(r.meanFPS)}</td><td>${number(r.p95ms)} ms</td><td><a href="${data.filename}">JSON</a></td></tr>`)
+}
+</script></body></html>
