@@ -1,0 +1,218 @@
+import {encodeBC1} from './textures.js'
+import {STRIDE} from '../core/mesh.js'
+import {MAIN,CAST,MIRROR,BLEND,INSTANCE} from './batch.js'
+import {programs,uniformSize,makeShader,texnames,attributes} from './shaders.js'
+
+export class GLBackend {
+ constructor(canvas){
+  this.canvas=canvas
+  const gl=this.gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,depth:true,stencil:false,powerPreference:'high-performance'})
+  if(!gl)throw Error('WebGL 2 is uitgeschakeld. Controleer grafische versnelling in Chrome.')
+  this.name='WebGL 2'
+  this.ram=0
+  this.targets=[];this.textures=[];this.meshes=new Set()
+  this.constants=gl.createBuffer()
+  gl.bindBuffer(gl.UNIFORM_BUFFER,this.constants)
+  gl.bufferData(gl.UNIFORM_BUFFER,uniformSize*4,gl.DYNAMIC_DRAW)
+  gl.bindBufferBase(gl.UNIFORM_BUFFER,0,this.constants)
+  this.instances=gl.createBuffer();this.capacity=0
+  this.vao=gl.createVertexArray()
+  this.pipes={}
+  this.attr=Object.values(attributes).map(([v,offset,fmt],i)=>[i,Number(v[3]),fmt==='snorm8x4'?gl.BYTE:fmt==='unorm8x4'?gl.UNSIGNED_BYTE:gl.FLOAT,!fmt.startsWith('float'),i<4?STRIDE:INSTANCE,offset])
+  const info=gl.getExtension('WEBGL_debug_renderer_info')
+  this.deviceName=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'WebGL'
+ }
+ async init(sources){
+  const gl=this.gl
+  const ext=gl.getExtension('KHR_parallel_shader_compile')
+  const shaders=[]
+  for(const name of programs){
+    const src=makeShader(name,false)
+    const p=gl.createProgram()
+    for(const kind of ['vs','fs']){
+      const s=gl.createShader(kind==='vs'?gl.VERTEX_SHADER:gl.FRAGMENT_SHADER)
+      gl.shaderSource(s,src[kind])
+      gl.compileShader(s)
+      gl.attachShader(p,s);shaders.push(s)
+    }
+    gl.linkProgram(p);this.pipes[name]=p
+  }
+  this.bc=gl.getExtension('WEBGL_compressed_texture_s3tc')
+  this.sourceTex=sources.map((levels,i)=>this.upload(levels,i&&this.bc))
+  for(const p of Object.values(this.pipes)){
+    if(ext)while(!gl.getProgramParameter(p,ext.COMPLETION_STATUS_KHR))await new Promise(r=>setTimeout(r,12))
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)+' '+shaders.map(s=>gl.getShaderInfoLog(s)).join(' '))
+    gl.useProgram(p)
+    gl.uniformBlockBinding(p,gl.getUniformBlockIndex(p,'Global'),0)
+    texnames(p===this.pipes.post).forEach((n,i)=>{const u=gl.getUniformLocation(p,n);if(u!==null)gl.uniform1i(u,i)})
+  }
+  for(const sh of shaders)gl.deleteShader(sh)
+  gl.depthFunc(gl.LEQUAL);gl.clearColor(0.35,0.65,0.82,1)
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+  gl.disable(gl.CULL_FACE)
+  return this
+ }
+ upload(levels,bc){
+  const gl=this.gl
+  const tex=gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D,tex)
+  const {size}=levels[0]
+  if(bc)levels.forEach((level,i)=>gl.compressedTexImage2D(gl.TEXTURE_2D,i,bc.COMPRESSED_RGB_S3TC_DXT1_EXT,level.size,level.size,0,encodeBC1(level)))
+  else {
+  gl.texStorage2D(gl.TEXTURE_2D,levels.length,gl.RGBA8,size,size)
+  levels.forEach(({size,data},i)=>gl.texSubImage2D(gl.TEXTURE_2D,i,0,0,size,size,gl.RGBA,gl.UNSIGNED_BYTE,data))
+  }
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  this.textures.push(tex)
+  return tex
+ }
+ createMesh({vertices,indices}){
+  if(!indices.length)return null
+  const gl=this.gl
+  const vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer()
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER,vb)
+  gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW)
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+  for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(...this.attr[i])}
+  gl.bindBuffer(gl.ARRAY_BUFFER,this.instances)
+  for(let i=4;i<10;i++){
+    gl.enableVertexAttribArray(i);gl.vertexAttribPointer(...this.attr[i]);gl.vertexAttribDivisor(i,1)
+  }
+  const mesh={vao,vb,ib,start:0,count:indices.length,bytes:vertices.byteLength+indices.byteLength,type:indices.BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT}
+  this.meshes.add(mesh);this.ram+=mesh.bytes
+  return mesh
+ }
+ free(m){
+  if(!m||!this.meshes.delete(m))return
+  const gl=this.gl
+  gl.deleteBuffer(m.vb);gl.deleteBuffer(m.ib);gl.deleteVertexArray(m.vao)
+  this.ram-=m.bytes
+ }
+ target(w,h,color=true){
+  const gl=this.gl,fb=gl.createFramebuffer()
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+  const create=(attachment,format,filter)=>{
+    const tex=gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D,tex)
+    gl.texStorage2D(gl.TEXTURE_2D,1,format,w,h)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,attachment,gl.TEXTURE_2D,tex,0)
+    return tex
+  }
+  const depth=create(gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST)
+  const rgb=color?create(gl.COLOR_ATTACHMENT0,gl.RGBA8,gl.LINEAR):null
+  if(!color){gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Ongeldige framebuffer')
+  const t={fb,depth,rgb,w,h}
+  this.targets.push(t)
+  return t
+ }
+ clearTargets(){
+  const gl=this.gl
+  for(const t of this.targets){
+    gl.deleteFramebuffer(t.fb)
+    gl.deleteTexture(t.depth);if(t.rgb)gl.deleteTexture(t.rgb)
+  }
+  this.targets.length=0
+ }
+ resize(w,h,shadow,res,post){
+  this.clearTargets()
+  this.w=this.canvas.width=w;this.h=this.canvas.height=h
+  this.shadow=this.target(shadow||1,shadow||1,false)
+  this.reflection=this.target(Math.max(1,Math.floor(w*res)),Math.max(1,Math.floor(h*res)))
+  this.main=post?this.target(w,h):{fb:null,w,h}
+  this.targetBytes=this.targets.reduce((n,t)=>n+t.w*t.h*(t.rgb?8:4),0)
+ }
+ bind(t){
+  const gl=this.gl
+  gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb)
+  gl.viewport(0,0,t.w,t.h)
+  gl.clear(t.rgb?gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT:gl.DEPTH_BUFFER_BIT)
+ }
+ uniforms(values){
+  const gl=this.gl
+  gl.bindBuffer(gl.UNIFORM_BUFFER,this.constants)
+  gl.bufferSubData(gl.UNIFORM_BUFFER,0,values)
+ }
+ texture(i,tex){
+  const gl=this.gl
+  gl.activeTexture(gl.TEXTURE0+i)
+  gl.bindTexture(gl.TEXTURE_2D,tex)
+ }
+ drawPass(batch,flags,name){
+  const gl=this.gl
+  gl.useProgram(this.pipes[name])
+  for(const g of batch.draws){
+   if(!(g.flags&flags))continue
+   const m=g.mesh
+   gl.bindVertexArray(m.vao)
+   if(m.start!==g.start){
+    for(let i=4;i<10;i++){
+      const a=this.attr[i]
+      gl.vertexAttribPointer(i,a[1],a[2],a[3],INSTANCE,g.start*INSTANCE+a[5])
+    }
+    m.start=g.start
+   }
+   gl.drawElementsInstanced(gl.TRIANGLES,m.count,m.type,0,g.count)
+   this.calls++
+  }
+ }
+ screen(name){
+  const gl=this.gl
+  gl.bindVertexArray(this.vao)
+  gl.useProgram(this.pipes[name])
+  gl.drawArrays(gl.TRIANGLES,0,3)
+  this.calls++
+ }
+ render(batch,frame){
+  const gl=this.gl
+  this.calls=0
+  const data=batch.finish()
+  gl.bindBuffer(gl.ARRAY_BUFFER,this.instances)
+  if(data.byteLength>this.capacity){
+    this.capacity=data.byteLength*2
+    gl.bufferData(gl.ARRAY_BUFFER,this.capacity,gl.DYNAMIC_DRAW)
+  }
+  gl.bufferSubData(gl.ARRAY_BUFFER,0,data)
+  gl.enable(gl.DEPTH_TEST)
+  gl.depthMask(true)
+  this.uniforms(frame.main)
+  if(frame.cast){
+    this.bind(this.shadow)
+    this.drawPass(batch,CAST,'shadow')
+  }
+  this.texture(0,this.sourceTex[0]);this.texture(1,this.sourceTex[1]);this.texture(2,this.shadow.depth)
+  if(frame.mirror){
+    this.texture(3,this.sourceTex[0])
+    this.uniforms(frame.mirror)
+    this.bind(this.reflection)
+    this.drawPass(batch,MIRROR,'world');this.screen('sky')
+    this.uniforms(frame.main)
+  }
+  this.texture(3,this.reflection.rgb)
+  this.bind(this.main)
+  this.drawPass(batch,MAIN,'world');this.screen('sky')
+  gl.enable(gl.BLEND);gl.depthMask(false)
+  this.drawPass(batch,BLEND,'blend')
+  gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST)
+  if(this.main.rgb){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+    this.texture(0,this.main.rgb);this.texture(1,this.main.depth)
+    this.screen('post')
+  }
+ }
+ dispose(){
+  const gl=this.gl
+  for(const m of this.meshes)this.free(m)
+  this.clearTargets()
+  for(const tex of this.textures)gl.deleteTexture(tex)
+  for(const p of Object.values(this.pipes))gl.deleteProgram(p)
+  gl.deleteBuffer(this.instances);gl.deleteBuffer(this.constants);gl.deleteVertexArray(this.vao)
+ }
+}

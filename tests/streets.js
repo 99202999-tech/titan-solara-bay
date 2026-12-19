@@ -1,0 +1,40 @@
+import {Renderer} from '../src/render/renderer.js'
+import {probe,preferences,applyPreset} from '../src/core/config.js'
+import {Stream} from '../src/world/stream.js'
+import {Models} from '../src/render/models.js'
+import {start} from '../src/world/geo.js'
+window.initStreet=async(gpu,preset)=>{
+ const startAt=performance.now()
+ const hw=probe(),cfg=preferences(hw)
+ applyPreset(cfg,preset)
+ cfg.dynamic=false;cfg.scale=100;cfg.backend=gpu?'WebGPU':'WebGL 2'
+ const issues=[]
+ const r=await Renderer.create(document.getElementById('scene'),cfg,hw,msg=>{issues.push(msg);console.error(msg)})
+ const rendererTime=performance.now()
+ const s=new Stream(r)
+ await s.boot()
+ const models=new Models(r,s)
+ const v={...start,y:5.09,key:'comet',paint:0xff3120}
+ const sim={time:127,weather:{hour:17.52,rain:0,cloud:.1},vehicle:v,player:{style:0,dir:start.dir},vehicles:[v],people:[]}
+ for(const p of s.plan.parking){
+   sim.vehicles.push({...p,y:p.key==='jet'?0:s.terrain.ground(p.x,p.z,10)})
+ }
+ for(let i=0;i<18;i++)sim.people.push({x:206+i*4.77,z:i%2?705.6:735,y:i%2?5.21:5.12,action:'walk',dir:i%3?Math.PI*.5:-Math.PI*.5,phase:i,style:5+i%9,speed:1.55})
+ const initial=performance.now()
+ document.getElementById('home').hidden=true
+ window.show=async({x=start.x,z=start.z,angle=-90,h=17.52,alt=0,rain=0,fov=64,key='comet',fp=false,back=6.9}={})=>{
+   sim.weather={hour:h,rain,cloud:.04+rain*.7,mist:0}
+   const y=alt||s.terrain.ground(x,z,s.roads.nearest(x,z,16)?.y??10)
+   const d=angle*Math.PI/180
+   Object.assign(v,{x,y,z,dir:d,key,light:h>18||h<6})
+   let cam={first:fp,fov,eye:[x-Math.sin(d)*back,y+2.69,z+Math.cos(d)*back],target:[x+Math.sin(d)*4,y+1,z-Math.cos(d)*4]}
+   if(fp)cam={first:true,fov:66,near:.045,eye:[x+.055,y+1.009,z+.395],target:[x-8,y+.41,z+.395]}
+   await s.warm(x,z)
+   const before=performance.now()
+   models.draw(sim,cam,0)
+   if(r.backend.device)await r.backend.device.queue.onSubmittedWorkDone()
+   return {chunks:s.active,decor:models.used,culled:s.occluded,backend:r.backend.name,warning:r.warning,issues,glError:r.backend.gl?.getError(),calls:r.backend.calls,tri:r.batch.triangles,buffers:r.backend.ram/1e6,submit:performance.now()-before}
+ }
+ window.world={r,s,models,sim}
+ return {base:s.base.size,baseMB:s.bytes/1e6,rendererMS:rendererTime-startAt,creationMS:initial-rendererTime}
+}

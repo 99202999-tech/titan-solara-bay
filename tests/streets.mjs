@@ -1,0 +1,31 @@
+import {build} from 'esbuild'
+import {testBrowser} from './browser.mjs'
+import assert from 'node:assert/strict'
+const code=(await build({entryPoints:['tests/streets.js'],write:false,bundle:true,format:'iife'})).outputFiles[0].text
+const preset=process.argv[2]||'Medium',gpu=!!process.env.GPU
+const {page,go,snap,errors,warnings,close}=await testBrowser({gpu,width:Number(process.env.WIDTH)||1152,height:Number(process.env.HEIGHT)||648,dev:!!process.env.LOG})
+try{
+  await go();await page.addScriptTag({content:code})
+  console.log(await page.evaluate(([gpu,preset])=>window.initStreet(gpu,preset),[gpu,preset]))
+  const shots={
+    spawn:{},day:{h:13},gold:{h:16.8,back:5.4,fov:58},skylight:{x:235,z:720,h:18.16,angle:-75},
+    fp:{fp:true},skyline:{x:760,z:960,alt:114,key:'heli',angle:-34},
+    downtown:{x:3,z:318,h:13,angle:0},bridge:{x:-1680,z:125,h:17.06,angle:90},
+    night:{x:4,z:330,h:21,angle:0,rain:.78},
+    port:{x:1100,z:479,h:10,angle:106},sea:{x:705,z:874,h:14.5,alt:.14,angle:-70,key:'jet'},
+    beach:{x:430,z:759,h:15.65,angle:-94},airport:{x:2290,z:440,h:11.2,angle:0},
+    track:{x:1710,z:-1610,h:11,angle:0},forest:{x:-1138,z:-1594,h:12,angle:-18},
+    peak:{x:-298,z:-2188,h:13,angle:145},desert:{x:2330,z:-2380,h:15.5,angle:150},
+    tunnel:{x:3,z:-1690,h:16,angle:0},exit:{x:2,z:-2288,h:13,angle:0},portal:{x:2,z:-1510,h:12,angle:0}
+  }
+  for(const name of (process.argv.length>3?process.argv.slice(3):Object.keys(shots))){
+    const stat=await page.evaluate(opts=>window.show(opts),shots[name])
+    console.log(name,stat)
+    assert.equal(stat.backend,gpu?'WebGPU':'WebGL 2')
+    assert.ok(!stat.glError)
+    assert.deepEqual(stat.issues,[])
+    await snap('city-'+preset+(gpu?'-gpu':'')+'-'+name)
+  }
+  console.log('warnings',warnings.filter(w=>!w.includes('ReadPixels')).slice(0,4))
+  assert.deepEqual(errors,[])
+} finally {await close()}

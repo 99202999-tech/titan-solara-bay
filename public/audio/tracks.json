@@ -1,0 +1,52 @@
+[
+  {
+    "id": "golden",
+    "title": "Golden Hour",
+    "artist": "Mira Vale",
+    "station": "Solara FM",
+    "bpm": 108,
+    "bars": 56,
+    "file": "golden.ogg",
+    "duration": 124.44444444444444
+  },
+  {
+    "id": "redline",
+    "title": "Redline Ritual",
+    "artist": "Axon Six",
+    "station": "Overdrive",
+    "bpm": 144,
+    "bars": 72,
+    "file": "redline.ogg",
+    "duration": 120.0
+  },
+  {
+    "id": "night",
+    "title": "Night Courier",
+    "artist": "Lio Maris",
+    "station": "Nocturne",
+    "bpm": 90,
+    "bars": 48,
+    "file": "night.ogg",
+    "duration": 128.0
+  },
+  {
+    "id": "tropic",
+    "title": "Tropic Tide",
+    "artist": "Luma Norte",
+    "station": "Maré",
+    "bpm": 116,
+    "bars": 56,
+    "file": "tropic.ogg",
+    "duration": 115.8620634920635
+  },
+  {
+    "id": "afterglow",
+    "title": "Afterglow",
+    "artist": "South Coil",
+    "station": "Circuit 98",
+    "bpm": 98,
+    "bars": 48,
+    "file": "afterglow.ogg",
+    "duration": 117.55102040816327
+  }
+]

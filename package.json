@@ -1,0 +1,27 @@
+{
+  "name": "titan-solara-bay",
+  "description": "Openwereldgame voor Chrome · WebGPU en WebGL 2",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.js",
+    "start": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/orbitron": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@fontsource/teko": "^5.3.1",
+    "@fontsource/yellowtail": "^5.3.1",
+    "gl-matrix": "3.4.4"
+  },
+  "devDependencies": {
+    "@noble/hashes": "^2.5.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "^1.62.1",
+    "pngjs": "^7.0.0"
+  }
+}

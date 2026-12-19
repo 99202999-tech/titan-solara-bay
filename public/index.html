@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070e1c">
+  <meta name="description" content="TITAN · Solara Bay. Scheur langs de kust, ontdek de eilanden en bouw je eigen wagenpark in deze 3D-openwereldgame.">
+  <title>TITAN · Solara Bay</title>
+  <link rel="icon" type="image/svg+xml" href="./art/icon.svg">
+  <link rel="preload" href="./art/solara.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="./fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/yellowtail-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./fonts/local.css">
+  <link rel="stylesheet" href="./titan.css">
+</head>
+<body>
+  <main id="game">
+    <canvas id="scene" aria-label="3D-wereld van Solara Bay" tabindex="-1"></canvas>
+    <div id="hud" hidden></div>
+    <section id="home" aria-label="Hoofdmenu">
+      <div class="art"></div><div class="haze"></div><div id="dust"></div>
+      <div class="home-stack">
+        <h1 class="logo" aria-label="TITAN · Solara Bay">
+          <svg width="490" height="108" class="titan" viewBox="0 0 490 108" aria-hidden="true">
+            <defs>
+              <path id="wordmark" d="M1 1H108V29H73V105H36V29H1ZM115 1H153V105H115ZM160 1H273L260 29H233V105H195V29H160ZM280 1H326L369 105H329L323 88H278L272 105H235ZM300.5 28 287 63H314ZM373 1H409L441 53V1H476V105H439L407 53V105H373Z" fill-rule="evenodd"/>
+              <clipPath id="bands"><path d="M0 0H480V72H0ZM0 74H480V84H0ZM0 86H480V95H0ZM0 97H480V107H0Z"/></clipPath>
+              <linearGradient id="tint" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#fffef4"/><stop offset=".68" stop-color="#fff6dc"/>
+                <stop offset=".69" stop-color="#ffbf59"/><stop offset=".80" stop-color="#ffb446"/>
+                <stop offset=".81" stop-color="#ff7740"/><stop offset=".90" stop-color="#ff6137"/>
+                <stop offset=".91" stop-color="#ff384e"/>
+              </linearGradient>
+            </defs>
+            <g transform="translate(21,0) skewX(-11) scale(.978,1)">
+              <use href="#wordmark" fill="url(#tint)" clip-path="url(#bands)"/>
+            </g>
+          </svg>
+          <span>Solara Bay</span>
+        </h1>
+        <nav id="main-nav" class="game-nav" aria-label="Hoofdmenu"></nav>
+      </div>
+      <div class="quick-tools">
+        <button id="sound" class="icon-key" aria-label="Geluid aan of uit"></button>
+        <button id="fullscreen" class="icon-key" aria-label="Volledig scherm" title="Volledig scherm"></button>
+      </div>
+      <div class="home-bottom">
+        <div class="key-hints" id="home-keys">
+          <span><kbd>↑</kbd> <kbd>↓</kbd> Kiezen</span>
+          <span><kbd>Enter</kbd> Bevestigen</span>
+        </div>
+        <button class="now" id="music" title="Muziek aan of uit" aria-label="Muziek aan of uit">
+           <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+           <span class="track"><strong>Solara FM</strong><small>Golden Hour <b>·</b> Mira Vale</small></span>
+        </button>
+      </div>
+    </section>
+    <section id="panel" hidden></section>
+    <section id="loading" hidden>
+      <div class="load-inner"><div class="load-city">Solara Bay</div><h2 id="load-status">Wereld laden</h2>
+      <div class="bar"><i id="load-fill"></i></div><p id="load-tip"></p></div>
+    </section>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="dialogs" hidden></div>
+  </main>
+  <noscript>Schakel JavaScript in om TITAN te spelen.</noscript>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Mesh, STRIDE } from '../src/core/mesh.js'
+import {
+  VEHICLES, vehicle, wheel, rotor, accessory, cockpit, steering, speedNeedle
+} from '../src/assets/vehicles.js'
+
+const sub = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]]
+const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+
+// A ray through the road or horizon must pass through an open windshield,
+// including when the renderer draws back faces.
+function blocked(origin,dir,a,u,v) {
+  const p = cross(dir,v)
+  const det = dot(u,p)
+  if (Math.abs(det) < 1e-10) return false
+  const t = sub(origin,a)
+  const x = dot(t,p)/det
+  if (x<0 || x>1) return false
+  const q = cross(t,u)
+  const y = dot(dir,q)/det
+  return y>=0 && x+y<=1 && dot(v,q)/det>.02
+}
+
+function inspect(source, label, view=null) {
+  const mesh = new Mesh()
+  source(mesh)
+  const {vertices, indices} = mesh.freeze()
+  const count = vertices.length / STRIDE
+  assert.ok(count > 2, label+' should have vertices')
+  assert.ok(indices.length > 0 && indices.length % 3 === 0, label+' triangle list')
+  const data = new DataView(vertices.buffer, vertices.byteOffset, vertices.byteLength)
+  const points = []
+  const slots = new Set()
+  for (let i=0; i<vertices.length; i+=STRIDE) {
+    const point = [0,4,8].map(j=>data.getFloat32(i+j,true))
+    points.push(point)
+    assert.ok(point.every(x=>Number.isFinite(x) && Math.abs(x) < 6), label+' position')
+    const normal = [12,13,14].map(j=>data.getInt8(i+j)/127)
+    assert.ok(Math.abs(Math.hypot(...normal)-1) < .02, label+' normal at '+i/STRIDE)
+    slots.add(vertices[i+19])
+  }
+  for (let i=0; i<indices.length; i+=3) {
+    const a=points[indices[i]], b=points[indices[i+1]], c=points[indices[i+2]]
+    assert.ok(a && b && c, label+' index range')
+    const u=sub(b,a)
+    const v=sub(c,a)
+    const area2=Math.hypot(...cross(u,v))
+    if (view) for (const dir of view.rays)
+      assert.ok(!blocked(view.origin,dir,a,u,v),label+' blocked windscreen at '+dir)
+    assert.ok(area2>1e-8, label+' degenerate triangle '+i/3)
+  }
+  assert.ok([...slots].every(id=>id<=15),label+' material slot')
+  return {triangles:indices.length/3,slots,lowest:Math.min(...points.map(p=>p[1]))}
+}
+
+test('vehicle catalogue includes every transport class',()=>{
+  const kinds=Object.values(VEHICLES).map(v=>v.kind)
+  assert.deepEqual(new Set(kinds),new Set(['car','truck','moto','boat','heli']))
+  assert.ok(kinds.length>=12)
+  inspect(speedNeedle,'instrument pointer')
+})
+for (const [key,v] of Object.entries(VEHICLES)) {
+  test(key+' · exterior, moving parts, cockpits, kits and LOD budgets',()=>{
+    for(const p of [v.driver,v.steering,v.gauge]){
+      assert.equal(p.length,3)
+      assert.ok(p.every(Number.isFinite))
+    }
+    const levels = [0,1,2].map(level=>inspect(m=>vehicle(m,key,level),key+' LOD'+level))
+    for (const mesh of levels) {
+      assert.ok(mesh.slots.has(1),key+' body paint')
+      if (v.wheels.length) {
+        assert.ok(mesh.slots.has(6),key+' brake lights')
+        assert.ok(mesh.slots.has(7),key+' headlights')
+      }
+    }
+    const [full,medium,far]=levels.map(m=>m.triangles)
+    assert.ok(full>medium && medium>far)
+    assert.ok(medium<=700, 'medium LOD '+medium)
+    assert.ok(far<=150, 'far LOD '+far)
+    if(v.wheels.length){
+      for(const proxy of levels.slice(1))assert.ok(Math.abs(proxy.lowest)<.015,key+' LOD wheel contact')
+    }
+    for (const [i,[,height,,radius,width]] of v.wheels.entries()) {
+      assert.ok(radius>0 && width>0 && Math.abs(height-radius)<.001)
+      const tire=inspect(m=>wheel(m,key,i),key+' wheel '+i)
+      assert.ok(Math.abs(height+tire.lowest)<.015,key+' tyre contact')
+    }
+    if(v.kind==='heli'){
+      assert.ok(v.rotor && v.tail)
+      inspect(m=>rotor(m),'main rotor')
+      inspect(m=>rotor(m,true),'tail rotor')
+    }
+    const pitch=v.kind==='boat'?-1:-4
+    const rays=[-10,0,10].flatMap(a=>[-3,0,3].map(b=>
+      [Math.tan(a*Math.PI/180),Math.tan((pitch+b)*Math.PI/180),-1]))
+    const inside=inspect(m=>{
+      cockpit(m,key)
+      const part=m.child()
+      steering(part,key)
+      m.add(part,v.steering)
+      for (const pos of [v.gauge,v.tach]) if (pos) {
+        const needle=m.child()
+        speedNeedle(needle)
+        m.add(needle,pos)
+      }
+    },key+' cockpit',{origin:v.driver,rays})
+    assert.ok(inside.slots.has(4),key+' illuminated instruments')
+
+    inspect(m=>steering(m,key),key+' controls')
+    for(const style of ['street','rally'])inspect(m=>accessory(m,key,style),key+' '+style)
+  })
+}

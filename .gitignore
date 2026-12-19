@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.cache/
+.env*
+playwright-report/
+.DS_Store
+
+.openai/

@@ -1,0 +1,293 @@
+{
+  "sampleRate": 44100,
+  "channels": 2,
+  "codec": "Vorbis",
+  "python": "3.12.14",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "ffmpeg": "7.1.5",
+  "tracks": [
+    {
+      "file": "golden.ogg",
+      "bytes": 1893031,
+      "sampleRate": 44100,
+      "frames": 5488000,
+      "seconds": 124.444444,
+      "pcmPeakDb": -1.708,
+      "minOneSecDb": -22.03,
+      "maxOneSecDb": -15.659,
+      "stereo": {
+        "correlation": 0.894,
+        "sideToMidDb": -12.518,
+        "panBiasDb": 0.062
+      },
+      "edge": {
+        "step": 0.006309,
+        "ratio": 0.0778,
+        "startDb": -12.968,
+        "endDb": -27.084
+      },
+      "bandsDb": {
+        "20-60": -25.159,
+        "60-120": -22.453,
+        "120-240": -26.012,
+        "240-500": -24.425,
+        "500-1000": -26.315,
+        "1000-2000": -32.423,
+        "2000-4000": -34.894,
+        "4000-8000": -34.202,
+        "8000-16000": -35.041,
+        "16000-22050": -50.827
+      },
+      "lufs": -15.4,
+      "rangeLU": 2.6,
+      "truePeakDb": -1.6,
+      "repeatByteIdentical": true,
+      "noteEvents": 4474
+    },
+    {
+      "file": "redline.ogg",
+      "bytes": 1758495,
+      "sampleRate": 44100,
+      "frames": 5292000,
+      "seconds": 120.0,
+      "pcmPeakDb": -1.696,
+      "minOneSecDb": -25.642,
+      "maxOneSecDb": -15.887,
+      "stereo": {
+        "correlation": 0.9355,
+        "sideToMidDb": -14.769,
+        "panBiasDb": -0.064
+      },
+      "edge": {
+        "step": 0.070397,
+        "ratio": 0.2334,
+        "startDb": -11.252,
+        "endDb": -22.314
+      },
+      "bandsDb": {
+        "20-60": -24.974,
+        "60-120": -23.396,
+        "120-240": -24.991,
+        "240-500": -25.391,
+        "500-1000": -27.917,
+        "1000-2000": -31.294,
+        "2000-4000": -33.218,
+        "4000-8000": -33.118,
+        "8000-16000": -33.237,
+        "16000-22050": -48.849
+      },
+      "lufs": -15.4,
+      "rangeLU": 3.6,
+      "truePeakDb": -1.7,
+      "repeatByteIdentical": true,
+      "noteEvents": 6304
+    },
+    {
+      "file": "night.ogg",
+      "bytes": 1975504,
+      "sampleRate": 44100,
+      "frames": 5644800,
+      "seconds": 128.0,
+      "pcmPeakDb": -2.049,
+      "minOneSecDb": -21.832,
+      "maxOneSecDb": -15.163,
+      "stereo": {
+        "correlation": 0.8979,
+        "sideToMidDb": -12.688,
+        "panBiasDb": 0.124
+      },
+      "edge": {
+        "step": 0.010575,
+        "ratio": 0.1318,
+        "startDb": -13.039,
+        "endDb": -33.103
+      },
+      "bandsDb": {
+        "20-60": -23.308,
+        "60-120": -22.507,
+        "120-240": -26.366,
+        "240-500": -24.869,
+        "500-1000": -27.191,
+        "1000-2000": -29.752,
+        "2000-4000": -33.395,
+        "4000-8000": -36.202,
+        "8000-16000": -36.642,
+        "16000-22050": -51.722
+      },
+      "lufs": -15.4,
+      "rangeLU": 4.0,
+      "truePeakDb": -1.9,
+      "repeatByteIdentical": true,
+      "noteEvents": 3439
+    },
+    {
+      "file": "tropic.ogg",
+      "bytes": 1768773,
+      "sampleRate": 44100,
+      "frames": 5109517,
+      "seconds": 115.862063,
+      "pcmPeakDb": -1.816,
+      "minOneSecDb": -20.877,
+      "maxOneSecDb": -15.686,
+      "stereo": {
+        "correlation": 0.9471,
+        "sideToMidDb": -15.652,
+        "panBiasDb": 0.128
+      },
+      "edge": {
+        "step": 0.006615,
+        "ratio": 0.0824,
+        "startDb": -11.305,
+        "endDb": -29.968
+      },
+      "bandsDb": {
+        "20-60": -23.678,
+        "60-120": -21.534,
+        "120-240": -25.941,
+        "240-500": -25.611,
+        "500-1000": -26.97,
+        "1000-2000": -31.529,
+        "2000-4000": -35.848,
+        "4000-8000": -34.768,
+        "8000-16000": -34.99,
+        "16000-22050": -49.744
+      },
+      "lufs": -15.4,
+      "rangeLU": 3.3,
+      "truePeakDb": -1.8,
+      "repeatByteIdentical": true,
+      "noteEvents": 6226
+    },
+    {
+      "file": "afterglow.ogg",
+      "bytes": 1808928,
+      "sampleRate": 44100,
+      "frames": 5184000,
+      "seconds": 117.55102,
+      "pcmPeakDb": -2.146,
+      "minOneSecDb": -21.121,
+      "maxOneSecDb": -15.609,
+      "stereo": {
+        "correlation": 0.9372,
+        "sideToMidDb": -14.889,
+        "panBiasDb": -0.067
+      },
+      "edge": {
+        "step": 0.004773,
+        "ratio": 0.0373,
+        "startDb": -11.275,
+        "endDb": -31.041
+      },
+      "bandsDb": {
+        "20-60": -24.745,
+        "60-120": -21.111,
+        "120-240": -24.896,
+        "240-500": -27.231,
+        "500-1000": -28.111,
+        "1000-2000": -31.051,
+        "2000-4000": -35.042,
+        "4000-8000": -33.796,
+        "8000-16000": -34.777,
+        "16000-22050": -50.316
+      },
+      "lufs": -15.4,
+      "rangeLU": 2.8,
+      "truePeakDb": -1.9,
+      "repeatByteIdentical": true,
+      "noteEvents": 3858
+    }
+  ],
+  "cues": [
+    {
+      "file": "complete.ogg",
+      "bytes": 35884,
+      "onsetMs": 1.56,
+      "pcmPeakDb": -3.873,
+      "lufs": -16.41,
+      "repeatByteIdentical": true,
+      "ffmpegFrames": 99225,
+      "containerDuration": 2.25
+    },
+    {
+      "file": "record.ogg",
+      "bytes": 30929,
+      "onsetMs": 0.63,
+      "pcmPeakDb": -5.097,
+      "lufs": -16.64,
+      "repeatByteIdentical": true,
+      "ffmpegFrames": 85554,
+      "containerDuration": 1.94
+    },
+    {
+      "file": "discover.ogg",
+      "bytes": 22759,
+      "onsetMs": 1.13,
+      "pcmPeakDb": -8.0,
+      "lufs": -19.0,
+      "repeatByteIdentical": true,
+      "ffmpegFrames": 59094,
+      "containerDuration": 1.34
+    },
+    {
+      "file": "fail.ogg",
+      "bytes": 22578,
+      "onsetMs": 1.09,
+      "pcmPeakDb": -6.252,
+      "lufs": -18.43,
+      "repeatByteIdentical": true,
+      "ffmpegFrames": 63063,
+      "containerDuration": 1.43
+    },
+    {
+      "file": "cash.ogg",
+      "bytes": 9848,
+      "onsetMs": 1.02,
+      "pcmPeakDb": -13.001,
+      "lufs": -20.99,
+      "repeatByteIdentical": true,
+      "ffmpegFrames": 21481,
+      "containerDuration": 0.49
+    },
+    {
+      "file": "checkpoint.ogg",
+      "bytes": 8749,
+      "onsetMs": 1.88,
+      "pcmPeakDb": -11.668,
+      "lufs": -21.95,
+      "repeatByteIdentical": true,
+      "ffmpegFrames": 14866,
+      "containerDuration": 0.34
+    },
+    {
+      "file": "confirm.ogg",
+      "bytes": 8904,
+      "onsetMs": 1.68,
+      "pcmPeakDb": -15.449,
+      "lufs": -23.0,
+      "repeatByteIdentical": true,
+      "ffmpegFrames": 14778,
+      "containerDuration": 0.338
+    },
+    {
+      "file": "back.ogg",
+      "bytes": 8049,
+      "onsetMs": 1.84,
+      "pcmPeakDb": -15.238,
+      "lufs": -23.34,
+      "repeatByteIdentical": true,
+      "ffmpegFrames": 13278,
+      "containerDuration": 0.304
+    },
+    {
+      "file": "tick.ogg",
+      "bytes": 6261,
+      "onsetMs": 1.66,
+      "pcmPeakDb": -16.088,
+      "lufs": -25.98,
+      "repeatByteIdentical": true,
+      "ffmpegFrames": 6046,
+      "containerDuration": 0.14
+    }
+  ]
+}
