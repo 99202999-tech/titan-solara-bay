@@ -3,7 +3,7 @@ import {parkingLot,parkPath,runway,finishGantry,landingPad} from './road-detail-
 import {promenade,beachTile,pier} from './road-detail-coast.js'
 import {whiteRelay} from './road-detail-span.js'
 import {foundation,furrows,verge} from './road-detail-land.js'
-import {cityBlock,signalPole,streetPlantings} from './road-detail-city.js'
+import {cityBlock,streetPlantings} from './road-detail-city.js'
 import {Mesh} from '../core/mesh.js'
 import {hash,shade,noise} from '../core/math.js'
 import {tileID,tilePos,TILE,block} from './geo.js'
@@ -163,8 +163,6 @@ function feature(m,o,lod,t){
     break
   case 'boardwalk':
     promenade(m,o);break
-  case 'signal':
-    signalPole(m,o,lod);break
   case 'bridgeTower':
     bridgeTower(m,x,y,z,lod);break
   case 'quay':

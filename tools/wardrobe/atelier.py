@@ -1,9 +1,9 @@
-"""Blender finishing room for two original Solara garments."""
+"""Blender finishing room for original Solara garments."""
 from math import hypot, atan2, cos, sin, pi
 import bpy
 import bmesh
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 
@@ -23,7 +23,8 @@ def tailored_delta(rig_id, name, pos, driver):
     x, f, y = pos.T
     result = np.zeros_like(pos)
     if rig_id == 'body' and name in {'Outer shell', 'Chest pocket', 'Taxi slip and welt',
-                                      'Yoke stripe', 'Back yoke', 'Zipped pocket', 'Courier insignia'}:
+                                      'Yoke stripe', 'Back yoke', 'Zipped pocket', 'Courier insignia',
+                                      'Broadcast yokes', 'Radio badge', 'Welt pockets'}:
         # Loose cotton pulls around the buttonholes. The waxed nylon has
         # shorter, more angular tension lines gathered behind the zipper.
         right = np.abs(x)
@@ -78,6 +79,17 @@ def tailored_delta(rig_id, name, pos, driver):
                            * smooth(-118, -158, y) * smooth(-269, -231, y))
         amount *= (1.-.83*inner)
         result[:, :2] = pos[:, :2]*(amount/np.maximum(radius, 1.))[:, None]
+    elif name == 'Circumaural cushion':
+        # The fitted faux leather compresses against the heavier overshirt.
+        side = 1 if x.mean() > 0 else -1
+        driver_axis = np.array([.358*side, 1., -.105])
+        driver_axis /= np.linalg.norm(driver_axis)
+        points = pos - np.array([89.*side, 107., 516.])
+        depth = points @ driver_axis
+        r = np.linalg.norm(points-depth[:, None]*driver_axis, axis=1)
+        pressure = smooth(21., -3., depth)*smooth(8., 35., r)
+        folds = (.47*np.sin(29.*np.arctan2(points[:, 0], points[:, 2])+.19*depth))
+        result = ((1.38+folds)*pressure)[:, None]*driver_axis
     return result
 
 
@@ -111,7 +123,8 @@ class Workbench:
         self.group = group
         self.surfaces = {}
         self.finishes = {}
-        self.replace = {'Medallion' if style == 12 else 'Zip hardware'}
+        self.replace = {12: {'Medallion'}, 0: {'Zip hardware'},
+                        9: {'Jade pendant', 'Driver grilles'}}[style]
         self.corrections = 0
 
     def bind(self, obj, key):
@@ -138,8 +151,10 @@ class Workbench:
             # flattened pattern as Basis for sparse runtime reconstruction.
             delta[~active] = 0.
             obj.shape_key_add(name='Basis', from_mix=False)
-            key = obj.shape_key_add(name='Darts and bias' if rig_id == 'body' else 'Gather at elbow',
-                                    from_mix=False)
+            key_name = 'Darts and bias' if rig_id == 'body' else 'Gather at elbow'
+            if section == 'Circumaural cushion':
+                key_name = 'Pad compression'
+            key = obj.shape_key_add(name=key_name, from_mix=False)
             positions = (positions+delta*.001).astype(np.float32)
             key.data.foreach_set('co', positions.ravel())
             key.value = 1.
@@ -247,7 +262,9 @@ class Workbench:
         return self.attach(name, geom, rgb, kind)
 
     def finish(self):
-        if self.style == 12:
+        if self.style == 9:
+            self.headphones()
+        elif self.style == 12:
             self.medallion()
         else:
             self.zipper()
@@ -384,4 +401,77 @@ class Workbench:
             self.wire('Pocket • swivel',
                       [(center_x, f+1.2, point+5.3), (center_x, f, max(point, target)+10.31),
                        (center_x-side*1.52, f-4.1, point+5.5)], .985, nickel, resolution=3)
+
+
+    def headphones(self):
+        bronze, light, grille = 0x9E835C, 0xD9B770, 0x303335
+        coral, silver, black = 0xC46750, 0xAEA797, 0x222325
+        for side in (-1, 1):
+            # The faceplates are constructed in a planar metal workshop,
+            # then seated on the tilted axes of their two injection-moulded
+            # cups. The orientation matches the driver's local coordinates.
+            normal = Vector((.358*side, 1., -.105)).normalized()
+            right = Vector((1., -.358*side, 0.)).normalized()
+            up = right.cross(normal)
+            seat = Matrix((right, normal, up)).transposed().to_4x4()
+            seat.translation = (.089*side, .107, .516)
+
+            def mount(obj):
+                obj.data.transform(seat)
+                return obj
+
+            mount(self.plate('Monitor • anodised rim', (0., 0., 39.83), oval(54.65, 60.2, 24),
+                             4.77, silver, hole=oval(46.4, 51.66, 24), bevel=.64))
+            mount(self.plate('Monitor • grille backing', (0., 0., 39.75), oval(47.2, 52.3, 26),
+                             2.96, black, kind=10, bevel=.45))
+            perimeter = [(x, y, 41.58) for x, y in oval(44.51, 49.2, 11)]
+            mount(self.wire('Monitor • coral edging', perimeter, .695, coral,
+                            sides=6, resolution=3, closed=True, kind=10))
+            # The grating is physical relief in front of the foam. The
+            # recesses between the ribs remain visible from a grazing angle.
+            for j in range(-5, 6):
+                y = 3.46*j
+                x = 20.25*(1.-(y/22.15)**2)**.5
+                mount(self.wire('Monitor • grille rib', [(-x, y, 41.54), (0., y, 41.67), (x, y, 41.54)],
+                                .47, grille, sides=4, resolution=1, kind=10))
+            for j, height in enumerate([6.7, 11.6, 19.8, 13.9, 25.7, 17.1, 7.3]):
+                x = side*4.44*(j-3)
+                mount(self.plate('Monitor • station mark', (x, 0., 42.64),
+                                 rounded(2.36, height, .94, 2), 1.68,
+                                 coral if j == 4 else light, bevel=.23, kind=10 if j == 4 else 2))
+            for y in (-27.82, 27.82):
+                mount(self.plate('Monitor • rivet', (0, y, 42.09),
+                                 oval(2.51, 2.51, 7), 1.03, bronze, bevel=.22))
+        # A small sea-glass drop worn on a short brass chain. Its curve
+        # follows both the lower throat and the ribbed cotton underneath.
+        under = ['Ribbed undershirt', 'Clavicles and throat']
+        contact = self.depth(0, 478, *under)+2.16
+        self.plate('Sea glass • seat', (0, 478, contact), oval(21.3, 25.1, 18),
+                   3.4, bronze, bevel=.75)
+        self.plate('Sea glass • bezel', (0, 478, contact+1.67), oval(20.8, 24.7, 18),
+                   1.79, light, hole=oval(17.92, 21.67, 18), bevel=.39)
+        self.plate('Sea glass • stone', (0, 478, contact+2.42), oval(18.14, 21.86, 20),
+                   4.02, 0x2D7976, kind=10, bevel=1.84)
+        self.wire('Sea glass • glint', [(-6.2, 481.3, contact+4.4),
+                                       (-5.35, 483.6, contact+4.6),
+                                       (-3.82, 484.83, contact+4.62)], .49, 0x92C6AF, kind=10)
+        self.plate('Sea glass • bail', (0., 491.2, contact-.14), oval(5.1, 7., 13),
+                   2.1, light, hole=oval(2.52, 4.84, 13), bevel=.27)
+        for side in (-1, 1):
+            course = []
+            for x, y in ((0, 493), (9, 497.1), (21, 503.2), (28, 510.7),
+                         (34, 521.4), (37, 528), (40, 536), (44, 547.2),
+                         (48, 555.3), (51, 562.8), (57, 571.6)):
+                x *= side
+                d = self.depth(x, y, *under)
+                if x == 0:
+                    d = contact-.27
+                elif y <= 532:
+                    d = max(d+1.75, contact-(y-493)*.23)
+                elif y < 561:
+                    d += 2.57
+                else:
+                    d -= (y-561)*.95
+                course.append((x, y, d))
+            self.wire('Sea glass • trace chain', course, 1.03, light, sides=6, resolution=3)
 

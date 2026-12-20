@@ -136,16 +136,17 @@ function patch(m,at,lines,c,k=CLOTH,cols=5,side=-1,pad=2.2,custom){
 
 function look(s,id,skin){
   const lead=s.hero,cab=id===12,f=s.female,worker=id===8,officer=id===4
-  const sports=id===10||id===6,supervisor=s.role==='office'
-  const short=cab||sports||id===9||id===5||id===13||officer
-  const skinTone=skin??(cab?0xb27e5f:id===0?0xb87d66:s.skin)
+  const studio=id===9,sports=id===10||id===6,supervisor=s.role==='office'
+  const short=cab||sports||id===5||id===13||officer
+  const skinTone=skin??(cab?0xb27e5f:id===0?0xb87d66:studio?0xbc8261:s.skin)
   const shell=lead?[0xb3e3ed,0xe9c1bb,0xe3dae8,0xd3cfc5][id]:
-    cab?0xdddfef:worker?0xbcd8d7:sports?0xbdb6b4:0xd9d4db
-  const color=lead?0x402c29:cab?0x765741:supervisor?shade(s.denim,1.05):0x343438
-  return {s,id,lead,cab,f,worker,sports,officer,supervisor,short,skin:skinTone,shell,color,
-    woven:lead?0xd4c09c:cab?0xc0a580:mixColor(s.trim,0xaa9885,.39),
-    thread:lead?0xbd916c:cab?0xead6ac:mixColor(s.trim,0xad977f,.37),
-    flash:mixColor(s.flash,0x443f39,.39),width:f?.91:1,depth:f?.93:1,
+    cab?0xdddfef:studio?0x456889:worker?0xbcd8d7:sports?0xbdb6b4:0xd9d4db
+  const color=lead?0x402c29:cab?0x765741:studio?0x273b4d:supervisor?shade(s.denim,1.05):0x343438
+  return {s,id,lead,cab,f,worker,studio,sports,officer,supervisor,short,skin:skinTone,shell,color,
+    fabric:studio?CLOTH:DYE,
+    woven:lead?0xd4c09c:cab?0xc0a580:studio?0xd4c19e:mixColor(s.trim,0xaa9885,.39),
+    thread:lead?0xbd916c:cab?0xead6ac:studio?0xbba686:mixColor(s.trim,0xad977f,.37),
+    flash:studio?0xc86350:mixColor(s.flash,0x443f39,.39),width:f?.91:1,depth:f?.93:1,
     sleeve:f?.894:1}
 }
 
@@ -173,10 +174,21 @@ function drape(a,h,mode){
     chest*(fan*outer+tension*(.31+.93*outer))+belly
   return surface*(mode.lead?.838:.924)*ease(605,549,h)
 }
+function neckband(o,u,v,offset){
+  const gap=o.lead?.834:.866,scale=o.f?.917:1
+  const a=lerp(gap,TAU-gap,u),cx=sin(a),cz=cos(a)
+  const drop=ease(.09,.87,cz),y=565+v*(o.lead?40:38)-drop*(23+v*5)
+  const w=o.lead?100:91,r=o.lead?92:84
+  const radius=sin(v*PI)*2.1-9*v
+  const band=o.lead?0x36393b:shade(o.shell,.93)
+  return [cx*(w+radius+offset)*scale,y,-6-(r+radius+offset)*cz*scale,
+    shade(band,.86+.13*sin(v*PI)+.019*sin(146*a)),.81+.16*v,a*.087,.001*y]
+}
+
 function dress(m,o){
   m.labelSection?.('Outer shell')
   const {f,lead,cab,width:w,depth:z}=o
-  const base=lead?96:43,top=600,extra=lead?7:cab?4:0
+  const base=lead?96:o.studio?89:43,top=600,extra=lead?7:cab?4:0
   const levels=[
     [base,174,121,5],[base+9,179,125,4],[base+31,175,122,4],
     [151,171,119,1],[212,cab?173:159,cab?125:114,-3],[270,cab?171:165,cab?124:114,-2],
@@ -220,9 +232,20 @@ function dress(m,o){
     const wear=.033*sin(2*a+.021*y)+.015*sin(14*a+.012*y)+.0055*fold
     const vertical=cab?.022*(sin(32*a)+.39*sin(47*a)):.012*cos(17*a)
     const tone=shade(o.shell,.968+wear+vertical)
-    const fall=(12+19.7*ease(.08,.72,cz))*ease(506,600,y)
-    return [x,y-fall,zc,tone,ao,(a-PI)*.157,(y-fall)*.001]
-  },o.shell,DYE,false,false,.127)
+    // Seat the shoulder seam directly in the collar. Only the throat
+    // opening falls towards the breast. The shoulder stays full under
+    // the gathered sleeve and the shell stays outside the dark lining.
+    let rise=y
+    if(y>500){
+      const p=neckband(o,u,.68,.28)
+      const band=ease(564,600,y)
+      const drop=574-74*ease(.04,.77,cos(lerp(.834,TAU-.834,u)))
+      rise=lerp(y,y+p[1]-600,ease(drop,600,y))
+      x=lerp(x,p[0],band)
+      zc=lerp(zc,p[2],band)
+    }
+    return [x,rise,zc,tone,ao,(a-PI)*.157,rise*.001]
+  },o.shell,o.fabric,false,false,.127)
   function at(x,y,side=-1,pad=2.3){
     const t=clamp((y-base)/(top-base)),d=x<0?-1:1
     const v=t*sections,k=min(sections-1,floor(v))
@@ -255,7 +278,7 @@ function dress(m,o){
 
 function undershirt(m,o){
   const {f,width:w,depth:z}=o
-  const inner=o.cab?0xcbbba1:o.lead?0xb5b5a8:o.sports?denim:0xc2b59e
+  const inner=o.cab?0xcbbba1:o.lead?0xb5b5a8:o.studio?0xdbcdb1:o.sports?denim:0xc2b59e
   m.labelSection?.('Ribbed undershirt')
   const shirt=[[298,153,95,-7],[364,168,104,-9],[422,174,f?122:111,f?-14:-9],
     [461,174,108,-9],[505,169,102,-9],[538,151,98,-6],[574,111,85,-2],[595,83,68,-5]]
@@ -287,7 +310,7 @@ function undershirt(m,o){
 function throat(m,o){
   m.labelSection?.('Clavicles and throat')
   const {skin,f,cab}=o,k=f?.933:1
-  const rows=[[-193,143,-94,116],[-142,116,-88,102],[-116,109,-83,99],
+  const rows=[[-193,143,-81,116],[-142,116,-77,102],[-116,109,-76,99],
     [-89,86,-69,81],[-70,66,-54,69],[-55,54,-47,58],[-40,52,-46,56],
     [-25,51,-44,55],[-12,51,-42,55],[0,49,-39,53],[10,45,-34,49],[22,34,-23,41]]
   ring(m,48,43,(a,v)=>{
@@ -337,22 +360,21 @@ function collar(m,at,o){
   const gap=lead?.834:.866
   const scale=f?.917:1
   const band=lead?0x36393b:shade(o.shell,.93)
-  const mat=lead||o.sports?CLOTH:DYE
+  const mat=lead||o.sports?CLOTH:o.fabric
   // A shaped neckband curves lower at the throat. The inside and the
   // crease under the stand are real surfaces, visible over the shoulder.
-  function rim(u,v,offset){
-    const a=lerp(gap,TAU-gap,u),cx=sin(a),cz=cos(a)
-    const drop=ease(.09,.87,cz),y=565+v*(lead?40:38)-drop*(23+v*5)
-    const w=lead?100:91,r=lead?92:84
-    const radius=sin(v*PI)*2.1-9*v
-    return [cx*(w+radius+offset)*scale,y,-6-(r+radius+offset)*cz*scale,
-      shade(band,.86+.13*sin(v*PI)+.019*sin(146*a)),.81+.16*v,a*.087,.001*y]
-  }
+  const rim=(u,v,offset)=>neckband(o,u,v,offset)
   weave(m,54,8,(u,v)=>rim(u,v,1),band,mat)
-  weave(m,54,4,(u,v)=>{
-    const p=rim(u,v,-4.7);p[3]=shade(band,.68);p[4]=.64
+  function lining(u,v){
+    const p=rim(u,v,-4.7),t=(1-v)**2
+    p[0]*=1-.133*t
+    p[1]-=11.2*t
+    p[2]=lerp(p[2],-12,.12*t)
+    p[3]=shade(band,.68-.078*t)
+    p[4]=.64
     return p
-  },band,mat,true)
+  }
+  weave(m,54,4,lining,band,mat,true)
   weave(m,54,4,(u,v)=>{
     const p=rim(u,1,lerp(1,-4.7,v))
     p[1]+=2.78*sin(v*PI)
@@ -363,7 +385,7 @@ function collar(m,at,o){
   // facing is continuous under the top rolled edge and along the opening.
   weave(m,82,5,(u,v)=>{
     const p=aim(at.top(u),rim(u,.44,-1.7),v)
-    p[1]-=5.1*sin(PI*v)
+    p[1]-=.87*sin(PI*v)
     p[3]=shade(band,.69+.13*v)
     p[4]=.59+.14*v
     return p
@@ -371,7 +393,7 @@ function collar(m,at,o){
   for(const d of sides){
     const t=d===1?0:1
     weave(m,3,7,(u,v)=>{
-      const p=rim(t,v,lerp(1,-4.7,u))
+      const p=aim(rim(t,v,1),lining(t,v),u)
       p[3]=shade(band,.83-.13*u)
       return p
     },band,mat,d>0)
@@ -413,15 +435,15 @@ function collar(m,at,o){
       p[5]=.001*x;p[6]=.001*y
       return p
     }
-    weave(m,9,23,(u,v)=>lapel(u,v),lapelColor,DYE,d<0)
+    weave(m,9,23,(u,v)=>lapel(u,v),lapelColor,o.fabric,d<0)
     for(const e of [0,1]){
       weave(m,2,23,(u,v)=>{
         const p=lapel(e,v,-u*2.7)
         p[3]=shade(lapelColor,1-.34*u)
         return p
-      },lapelColor,DYE,(d===1)===(e===0))
+      },lapelColor,o.fabric,(d===1)===(e===0))
       const hem=t=>lapel(e===1?.93:.077,t,.85)
-      filament(m,sample(24,t=>lapel(e,t,.28)),.94,lead?0x643329:0xab8b64,CLOTH)
+      filament(m,sample(24,t=>lapel(e,t,.28)),.94,lead?0x643329:o.studio?o.color:0xab8b64,CLOTH)
       stitches(m,hem,pattern.at(-1)[0]-pattern[0][0],thread,.86,4.76)
     }
     if(!lead)fastener(m,lapel(.49,.115,1.76),4.1,0xc0ad8e,false)
@@ -439,9 +461,9 @@ function facing(m,at,o){
     r[2]+=.84+1.86*ease(.81,1,v)
     r[4]=.78
     return r
-  },lead?0x232327:o.woven,CLOTH)
+  },lead||o.studio?0x232327:o.woven,CLOTH)
   for(const d of sides){
-    const canZip=lead||o.worker||sports
+    const canZip=lead||o.worker||o.studio||sports
     const strip=canZip?0x393435:o.shell
     const material=canZip?LEATHER:DYE
     const height=585-base
@@ -476,7 +498,7 @@ function facing(m,at,o){
       }
     }
   }
-  if(lead||o.worker||sports){
+  if(lead||o.worker||o.studio||sports){
     m.labelSection?.('Zip hardware')
     const p=at.edge(1,stop,0,6),z=p[2]
     dot(m,[0,stop,z],[7.8,11,5.2],steel,METAL,9,5)
@@ -608,12 +630,179 @@ function racing(m,at,o){
   patch(m,at,[[356,-6,6],[405,-9,9]],flash,CLOTH,3,1,3.5)
 }
 
+// Mira's faded twill broadcast jacket. Warm canvas yokes, contrasting
+// coral piping, folded pocket welts and a small embroidered waveform.
+function broadcast(m,at,o){
+  const {thread,woven,flash,color}=o
+  const pad=0x304860
+  m.labelSection?.('Broadcast yokes')
+  for(const d of sides){
+    const yoke=(u,v,pad)=>{
+      const x=d*lerp(49+32*v,161+5*sin(PI*v)-13*v**4,u)
+      const y=lerp(449-17.8*sin(u*PI)+8.4*u,545,v)
+      return at(x,y,-1,pad)
+    }
+    weave(m,22,17,(u,v)=>{
+      const p=yoke(u,v,4.24)
+      p[3]=tint(woven,.016*cos(8*u+.3)-.066*bell(v/.071))
+      return p
+    },woven,CLOTH,d<0)
+    filament(m,sample(29,t=>yoke(t,.004,4.93)),2.73,flash,CLOTH,7)
+    stitches(m,u=>yoke(u,.081,5.1),121,thread,.78,4.2)
+  }
+  m.labelSection?.('Radio badge')
+  const badge=patch(m,at,[[385,-118,-67],[389,-127,-57],[416,-127,-57],[421,-120,-65]],
+    pad,CLOTH,12,-1,5.4)
+  for(const t of [.078,.892])stitches(m,u=>plus(badge(u,t),[0,0,-1],.94),62,thread,.78,3.84)
+  for(let i=0;i<9;i++){
+    const x=-114+i*5.58,r=[2.5,4,8.2,6.1,2.4,6.6,10.1,5.1,2.2][i]
+    const path=sample(4,t=>at(x,403+lerp(-r,r,t),-1,7.92))
+    filament(m,path,1.08,i===6?flash:woven,CLOTH,5)
+  }
+  m.labelSection?.('Welt pockets')
+  for(const d of sides){
+    const seam=[[175,d*63,d*74],[221,d*81,d*95],[282,d*118,d*127]]
+    const welts=seam.map(([y,x1,x2])=>[y,d*6+x1,d*11+x2])
+    patch(m,at,seam,color,CLOTH,5,-1,2.26,(p,u,v)=>{p[4]=.64})
+    const strip=patch(m,at,welts,o.shell,CLOTH,6,-1,5.42,(p,u,v)=>{
+      p[2]-=1.95*sin(PI*u)
+      p[3]=shade(o.shell,.93+.086*sin(PI*u))
+      p[4]=.963-.21*bell(u/.143)
+    })
+    for(const u of [.112,.828])stitches(m,v=>plus(strip(u,v),[0,0,-1],.78),121,
+      u<.4?thread:color,.79,4.76)
+    const p=strip(.63,.91)
+    fastener(m,plus(p,[0,0,-1],1.6),4.15,ochre,false)
+  }
+  m.labelSection?.('Waist binding')
+  hems(m,[[35,148,108,4],[41,152,110,4],[69,154,112,6],[83,155,113,6],[96,152,109,6]],
+    pad,CLOTH,40)
+  hems(m,[[52,154,112,5],[56,154.6,112.5,5]],flash,CLOTH,40)
+  hems(m,[[61,155,112.7,6],[65,155.34,113.1,6]],woven,CLOTH,40)
+  m.labelSection?.('Jade pendant')
+  for(const d of sides){
+    const points=[[0,0,489,-116],[.21,21,501,-113],[.48,34,521,-105],
+      [.72,42,548,-89],[.86,49,561,-72],[1,56,573,-42]]
+    filament(m,sample(21,v=>{
+      const [x,y,z]=cut(points,v)
+      return [x*d,y,z]
+    }),1.06,ochre,METAL,5)
+  }
+  dot(m,[0,478,-117.8],[10.61,12.46,3.29],ochre,METAL,16,6)
+  dot(m,[0,478,-119.6],[8.46,9.96,2.89],0x36726d,LEATHER,16,6)
+  dot(m,[-1.41,480,-122],[2.25,2.88,.96],0x91b6a2,METAL,8,4)
+  monitor(m,at,o)
+}
+
+// The two monitor cups are tilted out from the chest. The padding, driver,
+// jack, suspension fork and strap are separate objects in the Blender file.
+function monitor(m,at,o){
+  const pad=0x272426,caseColor=0x353434,rubber=0x212226,alloy=0x998e7e
+  const accent=o.flash
+  m.labelSection?.('Headphone bridge')
+  const rails=[[-134,562,-62],[-132,563,-53],[-130,566,-39],
+    [-115,580,-16],[-100,593,16],[-80,597,51],[-49,599,74],
+    [0,601,86],[49,599,74],[80,597,51],[100,593,16],[115,580,-16],
+    [130,566,-39],[132,563,-53],[134,562,-62]]
+  const arch=t=>cut(rails.map(([x,y,z],i)=>[i,x,y,z]),14*t)
+  sweep(m,sample(44,(t,i)=>{
+    const [x,y,z]=arch(t),r=sin(PI*t)
+    return [x,y,z,5.45+5.88*r,3.53+3.46*r,pad,LEATHER,.96]
+  }),pad,10,[0,1,0],LEATHER,3)
+  for(const k of sides){
+    const rail=t=>{
+      const [x,y,z]=arch(t)
+      return [x*1.017,y+k*(3.68+4.49*sin(PI*t)),z*1.021]
+    }
+    sweep(m,sample(31,t=>{
+      const p=rail(t)
+      return [...p,1.28,1.69,alloy,METAL,.93]
+    }),alloy,6,[0,1,0],METAL,3)
+  }
+
+  const cup=(d,t,x=0,y=0)=>{
+    const n=unit([.358*d,-.105,-1]),u=unit([1,0,.358*d]),v=cross(u,n)
+    return plus(plus(plus([89*d,516,-107],n,t),u,x),v,y)
+  }
+  function shell(d,rows,color,mat,n=34,pleats=false){
+    ring(m,n,rows.length-1,(a,v,i,j)=>{
+      const [t,r,h,k=1]=rows[j]
+      const ridge=pleats?.63*cos(21*a+.16*t)*sin(v*PI):0
+      const p=cup(d,t,sin(a)*(r+ridge),-cos(a)*(h+ridge))
+      p[3]=shade(color,.973+.088*ridge+.032*cos(a*3.1))
+      p[4]=k;p[5]=.036*a;p[6]=.001*t
+      return p
+    },color,mat)
+  }
+  for(const d of sides){
+    m.labelSection?.('Circumaural cushion')
+    shell(d,[[-5,7,9,.61],[-5,25,29,.77],[-3,31,34,.79],
+      [1,35.6,40,.87],[7,38,43],[12,37.4,42.5],[17,34.7,40.5],
+      [19,28,32,.78]],pad,LEATHER,48,true)
+    m.labelSection?.('Monitor housing')
+    shell(d,[[14,31,36,.75],[16,34.5,39.6],[18,37,41.5],
+      [21,37.7,42.5],[22,36.4,41.3]],caseColor,LEATHER)
+    shell(d,[[21.7,36.2,41.1],[23,37,42],[25,37.2,42],[26,36.6,41.6]],
+      alloy,METAL)
+    shell(d,[[25,34,39,.81],[27,37.4,41.8],[31,37.4,41.9],
+      [36,36.1,40.2],[39,32.6,36],[40,29,32],[40,26,29],[38,23,26]],
+      rubber,LEATHER)
+    shell(d,[[28,37.5,42.1],[29.8,37.6,42.2]],accent,CLOTH)
+    const pivot=cup(d,24,d*37,2)
+    const arm=[[128*d,570,-41],[134*d,562,-62],[140*d,556,-82],
+      [143*d,551,-94],[143*d,544,-102],[142*d,534,-110],pivot]
+    sweep(m,arm.map(p=>[...p,4.38,4.82]),alloy,7,[0,1,0],METAL,3)
+    const channel=arm.map(([x,y,z])=>[x+3.1*d,y,z-2.7])
+    filament(m,channel,1.56,0x514b44,LEATHER,5)
+    const link=[134*d,561,-62]
+    sweep(m,[[link[0]-d*2.7,link[1]+4,link[2]+10,6.12,7.6],
+      [link[0],link[1],link[2],6.92,7.7],[link[0]+d*2.86,link[1]-3,link[2]-10.43,6.12,7.5]],
+      caseColor,8,[0,1,0],LEATHER,3)
+    dot(m,pivot,[8.77,10.24,10.1],caseColor,LEATHER,13,6)
+    dot(m,[pivot[0]+7*d,pivot[1],pivot[2]],[3.16,6.26,6.26],alloy,METAL,10,5)
+  }
+  m.labelSection?.('Studio cable')
+  const start=cup(1,28,1,-41),q=cup(1,28,1,-54)
+  sweep(m,[[...start,4.33],[...q,3.91]],rubber,8,[1,0,0],LEATHER,3)
+  for(let i=0;i<3;i++){
+    const low=aim(start,q,.21+i*.23),high=aim(start,q,.31+i*.23)
+    sweep(m,[[...low,4.58],[...high,4.63]],caseColor,7,[1,0,0],LEATHER)
+  }
+  const route=[[0,...q],[.13,100,429,-156],[.31,90,379,-158],
+    [.54,68,335,-137],[.72,61,277,-124],[.88,77,239,-109],[1,94,222,-78]]
+  const path=sample(38,t=>{
+    const [x,y,z]=cut(route,t)
+    const stop=at(x,y,-1,4.76)
+    const drop=ease(.872,1,t)
+    const d=lerp(min(z,stop[2]),z,drop)
+    return [x,y,d,2.16,2.16,rubber,LEATHER,.963]
+  })
+  sweep(m,path,rubber,7,[1,0,0],LEATHER)
+
+  // A complete fallback grille is available even before the optional
+  // turned aluminium trim and the raised station logos have streamed.
+  m.labelSection?.('Driver grilles')
+  for(const d of sides){
+    shell(d,[[37,24,28],[39,27,30],[41,26,29],[42,24,27]],
+      alloy,METAL,28)
+    shell(d,[[41,24,27],[42.2,23,26],[42.7,7,8],[42.73,.17,.19]],
+      caseColor,LEATHER,30)
+    for(let i=0;i<7;i++){
+      const x=(i-3)*4.84,y=[3.6,6.9,11,7,13.4,8.5,4.2][i]
+      const line=[cup(d,43.2,x,-y),cup(d,43.2,x,y)]
+      filament(m,line,1.27,i===4?accent:o.woven,CLOTH,5)
+    }
+  }
+}
+
+
 function body(m,o){
   undershirt(m,o)
   const at=dress(m,o)
   facing(m,at,o)
   collar(m,at,o)
-  if(o.lead)racing(m,at,o)
+  if(o.studio)broadcast(m,at,o)
+  else if(o.lead)racing(m,at,o)
   else if(o.cab)cabPockets(m,at,o)
   else accessories(m,o.s,o.id,at,patch)
 }
@@ -669,7 +858,7 @@ function armhole(m,o,d,fore){
     [[-334,26,34,3,0],[-318,46,49,3,0],[-297,51,56,1,0],[-273,55,58,0,0],
     [-225,58,61,-2,0],[-193,63,67,-1,0],[-173,65,68,0,0],[-151,68,72,1,0],
     [-109,69,76,1,0],[-67,71,79,0,-1],[-28,74,79,2,-3],[-3,71,77,2,-5],
-    [21,63,69,1,-9],[40,55,57,1,-16],[56,41,43,0,-22],[68,21,24,0,-30],[72,7,9,0,-35]]
+    [19,62,69,1,-10],[36,54,56,1,-18],[49,39,42,0,-25],[59,20,23,0,-31],[64,7,9,0,-36]]
   const low=fore?-225:cuff,high=pattern.at(-1)[0]
   const count=fore?32:38
   const length=fore?37:short?41:55
@@ -677,7 +866,7 @@ function armhole(m,o,d,fore){
   const surface=ring(m,count,length,(a,v)=>{
     const y=lerp(low,high,v),[x,r,c,q]=cut(pattern,y)
     const t=sin(a)*d,h=cos(a)
-    const cap=fore?1:ease(63,5,y)
+    const cap=fore?1:ease(55,5,y)
     const seam=bell((t+.562)/.085)*max(0,-h)
     const bunch=bell((y-pull)/(fore?39:62))
     const crease=bell((y+(fore?44:262))/57)
@@ -696,7 +885,7 @@ function armhole(m,o,d,fore){
     const rz=lerp(r+ridge,boundary,join)
     return [(sin(a)*rx+d*q)*k,y,(c*(1-join)-h*rz)*k,mixColor(col,shade(o.shell,.962),join),
       lerp(ao,.965,join),a*.061,.001*y]
-  },o.shell,DYE,.151)
+  },o.shell,o.fabric,.151)
   const point=(u,y,r=0)=>{
     const a=TAU*(u-.5),p=surface(u,(y-low)/(high-low))
     p[0]+=sin(a)*r
@@ -725,11 +914,11 @@ function armhole(m,o,d,fore){
     // Close the gathered sleeve crown, also visible on a high-angle shot.
     const p=surface(.5,1),q=surface(0,1)
     const v=m.vert(.0005*(p[0]+q[0]),.001*(high+.92),.0005*(p[2]+q[2]),0,1,0,
-      shade(o.shell,.97),DYE,0,.001*high)
+      shade(o.shell,.97),o.fabric,0,.001*high)
     for(let i=0;i<=count;i++){
       const a=surface(i/count,1)
       const j=m.vert(a[0]*.001,a[1]*.001,a[2]*.001,0,1,0,shade(o.shell,.97),
-        DYE,.061*TAU*(i/count-.5),.001*high)
+        o.fabric,.061*TAU*(i/count-.5),.001*high)
       if(i)m.index(j-1,v,j)
     }
   }
@@ -767,6 +956,10 @@ function armhole(m,o,d,fore){
       p[4]=.53+.47*v
       return p
     },o.woven,CLOTH)
+  }else if(o.studio){
+    m.labelSection?.('Varsity sleeve')
+    band(-101,-76,o.woven,CLOTH,1.56,4)
+    band(-111,-106,o.flash,CLOTH,1.75,2)
   }else if(lead||o.worker){
     m.labelSection?.('Arm stripe')
     band(-86,-52,o.woven,CLOTH)
@@ -805,7 +998,7 @@ function elbow(m,o,d){
     const gather=1.36*max(0,-cos(a))*sin(.17*y+2*sin(a)*d)
     const radius=(54.13+gather)*cos(b)*k
     return [sin(a)*radius,y,-cos(a)*radius,shade(color,.962+.0083*gather),.965,a*.054,.001*y]
-  },color,DYE)
+  },color,o.fabric)
 }
 
 function wristwatch(m,o,d){
@@ -1037,6 +1230,23 @@ export function costumePose(frames,action='idle',phase=0,speed=0,speaking){
   // This keeps the clavicles inside the shirt and preserves the jawline.
   const neck=blend(frames,'nape',b,h,.19)
   for(let i=0;i<3;i++)neck[12+i]+=.059*(neck[i+4]-b[i+4])
+  // The cut edge under the skull moves rearward on a deep nod. Counter
+  // the pitch around the pit of the throat. Clavicles stay inside the
+  // undershirt while the rear opening remains covered during a reach.
+  const pitch=h[4]*b[8]+h[5]*b[9]+h[6]*b[10]
+  const roll=h[4]*b[0]+h[5]*b[1]+h[6]*b[2]
+  const weight=1-.77*clamp((pitch+.11)/.11)
+  const angle=-.34*pitch*weight,s=sin(angle),c=cos(angle)
+  for(let col=0;col<12;col+=4){
+    const x=neck[col],y=neck[col+1],z=neck[col+2]
+    const vy=x*b[4]+y*b[5]+z*b[6],vz=x*b[8]+y*b[9]+z*b[10]
+    const dy=(c-1)*vy-s*vz,dz=s*vy+(c-1)*vz
+    for(let i=0;i<3;i++){
+      const delta=dy*b[4+i]+dz*b[8+i]
+      neck[col+i]+=delta
+      if(col===4)neck[12+i]+=.137*delta-.016*pitch*weight*b[8+i]-.034*roll*b[i]
+    }
+  }
   const voice=Number.isFinite(speaking)?clamp(speaking):Number(action==='talk')
   for(const d of sides){
     const l=axis(d),arm=frames['arm'+l],fore=frames['fore'+l],hand=frames['hand'+l]

@@ -4,6 +4,7 @@ import {angle,TAU,PI,clamp,lerp,heading,mod,distance} from '../core/math.js'
 import {money,fmtTime,sections,icons} from '../game/catalog.js'
 import {VEHICLES} from '../assets/vehicles.js'
 import {sideTitles} from '../game/subtitles.js'
+import {pierCast,pierTarget,readyToPose,pierShot,stampCount,pierTitle} from '../game/pier.js'
 import {crew} from '../game/story.js'
 import {weatherTypes} from '../game/profile.js'
 import {placeName} from '../world/geo.js'
@@ -22,7 +23,7 @@ function ticks(yaw){
  return out
 }
 function qAction(sim){
- if(sim.transfer||sim.ride||sim.stopping)return ''
+ if(sim.transfer||sim.ride||sim.stopping||sim.climbing)return ''
  if(sim.jobs.live?.inside){
     const type=sim.jobs.stage?.type
     if(['tune','choice','studio','scene'].includes(type))return 'use'
@@ -30,6 +31,7 @@ function qAction(sim){
     if(type==='stop'&&Math.abs(sim.focus.speed)>4)return ''
  }
  if(sim.jobs.hint?.startsWith('Get out'))return 'enter'
+ if(readyToPose(sim))return 'photo'
  if(sim.explore.prompt)return 'use'
  if(sim.vehicle?.damage>.87)return 'garage'
  return ''
@@ -48,6 +50,8 @@ function hint(sim,cfg){
     if(s.type==='choice')return k('use')+' Go live with Mira'
     if(s.type==='stop'&&Math.abs(o.speed)>4)return k('back')+' Brake'
  }
+ if(sim.climbing)return 'Climbing onto South Pier'
+ if(readyToPose(sim))return k('photo')+' Photograph Hal and the wheel'
  const where=sim.explore.prompt
  if(sim.jobs.hint&&sim.jobs.hint.startsWith('Get out'))return sim.jobs.hint
  if(where)return k('use')+' '+esc(where.label)
@@ -126,9 +130,9 @@ export class Hud {
     html(by('hotkeys'),key('phone',cfg)+' Quick menu  '+key('pause',cfg)+' Pause')
     html(by('photo-help'),'Drag to aim<br>Scroll to zoom  '+key('jump',cfg)+' Photo')
  }
- dialogue({voice,text,duration=7,nl=null,clip=null}){
+ dialogue({voice,text,duration=7,nl=null,clip=null,channel='dialogue'}){
    this.speech={voice,text,nl:nl||sideTitles[text]||text}
-   this.app.voice?.speak(clip&&'dialogue/'+clip,'radio')
+   this.app.voice?.speak(clip&&channel+'/'+clip,'radio')
    this.voiceTimer=duration
    this.caption()
  }
@@ -136,7 +140,7 @@ export class Hud {
    if(!this.speech)return
    const {voice,text,nl}=this.speech
    this.captionLanguage=this.app.cfg.subtitleLanguage
-   const c=crew[voice]||crew.mira,el=by('speaker')
+   const c=crew[voice]||pierCast[voice]||crew.mira,el=by('speaker')
    html(el,`<div class="portrait" style="--crew:${c.color}"><img src="art/people/${c.style}.png" alt=""></div><div><b style="color:${c.color}">${c.name}</b> <i> / ${c.role}</i><p>${esc(this.captionLanguage==='nl'?nl:text)}</p></div>`)
  }
  announce(title,small='',seconds=3.6){
@@ -186,6 +190,11 @@ export class Hud {
  task(sim,cfg){
    const q=sim.jobs.live,job=q?.job,s=sim.jobs.stage,p=this.nodes.objective,c=this.nodes.stopwatch
    if(!job){
+     const pier=pierTarget(sim)
+     if(pier){
+       html(p,`<div class="obj-title">${icon('camera')} ${pierTitle} · ${stampCount(sim.save.pier)}/6</div><div class="obj-main">${esc(pier.title)}</div><small>South Pier  ·  ${fmtDist(distance(sim.player,pier),cfg)}</small>`)
+       hide(c,true);return
+     }
      const label=sim.sandbox?'Sandbox':'Free roam'
      html(p,`<div class="obj-title">${icon(sim.sandbox?'cube':'sun')} ${label}</div><div class="obj-free">${key(sim.sandbox?'sandbox':'jobs',cfg)} ${sim.sandbox?'Edit world':sim.jobs.currentStory?'Next mission':'Missions'}</div>`)
      hide(c,true);return
@@ -293,8 +302,8 @@ export class Hud {
    t.impact.style.opacity=cfg.flashes&&!cfg.reduced?clamp(sim.impact)*.9:0
    if(benchmark)return
    if(photo){
-     const shot=sim.jobs.stage?.type==='photo',ok=sim.jobs.photoReady(r.cam)
-     txt(t['photo-subject'],shot?ok?'In frame · '+sim.jobs.stage.title:sim.jobs.live.inside?'Frame the subject':'Go to the photo spot':'Solara Bay')
+     const shot=sim.jobs.stage?.type==='photo',hal=readyToPose(sim)&&!sim.jobs.live?.inside,ok=hal?pierShot(sim,r.cam,r.width/r.height):sim.jobs.photoReady(r.cam)
+     txt(t['photo-subject'],hal?ok?'In frame · The Seventh Face':'Frame Hal and the Ferris wheel':shot?ok?'In frame · '+sim.jobs.stage.title:sim.jobs.live.inside?'Frame the subject':'Go to the photo spot':'Solara Bay')
      t['photo-subject'].classList.toggle('ready',ok)
      txt(t['photo-info'],Math.round(camera.photoFov)+'°  ·  '+Math.round(camera.zoom*100)+'%  ·  '+r.w+'×'+r.h)
      return

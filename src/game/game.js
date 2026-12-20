@@ -13,6 +13,8 @@ import {Explore,rankFor,perks} from './explore.js'
 import {fmtDistance,money} from './catalog.js'
 import {VEHICLES} from '../assets/vehicles.js'
 import {STYLES} from '../assets/people.js'
+import {beginClimb,climbStep,pierTarget,pierTick} from './pier.js'
+
 export const restingInput=Object.freeze({gas:0,turn:0,lift:0,jump:false,sprint:false,yaw:0,horn:false})
 const fixedActors=[
  [404,323,9,'dance',1.8],[435,309,9,'wave',2.2],[312,71+600,8,'look',3.13],[-418,691,5,'idle',2.8],
@@ -29,7 +31,7 @@ export class Simulation {
    this.rules=save.params;this.time=save.seconds;this.frame=0;this.nextSave=16;this.input=restingInput
    this.rng=random(.7952+.015*save.day);this.weather=new Weather(save)
    this.vehicle=null;this.player=newPlayer(save.style);this.vehicles=[];this.people=[]
-   this.impact=0;this.horn=0;this.closest=null;this.first=false;this.ride=null;this.lastRide=null
+   this.impact=0;this.horn=0;this.closest=null;this.first=false;this.ride=null;this.climbing=null;this.lastRide=null
    this.flashTime=0;this.transfer=null;this.stopping=null;this.gpsTimer=0;this.route=[];this.lastRoute=0;this.routeLeft=0;this.recoveryTime=-10
    this.wanted=new Pursuit(this);this.population=new Population(this)
    this.jobs=new Jobs(this);this.explore=new Explore(this)
@@ -53,7 +55,7 @@ export class Simulation {
  get objective(){
    const s=this.save.waypoint
    if(s)return {...s,type:'marker',title:'Waypoint',radius:8,y:this.floorAt(s.x,s.z)}
-   return this.jobs.marker
+   return this.jobs.marker||pierTarget(this)
  }
  get driving(){return !!this.vehicle}
  get inRace(){return !!this.jobs.task?.race}
@@ -146,7 +148,7 @@ export class Simulation {
      const h=restore&&p.y!=null?Math.max(y,Math.min(p.y,y+12)):y
      Object.assign(this.player,{x,y:Math.max(-.1,h),z,dir,vy:0,vx:0,vz:0,ground:y,speed:0,air:0,swimming:y<-.75})
    }
-   this.ride=null;this.transfer=null;this.stopping=null;this.closest=null;this.impact=0;this.horn=0
+   this.ride=null;this.climbing=null;this.transfer=null;this.stopping=null;this.closest=null;this.impact=0;this.horn=0
    this.lastRide=this.vehicle||old||this.lastRide
    if(!restore)this.save.waypoint=null
    this.gpsTimer=0
@@ -263,7 +265,7 @@ export class Simulation {
    if((this.gpsTimer-=dt)<=0){
      this.gpsTimer=.76;this.lastTargetX=t.x;this.lastTargetZ=t.z
      let path=[]
-     if(!this.inAir&&!this.inWater&&!['ring','buoy','swim','swimmer'].includes(t.type)&&distance(o,t)>57){
+     if(!this.inAir&&!this.inWater&&!['foot','ring','buoy','swim','swimmer'].includes(t.type)&&distance(o,t)>57){
        const via=this.roads.route(o,t,true)
        if(via.length&&distance(o,via[0])<170&&distance(t,via.at(-1))<225)path=via
      }
@@ -294,14 +296,16 @@ export class Simulation {
  enterExit(animate=false){return requestVehicle(this,animate)}
  useVehicle(){return requestVehicle(this,true)}
  interact(){
-   if(this.transfer||this.stopping)return
+   if(this.transfer||this.stopping||this.climbing)return
    if(this.ride){this.useVehicle();return}
    if(this.jobs.action())return
    const where=this.explore.prompt
    if(where){
+     if(where.type==='ladder'){beginClimb(this);return}
      if(where.type==='wheel'){
        if(this.vehicle){this.notify('Get out by the Ferris wheel entrance.');return}
        this.ride=boardWheel(this.time)
+       this.ride.dedication=!!this.save.pier?.photo&&!this.save.pier.complete
        this.emit('sfx','confirm')
      }else this.emit('open',where.type)
      return
@@ -406,12 +410,14 @@ export class Simulation {
        input={...restingInput,gas:brake?0:-Math.sign(v.speed),turn:input.turn,jump:brake}
      }
    }
-   if(this.transfer)advanceBoarding(this,dt)
+   if(this.climbing)climbStep(this,dt)
+   else if(this.transfer)advanceBoarding(this,dt)
    else if(this.ride){
      if(advanceWheel(this.ride,this.time)){this.ride=null;this.emit('camera')}
    }else if(this.vehicle)drive(this,this.vehicle,input,dt)
    else {walk(this,this.player,input,dt);avoidEncounter(this)}
    const o=this.focus
+   pierTick(this)
    const dist=Math.abs(o.speed)*dt
    const stats=this.save.stats
    if(!this.vehicle){

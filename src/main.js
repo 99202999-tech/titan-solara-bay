@@ -1,4 +1,5 @@
 import {openFilm,primeFilm} from './ui/film.js'
+import {readyToPose,pierShot,filePierPhoto} from './game/pier.js'
 import {Voice} from './game/voice.js'
 import {PRESETS,probe,probeRefresh,preferences,storePreferences,keyLabel,applyPreset} from './core/config.js'
 import {clamp} from './core/math.js'
@@ -178,7 +179,8 @@ class Titan {
     this.shoot=false
     const sim=this.sim,o=sim.focus,st=sim.jobs.stage
     const valid=sim.jobs.photoReady(this.r.cam)
-    const pic={mode:sim.save.mode,id:Date.now(),title:valid?st.title:placeName(o.x,o.z),x:o.x,z:o.z,hour:sim.weather.hour}
+    const special=!valid&&pierShot(sim,this.r.cam,this.r.width/this.r.height)
+    const pic={mode:sim.save.mode,id:Date.now(),title:special?'The Seventh Face · Hal':valid?st.title:placeName(o.x,o.z),x:o.x,z:o.z,hour:sim.weather.hour}
     this.taking=true
     this.sound.sfx('shutter')
     if(!this.cfg.reduced&&this.cfg.flashes)by('photo-ui').animate([{opacity:0},{opacity:1}],220)
@@ -188,9 +190,14 @@ class Titan {
        if(!stored)toast({text:'Photo kept in your album for this session.',tone:'gold',icon:'camera'})
        else if(!valid)toast({text:'Saved to album · '+pic.title,tone:'aqua',icon:'camera'})
     }).catch(()=>toast({text:'Could not save your photo.',tone:'red',icon:'camera'})).finally(()=>{this.taking=false})
-    if(valid){
+    if(special){
+       this.togglePhoto()
+       filePierPhoto(sim)
+    }else if(valid){
        this.togglePhoto()
        sim.jobs.next()
+    }else if(readyToPose(sim)){
+       sim.notify('Include Hal from head to toe and the center of the wheel.','gold','camera')
     }else if(st?.type==='photo'){
        sim.notify('Frame the subject from the marked photo spot.','gold','camera')
     }else sim.save.stats.photos++

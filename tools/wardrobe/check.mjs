@@ -17,7 +17,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
 const sum=(a,b,c)=>[a[0]+b[0]+c[0],a[1]+b[1]+c[1],a[2]+b[2]+c[2]]
 const words=(...items)=>Buffer.from(new Uint32Array(items).buffer)
-for(const style of [12,0]){
+for(const style of [12,0,9]){
   const parts=[]
   cinematicCostume(id=>{
     const mesh=new Mesh()

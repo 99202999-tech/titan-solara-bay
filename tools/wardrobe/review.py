@@ -65,7 +65,7 @@ if __name__ == '__main__':
     script = argparse.ArgumentParser(description=__doc__)
     script.add_argument('--input', type=Path, default=Path('.cache/tailor'))
     script.add_argument('--output', type=Path, default=Path('.cache/tailor/out'))
-    script.add_argument('--styles', type=int, nargs='+', choices=(0, 12), default=(12, 0))
+    script.add_argument('--styles', type=int, nargs='+', choices=(0, 12, 9), default=(12, 0, 9))
     args = script.parse_args(sys.argv[sys.argv.index('--')+1:])
     root = args.input.resolve()
     target = root/'verify'

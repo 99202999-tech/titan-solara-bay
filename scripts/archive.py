@@ -19,7 +19,7 @@ def include(path):
 stored={'.blend','.webp','.ogg','.png','.jpg','.bin'}
 def order(path):
     if path.startswith('tools/') and path.endswith('.blend'):return 5,'$'+path
-    if path.startswith(('public/models/lucero.', 'public/models/comet-', 'public/models/park-', 'public/models/vista', 'public/models/palms', 'public/models/boardwalk', 'public/models/carousel')): return 5,'('+path
+    if path.startswith(('public/models/lucero.', 'public/models/avenida.', 'public/models/forest', 'public/models/hal.', 'public/models/pier-', 'public/models/bosque', 'public/models/comet-', 'public/models/park-', 'public/models/vista', 'public/models/palms', 'public/models/boardwalk', 'public/models/carousel')): return 5,'('+path
     if path.startswith('public/surfaces/photo/'): return 5,'!'+path
 
     if path.startswith(('public/surfaces/palm-', 'public/vehicles/')): return 5,'#'+path

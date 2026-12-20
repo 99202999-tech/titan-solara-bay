@@ -1,3 +1,5 @@
+import {StreetKit} from './street-kit.js'
+import {drawRetirement} from './pier-life.js'
 import {loadPalms} from '../assets/palm-pack.js'
 import {drawLucero} from './lucero.js'
 import {omega} from '../game/lucero.js'
@@ -246,7 +248,9 @@ export class Models {
    let count=0
    const shadow=r.shadowFocus
    if(quality>1.08)drawFacades(this)
+   const street=this.streetKit??=new StreetKit(this)
    for(const tile of s.visibleTiles){
+    street.signals(tile,t,night,quality)
     for(let kind=0;kind<2;kind++){
      const plants=kind===0
      const list=plants?tile.foliage:tile.decor
@@ -265,7 +269,7 @@ export class Models {
        if(tile.flags>15&&d<169&&!o.understory&&rad>1.3){
           const probe=r.probe.visible(x,y+rad*.47,z,rad)
           if(probe){
-            const proxy=(plants&&this.palms?.model(this,key,2,o.variant||0))||this.get('reflection.'+key,m=>plants?plant(m,key,2,0,false):landmark(m,key,1))
+            const proxy=(!plants&&key==='lamp'&&street.parts()?.lampFar)||(plants&&this.palms?.model(this,key,2,o.variant||0))||this.get('reflection.'+key,m=>plants?plant(m,key,2,0,false):landmark(m,key,1))
             b.place(proxy,x,y,z,rot,scale,probe,o.color)
           }
        }
@@ -285,7 +289,7 @@ export class Models {
        const variant=plants?(o.variant||0):0
        const arid=key==='rock'&&x>1200&&z<-600
        const id=(plants?'tree':'decor')+key+lod+(plants?variant:'')+(arid?'sand':'')
-       const model=(plants&&this.palms?.model(this,key,lod,variant))||this.get(id,m=>plants?plant(m,key,lod,variant,arid):landmark(m,key,lod))
+       const model=(!plants&&key==='lamp'&&street.lamp(d,quality,main))||(plants&&this.palms?.model(this,key,lod,variant))||this.get(id,m=>plants?plant(m,key,lod,variant,arid):landmark(m,key,lod))
        if(plants&&key==='rock'){
           let matrix=this.stones.get(o)
           if(!matrix){matrix=outcrop(o,s.terrain);this.stones.set(o,matrix)}
@@ -312,16 +316,6 @@ export class Models {
     }
    }
    this.used=count
-   const light=this.get('light',m=>m.box(0,0,0,.37,.37,.09,0xffffff,1))
-   for(const signal of s.plan.signals){
-     const {node,dir,x,z,tx,tz}=signal
-     if(Math.abs(x-ex)>151||Math.abs(z-ez)>151||!r.visible(x,9.5,z,1.5))continue
-     const red=s.roads.isRed(node,dir,t)
-     const color=red?0xff2518:0x24ff99
-     const lamp=this.get('lamp'+color,m=>m.tube([0,0,-.038],[0,0,.038],.23,9,color,4))
-     b.place(lamp,x+tx*.246,red?10.06:8.93,z+tz*.246,-dir,1,MAIN)
-     if(night>.18)this.glow(x+tx*.37,red?10.06:8.93,z+tz*.37,2.78,color,night*.78)
-   }
  }
  draw(sim,cam,dt){
    const r=this.r
@@ -339,13 +333,14 @@ export class Models {
    this.rider=frame?null:sim.passenger
    const crowdClear=!spot?.who?()=>true:p=>(p.x-spot.x)**2+(p.z-spot.z)**2>(frame?48:1.75)
    this.props.draw(sim,cam)
+   if(!frame)drawRetirement(this,sim,cam)
    for(const car of sim.vehicles)if(car!==v&&car!==tr?.car&&!car.hidden&&(!frame||crowdClear(car)))this.car(car,false,car.driver)
    for(const p of sim.people)if(!p.hidden&&crowdClear(p)&&(!frame||!frame.actors.some(actor=>actor.style===p.style)))this.person(p)
    if(!frame&&tr){
      this.car(tr.car,true,null,false,tr)
      this.person(boardingPose(tr,sim.player),true)
    }else if(!frame&&v)this.car(v,true,sim.player,cam.first)
-   else if(!frame&&!cam.first)this.person(sim.player,true)
+   else if(!frame&&!cam.first&&!cam.souvenir)this.person(sim.player,true)
    if(this.rider)drawPassenger(this,this.rider,cam)
    sim.drawExtras?.(this,cam)
    r.end()

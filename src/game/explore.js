@@ -1,5 +1,6 @@
 import {distance,d2,clamp,random,hash,lerp,PI,TAU} from '../core/math.js'
 import {landings,districts,placeName,district,serviceAreas} from '../world/geo.js'
+import {pierPrompt} from './pier.js'
 import {atCabinet} from '../world/cabinets.js'
 import {weatherTypes} from './profile.js'
 import {money} from './catalog.js'
@@ -139,7 +140,8 @@ export class Explore {
        if((inside||door)&&Math.abs(o.y-5)<3){this.prompt=p;break}
      }
      if(!sim.vehicle&&this.prompt&&atCabinet(o))this.prompt={type:'arcade',label:'Play Turbo 89'}
-     if(Math.hypot(o.x+360,o.z-899)<17&&Math.abs(o.y-3.15)<6)this.prompt={type:'wheel',label:'Ride the Ferris wheel'}
+     if(!o.swimming&&Math.hypot(o.x+360,o.z-899)<17&&Math.abs(o.y-3.15)<2.4)this.prompt={type:'wheel',label:'Ride the Ferris wheel'}
+     this.prompt=pierPrompt(sim)||this.prompt
      if(Math.hypot(o.x-392,o.z-768)<17&&Math.abs(o.y-5)<6)this.prompt={type:'stage',label:'Solara FM Stage'}
    }
    if(!sim.sandbox)for(const a of awards)if(!s.achievements.includes(a.id)&&a.test(s)){

@@ -12,7 +12,7 @@ const {cinematicCostume,costumePose}=await from('assets/people-tailored.js')
 const target=path.resolve(process.argv[2]||'.cache/tailor')
 await fs.mkdir(target,{recursive:true})
 const styles=process.argv.slice(3).map(Number)
-if(!styles.length)styles.push(12,0)
+if(!styles.length)styles.push(12,0,9)
 const words=(...values)=>Buffer.from(new Uint32Array(values).buffer)
 for(const style of styles){
   if(!Number.isInteger(style)||!STYLES[style])throw Error('Unknown wardrobe slot')

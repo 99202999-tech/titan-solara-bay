@@ -3,6 +3,7 @@ import {Renderer} from '../src/render/renderer.js'
 import {probe,preferences,applyPreset} from '../src/core/config.js'
 import {Stream} from '../src/world/stream.js'
 import {Models} from '../src/render/models.js'
+import {localPoint} from '../src/core/math.js'
 import {start} from '../src/world/geo.js'
 window.initStreet=async(gpu,preset)=>{
  const startAt=performance.now()
@@ -18,6 +19,7 @@ window.initStreet=async(gpu,preset)=>{
  const s=new Stream(r)
  await s.boot()
  const models=new Models(r,s)
+ models.props.request('avenida')
  if(cfg.detail>1.08)models.props.request('vista')
  await Promise.all([models.palmLoad,...models.props.pending.values()])
  if(!models.palms)throw Error('Missing palm family')
@@ -30,7 +32,7 @@ window.initStreet=async(gpu,preset)=>{
  for(let i=0;i<18;i++)sim.people.push({x:206+i*4.77,z:i%2?705.6:735,y:i%2?5.21:5.12,action:'walk',dir:i%3?Math.PI*.5:-Math.PI*.5,phase:i,style:5+i%9,speed:1.55})
  const initial=performance.now(),defaultProbe=cfg.probe
  document.getElementById('home').hidden=true
- window.show=async({x=start.x,z=start.z,angle=-90,h=17.52,alt=0,rain=0,fov=64,key='comet',fp=false,patrol=0,probe,back=6.9,lucero,ride=false,angleAt=0}={})=>{
+ window.show=async({x=start.x,z=start.z,angle=-90,h=17.52,alt=0,rain=0,fov=64,key='comet',fp=false,patrol=0,probe,studio=false,back=6.9,lucero,ride=false,angleAt=0}={})=>{
    cfg.probe=probe??defaultProbe
    sim.vehicles=sim.vehicles.filter(car=>!car.staged)
    sim.weather={hour:h,rain,cloud:.04+rain*.7,mist:0}
@@ -39,6 +41,12 @@ window.initStreet=async(gpu,preset)=>{
    Object.assign(v,{x,y,z,dir:d,key,light:h>18||h<6})
    if(patrol)sim.vehicles.push({staged:true,x:x-Math.sin(d)*patrol,y,z:z+Math.cos(d)*patrol,dir:d,key:'patrol',paint:0x234576})
    let cam={first:fp,fov,eye:[x-Math.sin(d)*back,y+2.69,z+Math.cos(d)*back],target:[x+Math.sin(d)*4,y+1,z-Math.cos(d)*4]}
+
+   if(studio){
+     const eye=localPoint(v,-5.821,-6.869)
+     const target=localPoint(v,0,-.152)
+     cam={first:false,fov:18.85,eye:[eye.x,y+1.936,eye.z],target:[target.x,y+.493,target.z]}
+   }
    if(fp)cam={first:true,fov:66,near:.045,eye:[x+.055,y+1.009,z+.395],target:[x-8,y+.41,z+.395]}
    sim.ride=null
    sim.time=127

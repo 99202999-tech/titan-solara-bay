@@ -1,0 +1,27 @@
+.hal-stand{display:grid;grid-template-columns:minmax(320px, .95fr) 1fr;gap:clamp(24px,4.6vw,78px);align-items:center;margin:auto;max-width:1050px;min-height:100%;padding:8px 0}
+.hal-ticket{--blue:#123955;--red:#c0402f;position:relative;background:radial-gradient(ellipse at 30% 0,#fff9d8,#eee0b8 85%);color:var(--blue);padding:clamp(15px,2.1vw,30px);box-shadow:0 12px 38px #0005;transform:rotate(-1.3deg);border-radius:5px}
+.hal-ticket:before{content:"";position:absolute;inset:7px;pointer-events:none;border:1px solid #12395540}
+.hal-ticket header,.hal-ticket footer{display:flex;align-items:center;justify-content:space-between}
+.hal-ticket header{border-bottom:4px double var(--red);padding-bottom:7px}
+.hal-ticket header span{font:clamp(25px,2.55vw,43px)/1 var(--script);color:var(--red)}
+.hal-ticket header em,.hal-ticket footer{font:700 clamp(12px,1vw,14px)/1 var(--narrow);font-style:normal;text-align:right;letter-spacing:1px;text-transform:uppercase}
+.hal-ticket h2{color:inherit;margin:13px 0 0;font:900 italic clamp(33px,3.8vw,60px)/.93 var(--narrow);letter-spacing:-.025em;text-transform:uppercase}
+.hal-stand .hal-ticket p{font:600 clamp(14px,1.3vw,19px)/1.13 var(--ui);color:var(--blue);margin:7px 0}
+.hal-ticket footer{padding-top:12px;border-top:2px dashed #12395555;font-size:12px}
+.hal-marks{display:grid;grid-template-columns:repeat(3,1fr);margin:19px 0 15px;gap:15px 6px}
+.hal-mark{text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1}
+.hal-mark i{display:grid;place-items:center;aspect-ratio:1;width:clamp(45px,5vw,71px);color:#3657698f;border:1.75px dashed currentColor;border-radius:50%;padding:8px}
+.hal-mark.inked i{color:#c0402f;border:4px double;transform:rotate(var(--skew));mix-blend-mode:multiply}
+.hal-mark svg{width:100%;height:auto}.hal-mark b{padding-top:2px;text-transform:uppercase;font:700 17px/1 var(--narrow)}
+.hal-mark.nearby b{color:#ba3324;text-decoration:underline;text-underline-offset:2px}
+.hal-mark span{font-size:12px;text-transform:uppercase;font-weight:600;letter-spacing:1px}.hal-mark.inked span{color:var(--red)}
+.hal-counter{padding-bottom:26px;margin-bottom:26px;border-bottom:1px solid var(--line)}
+.hal-counter>div:first-child{display:flex;gap:18px;align-items:center}
+.hal-counter>div>svg{width:62px;color:var(--stall)}
+.hal-counter h2{margin:0;font:900 italic 46px/.95 var(--narrow);text-transform:uppercase;color:var(--paper)}
+.hal-counter small,.hal-instructions small{font-size:14px;font-weight:700;color:var(--stall,var(--gold));letter-spacing:.13em;text-transform:uppercase}
+.hal-stand .p-actions{display:flex;flex-wrap:wrap;gap:10px}
+.hal-instructions p,.hal-counter p{color:#d5e0ee;line-height:1.43;font-size:clamp(16px,1.28vw,20px);margin:12px 0}
+@media(max-width:780px){.hal-stand{display:flex;flex-direction:column-reverse;max-width:500px}.hal-ticket{width:100%}.hal-mark i{width:50px}.hal-counter h2{font-size:36px}}
+@media(max-height:705px) and (min-width:781px){.hal-stand{padding:0;gap:24px}.hal-ticket{padding:16px 21px}.hal-ticket h2{font-size:34px}.hal-ticket header span{font-size:28px}.hal-marks{gap:10px 0;margin:13px 0}.hal-mark i{width:46px}.hal-counter{padding-bottom:16px;margin-bottom:16px}}
+

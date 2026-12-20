@@ -12,6 +12,7 @@ try{
     fair:{lucero:[-422,26,942],fov:44,h:10.7},ride:{ride:'inside',angleAt:Math.PI,angle:-46,h:17.24},
     boarding:{ride:'inside',angleAt:.074,angle:-5,h:13},
     gondola:{ride:'outside',angleAt:2.31,angle:-41,h:17.55},
+    c12:{studio:true},c12day:{studio:true,h:13},c12glow:{studio:true,h:18.65},c12rain:{studio:true,h:17.3,rain:.85},c12dawn:{studio:true,h:6.25},
     spawn:{},day:{h:13},gold:{h:16.8,back:5.4,fov:58},skylight:{x:235,z:720,h:18.16,angle:-75},
     vista:{x:249,z:712,angle:-46,h:16.5,back:3.1,fov:57},neon:{x:248,z:702,angle:-41,h:19.2,back:6.1,fov:47},
     fpplain:{fp:true,probe:0},rear:{fp:true,patrol:8},cabin:{fp:true,patrol:11,h:18.91},fp:{fp:true},skyline:{x:760,z:960,alt:114,key:'heli',angle:-34},

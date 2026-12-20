@@ -1,4 +1,4 @@
-"""TITAN • Solara, 1989. Build the two principal costumes in Blender.
+"""TITAN • Solara, 1989. Build the principal costumes in Blender.
 
 All the geometry, cutting patterns, lighting and materials in this file and
 atelier.py are original. No third-party model, texture or plug-in is required.
@@ -23,7 +23,7 @@ GAME_VERTEX = np.dtype([('pos', '<f4', 3), ('normal', 'i1', 3), ('ao', 'i1'),
                         ('rgb', 'u1', 3), ('kind', 'u1'), ('uv', '<f4', 2)])
 CRAFT = {0: ('Skin', 0, .63), 2: ('Old metal', .73, .36), 3: ('Glass', .32, .16),
          10: ('Leather', .024, .47), 11: ('Cotton', 0, .79), 12: ('Dyed fabric', 0, .77)}
-CAST = {12: 'Rafa Mar', 0: 'Alex Marín'}
+CAST = {12: 'Rafa Mar', 0: 'Alex Marín', 9: 'Mira'}
 
 
 def read_pattern(base):
@@ -267,7 +267,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', type=Path, default=Path('.cache/tailor'))
     parser.add_argument('--output', type=Path, default=Path('.cache/tailor/out'))
-    parser.add_argument('--styles', type=int, nargs='+', choices=CAST.keys(), default=[12, 0])
+    parser.add_argument('--styles', type=int, nargs='+', choices=CAST.keys(), default=[12, 0, 9])
     parser.add_argument('--no-save', action='store_true', help='Only export the game files')
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     args.output.mkdir(parents=True, exist_ok=True)

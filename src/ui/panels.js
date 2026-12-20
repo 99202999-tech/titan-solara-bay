@@ -78,7 +78,7 @@ function quick(p){
  const s=p.app.sim,c=p.app.cfg
  const items=[['go:map','map','Map','map'],['go:jobs','flag','Missions','jobs'],['go:garage','garage','Garage','garage'],
   ['go:shop','user','Shop',''],['go:arcade','spark','Arcade',''],['go:radio','volume','Radio','radio'],
-  ['go:log','trophy','Logbook',''],['go:album','camera','Photo album',''],['photo','sun','Photo mode','photo'],
+  ['go:pier','camera','South Pier',''],['go:log','trophy','Logbook',''],['go:album','camera','Photo album',''],['photo','sun','Photo mode','photo'],
   ['go:help','help','Help',''],['go:settings','settings','Settings',''],s.sandbox?['go:sandbox','cube','Sandbox','sandbox']:['go:bank','money','Banco Sol','']]
  const content=`<div class="p-scroll profile"><div class="quick-grid">${items.map(([a,i,n,k])=>`<button data-act="${a}">${icon(i)}<b>${n}</b>${k?key(k,c):''}</button>`).join('')}</div></div>`
  return p.layout('Quick menu','',content,'quick',btn('save','Save','save','small')+btn('unstuck','Recover vehicle','car','small'))

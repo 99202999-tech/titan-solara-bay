@@ -1,3 +1,4 @@
+import {cleanPier} from './pier.js'
 import {cleanChoices} from './cinema.js'
 import {clamp} from '../core/math.js'
 import {start} from '../world/geo.js'
@@ -18,7 +19,7 @@ export function fresh(mode='story'){
    achievements:[],params:{...defaultRules(),...(sandbox?{damage:.25,fastTravel:true,freeCars:true,unlimited:true}:{})},
    stats:{driven:0,walked:0,swum:0,flown:0,sailed:0,races:0,bestSpeed:0,drift:0,jumps:0,airtime:0,deliveries:0,taxis:0,
           photos:0,caught:0,escapes:0,maxHeat:0,earned:0,crashes:0,repairs:0,activities:0,beacons:0,arcade:0},
-   parked:null,spawn:{...start,key:'comet',driving:true},climate:{hour:17.44,type:'clear',remaining:130},trip:null,objective:null,radio:0,
+   parked:null,pier:cleanPier(null),spawn:{...start,key:'comet',driving:true},climate:{hour:17.44,type:'clear',remaining:130},trip:null,objective:null,radio:0,
    waypoint:null,unlockedFast:['playa'],perks:{tracker:false,boots:false,marine:false,shield:false},records:{},intro:false,
    generation:0,day:1,payouts:[],daily:[],ghosts:{},seen:[],combo:0}
 }
@@ -32,6 +33,7 @@ function spot(x){
 export function normalize(data,mode){
  if(!data||typeof data!=='object'||data.version!==version||data.mode!==mode||!data.spawn)throw Error('This is not a valid TITAN save for the selected mode.')
  const s=fresh(mode)
+ s.pier=cleanPier(data.pier)
  for(const k of ['seconds','money','xp','stamp','story','generation','day','combo'])s[k]=finite(data[k],s[k])
  s.style=int(data.style,0,0,3)
  s.active=Object.hasOwn(GARAGE,data.active)?data.active:'comet'

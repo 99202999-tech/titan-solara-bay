@@ -1,3 +1,4 @@
+import {southPier,pierAction} from './pier.js'
 import {defaultRules,weatherTypes,fresh} from '../game/profile.js'
 import {VEHICLES} from '../assets/vehicles.js'
 import {STYLES} from '../assets/people.js'
@@ -95,7 +96,7 @@ export async function albumView(p){
    target.querySelector('.filmstrip .selected')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 export function serviceView(p){
-   return ({sandbox,shop,radio,stage:radio,cafe,bank,album})[p.view]?.(p)
+   return ({sandbox,shop,pier:southPier,radio,stage:radio,cafe,bank,album})[p.view]?.(p)
 }
 export function serviceInput(p,el,commit){
  const sim=p.app.sim,r=sim.rules
@@ -118,6 +119,7 @@ export function serviceAction(p,a,v,n){
  const app=p.app,sim=app.sim
  if(!sim)return false
  switch(a){
+   case 'pier-buy':case 'pier-pin':case 'pier-track':case 'punch':pierAction(p,a);break
    case 'san':p.replace('sandbox',{tab:v});break
    case 'tod':sim.weather.hour=Number(v);sim.saveNow();p.refresh();break
    case 'pursuit':sim.wanted.clear()

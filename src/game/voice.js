@@ -27,7 +27,7 @@ export class Voice {
     return !!a.ctx&&a.cfg.volume>0&&a.cfg.fx>0&&!a.cfg.mute&&!a.closed
  }
  async load(path){
-    if(!this.enabled||!path||!/^(dialogue|archief)\/[a-z0-9-]+$/.test(path))return null
+    if(!this.enabled||!path||!/^(dialogue|archief|pier)\/[a-z0-9-]+$/.test(path))return null
     if(this.cache.has(path)){
        const hit=this.cache.get(path)
        this.cache.delete(path);this.cache.set(path,hit)

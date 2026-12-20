@@ -433,6 +433,7 @@ function movement(style,lod,action,phase,speed,out,hipHeight,speaking){
   if(treading){tread(out,s,phase,lod);return out}
   if(motor||sitting){seated(out,s,lod,motor,phase);return out}
 
+  const climb=action==='climb',toes=action==='toes'
   const panic=action==='panic', running=action==='run'||panic
   const moving=running||action==='walk', fall=action==='fall', jump=action==='jump'||fall
   const wave=action==='wave', cheer=action==='cheer',dance=action==='dance'
@@ -458,7 +459,11 @@ function movement(style,lod,action,phase,speed,out,hipHeight,speaking){
   for(const leg of legs){
     const {d,start,q}=leg
     const f=d===1?t:t<.5?t+.5:t-.5
-    if(moving)step(leg,f,running,length)
+    if(climb){
+      const high=.5+.5*cs*d
+      target(leg,.155*d,.112+.378*high,-.205+.078*sin(phase)*d,-.063-.296*high)
+    }else if(toes)target(leg,.128*d,.145+.014*sn,-.049+d*.031,-.424-.049*sn)
+    else if(moving)step(leg,f,running,length)
     // On descent, bring both feet below the hips and spread the arms to balance.
     else if(fall){
       if(d===1)target(leg,.149,.173+.017*sn,-.134,-.285)
@@ -476,8 +481,9 @@ function movement(style,lod,action,phase,speed,out,hipHeight,speaking){
     const dx=start[0]-q[0],dz=start[2]-q[2],reach=thigh+shin-.001
     height=min(height,q[1]-start[1]+sqrt(max(0,reach*reach-dx*dx-dz*dz)))
   }
+  if(toes)height+=.062+.013*sn
   root[1]=pelvis[13]=height
-  const lean=moving ? running ? -.236 : -.058 : fall ? -.114+.058*sn : jump ? -.25 : dance ? -.092+.073*cos(2*phase) : -.026+.009*sn-.181*extend+.026*cs*speech
+  const lean=climb?-.137:moving ? running ? -.236 : -.058 : fall ? -.114+.058*sn : jump ? -.25 : dance ? -.092+.073*cos(2*phase) : -.026+.009*sn-.181*extend+.026*cs*speech
   const yaw=moving ? -(running ? .249 : .164)*cs : fall ? -.073+.046*cs : jump ? -.18 : dance ? -.267*sn : look ? .16*sn : -.048*restSide+.025*sn+side*.185*extend+.087*sn*speech
   const roll=moving ? .041*sn : jump ? -.074 : dance ? .104*cs : restSide*(.018-.008*cs)
   const body=place(out,'body',root,lean,yaw,roll)
@@ -531,6 +537,13 @@ function movement(style,lod,action,phase,speed,out,hipHeight,speaking){
       ay=.05;by=.011
     }
     const shoulderPoint=apply(body,[width(s)*d,shoulder,0])
+    if(climb){
+      const high=.5-.5*cs*d
+      const wrist=[d*.21,1.56+.445*high,-.355+.027*sn*d]
+      solve(out,'arm'+l,'fore'+l,shoulderPoint,wrist,[.23*d,-1,.49],arm,forearm,-.18*d)
+      if(!lod)place(out,'hand'+l,wrist,1.69,.035*d,0)
+      continue
+    }
     if((near||reaching)&&converse(out,lod,d,l,shoulderPoint,body,phase,action,side,speech))continue
     if(social&&gesture(out,lod,d,l,shoulderPoint,body,headMatrix,action,phase))continue
     const upper=place(out,'arm'+l,shoulderPoint,a,ay,az)

@@ -78,6 +78,7 @@ function boardingShot(sim,t,base){
 }
 
 
+import {readyToPose,frameHal} from './pier.js'
 export class Camera {
  constructor(cfg){
    this.cfg=cfg;this.yaw=0;this.pitch=-.18;this.zoom=1;this.manual=0
@@ -122,7 +123,7 @@ export class Camera {
      this.yaw=heading(o,{x,z})
      this.pitch=Math.atan2(y-(o.y+this.photoHeight),Math.hypot(x-o.x,z-o.z))
      this.zoom=.87
-   }
+   }else if(readyToPose(sim))frameHal(sim,this)
  }
  exitPhoto(sim){
    this.photo=false;sim.first=this.hadFirst;this.reset(sim)
@@ -218,6 +219,6 @@ export class Camera {
      }
      if(t<.18&&!v)return {eye:[p.x,p.y+1.62,p.z],target:[p.x+dx,p.y+1.62+Math.tan(pitch),p.z+dz],first:true,fov,near:.055,ground:p.ground}
    }
-   return {eye,target,first:false,fov,near:.135,ground:p.ground}
+   return {eye,target,first:false,fov,near:.135,ground:p.ground,souvenir:this.photo&&readyToPose(sim)}
  }
 }

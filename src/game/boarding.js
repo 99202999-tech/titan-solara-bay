@@ -151,7 +151,7 @@ export function restoreParked(sim,raw){
 // A second press cancels an automatic stop. Steering remains available so the
 // driver can pull into a lay-by. Braking never puts the car into reverse.
 export function requestVehicle(sim,animated=true){
- if(sim.transfer||sim.conversation)return false
+ if(sim.transfer||sim.conversation||sim.climbing)return false
  if(sim.ride){sim.ride=null;sim.emit('camera');return true}
  if(sim.stopping){sim.stopping=null;sim.emit('job');return false}
  if(!sim.vehicle)sim.findNear()
