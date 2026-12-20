@@ -60,7 +60,7 @@ function radio(p){
  return p.layout('Radio','',`<div class="p-scroll profile">
    <div class="stations">${tracks.map(({artist,station,title,bpm,duration},i)=>`<button data-act="station:${i}" class="station c${i} ${s.radio===i?'on':''}">
       <div class="label">${s.radio===i?icon('volume'):'FM'} ${[89.2,101.5,94.3,96.8,98.1][i]}</div><div class="vinyl"></div><strong>${station}</strong><b>${title}</b><small>${artist} · ${fmtTime(duration)}</small></button>`).join('')}</div>
-   <div class="p-actions">${btn('station:-1','Radio uit','muted',s.radio<0?'primary':'')}${btn('audio','Geluidsinstellingen','settings')}</div>
+   <div class="p-actions">${btn('station:-1','Radio uit','muted',s.radio<0?'primary':'')}${btn('audio','Geluidsinstellingen','settings')}${btn('studio','Bandrecorder','radio','primary')}</div>
    <p class="fine">Alle nummers zijn speciaal voor Solara Bay gemaakt. Met ${key('radio',sim.cfg)} wissel je onderweg van zender.</p></div>`,
    'radio',btn('resume','Verder spelen','play','primary'))
 }
@@ -135,6 +135,7 @@ export function serviceAction(p,a,v,n){
    case 'sandbox-default':Object.assign(sim.rules,fresh('sandbox').params);sim.weather.change('clear',true);sim.weather.hour=17.4;sim.clearTraffic();sim.population.refresh(true);sim.saveNow();p.refresh();break
    case 'travel':if(sim.travel(landings.find(place=>place.id===v)))app.resume();break
    case 'deliver':if(sim.selectVehicle(v))app.resume();break
+   case 'studio':app.resume();app.event('studio',{practice:true});break
    case 'station':app.station(Number(v));sim.saveNow();p.refresh();break
    case 'meal':if(sim.pay(Number(v))){
       sim.player.stamina=1;sim.player.tired=false

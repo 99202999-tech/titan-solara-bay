@@ -13,7 +13,7 @@ roots=('public/','docs/','src/','scripts/','tools/','tests/')
 def include(path):
     if path in allowed: return True
     if not path.startswith(roots): return False
-    return not any(x.startswith('.') or x=='__pycache__' for x in path.split('/')) and P(path).suffix in {'.png','.webp','.jpg','.glb','.md','.html','.css','.js','.mjs','.ogg','.svg','.py','.cpp','.h','.txt','.json','.sh'}
+    return not any(x.startswith('.') or x=='__pycache__' for x in path.split('/')) and P(path).suffix in {'.png','.webp','.jpg','.glb','.bin','.cs','.jslib','.shader','.md','.html','.css','.js','.mjs','.ogg','.svg','.py','.cpp','.h','.txt','.json','.sh'}
 paths=sorted([path for path in git('ls-tree','-r','--name-only',rev).decode().splitlines() if include(path)],key=lambda x:(P(x).suffix not in {'.webp','.ogg','.png','.jpg'},x))
 buf=io.BytesIO()
 with zipfile.ZipFile(buf,'w') as archive:

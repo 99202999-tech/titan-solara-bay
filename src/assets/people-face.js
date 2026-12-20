@@ -2,10 +2,10 @@
 // projection of the skin from the bridge of the nose to the temple. The eyes,
 // cheeks, lips and brow are cut against that surface, including in profile.
 import {shade,mixColor,lerp,clamp} from '../core/math.js'
-import {surface,sides,tri,quad,sweep,dot,ink,chrome} from './people-form.js'
+import {surface,sides,tri,sweep,dot,ink,chrome} from './people-form.js'
 import {haircut} from './people-hair.js'
 
-const {sin,cos,abs,min,max}=Math
+const {abs,max}=Math
 const stations=[0,7,15,25,36,49,62,73,80]
 // Height, half width, depths at the nine stations.
 const sections=[
@@ -33,14 +33,14 @@ const sections=[
 ]
 
 export const hasGlasses=s=>s.cut==='sweep'&&s.hero||s.role==='patrol'||s.role==='tourist'&&!s.female
-export const isOlder=s=>s.role==='casual'&&!s.female
+const isOlder=s=>s.role==='casual'&&!s.female
 
 function sculpt(m,s){
   const skin=s.skin,old=isOlder(s),broad=s.role==='worker'||s.cut==='fade'
   const f=s.female,stubble=s.role==='patrol'||s.hero&&!f,beard=old||s.role==='worker'
   const width=f?.944:broad?1.044:1
-  const jaw=f?.918:broad?1.085:old?1.052:1
-  const nose=old?4:f?-3.2:broad?-1.5:0
+  const jaw=f?s.role==='office'?1.017:s.role==='tourist'?.885:.927:broad?1.087:old?1.072:1
+  const nose=old?4:f?s.role==='office'?1.6:-3.2:broad?-1.5:0
   const beardTone=old?shade(s.hair,.86):shade(s.hair,1.14)
   const rows=sections.map(([y,w,...depth])=>{
     const row=[]
@@ -60,8 +60,8 @@ function sculpt(m,s){
         color=mixColor(skin,0x552331,.15*shadeEye)
         ao-=.19*shadeEye
       }
-      if(k>=4&&k<=6&&y>=48&&y<=72||k<=1&&y===54)color=mixColor(skin,0xd04c46,.105)
-      if(k<3&&y===48)color=shade(skin,.85)
+      if(k>=4&&k<=6&&y>=48&&y<=72||k<=1&&y===54)color=mixColor(skin,0xd04c46,.092)
+      if(k<3&&y===48)color=shade(skin,.96)
       if(stubble||beard){
         const amount=clamp((14+max(0,k-2)*5-y)/20)
         color=mixColor(color,beard?beardTone:0x251a2a,(beard?.96:.32)*amount)
@@ -98,10 +98,20 @@ function sculpt(m,s){
     dot(m,a,[3.55,1.4,1.9],shade(skin,.37),0,5,2,.19*d)
     // Ear, inner helix and metal studs.
     const e=width*81
-    dot(m,[e*d,70,-6],[11.3,25.6,14],shade(skin,.94),0,7,4,-.23*d)
+    dot(m,[e*d,70,-6],[11.3,25.6,14],shade(skin,.94),0,6,3,-.23*d)
     dot(m,[(e+7)*d,71,-8.6],[4.4,15,8.9],mixColor(skin,0x7d2229,.32),0,6,3,-.24*d)
     if(f||s.hero&&d===-1){
       dot(m,[(e-1)*d,48,-15],[4.8,5.6,4.7],s.role==='office'?chrome:s.trim,2,5,3)
+    }
+    if(old||s.role==='office'&&f||s.role==='worker'){
+      // Under-eye folds and tiny creases at the outer corner.
+      const tone=mixColor(skin,0x542a2f,old?.26:.18)
+      const crease=[[21,75],[31,73],[41,73.5],[53,77]]
+      const points=crease.map(([x,y])=>at(x*d,y,1.25))
+      surface(m,[points,points.map(([x,y,z])=>[x,y+1.25,z])],tone)
+      for(const lift of [1,-2]){
+        tri(m,at(51*d,83+lift,1.38),at(61*d,84+2.5*lift,1.35),at(55*d,85+lift,1.2),tone)
+      }
     }
     if(f&&(s.cut==='bob'&&s.hero||s.role==='casual'||s.role==='tourist')){
       for(const [x,y] of [[34,68],[41,65],[46,69],[49,62],[54,67],[22,66]]){
@@ -119,8 +129,8 @@ function eyes(m,gaze,s,at){
   const brow=old?shade(s.hair,.56):s.role==='tourist'||s.cut==='bob'&&s.hero?shade(s.hair,.58):shade(s.hair,1.11)
   for(const d of sides){
     const right=d===1
-    const browTilt=s.role==='patrol'?2.4:old?-2.6:f?1.25:0
-    const browRaised=right&&(s.hero||s.role==='tourist')?1.7:0
+    const browTilt=s.role==='patrol'?3.2:old?-2.6:f?1.11:s.hero?.87:0
+    const browRaised=right&&(s.hero||s.role==='tourist')?1.44:0
     const browPoints=[[13,101,1.7],[19,102,5.5],[32,105,5.9],[44,106,4.4],[54,103,2.7],[59,99,.38]]
     const browRows=[0,1].map(t=>browPoints.map(([x,y,w])=>{
       const h=y-4.1+t*w*(f?.88:1)+browRaised+((x-30)*.053)*browTilt+(f?2:0)
@@ -129,7 +139,7 @@ function eyes(m,gaze,s,at){
     if(!right)browRows.reverse()
     surface(m,browRows,brow)
     if(!gaze)continue
-    const span=f?16.65:15.86,cx=s.cut==='fade'?34.5:32.7,h=f?5.72:old?4.5:5.07
+    const span=f?16.65:15.86,cx=s.cut==='fade'?34.5:32.7,h=f?5.72:old?4.5:s.hero?4.87:5.07
     const y0=84.6
     const upper=u=>y0+(f?1.68:.93)*u+h*(1-u*u)*(1-.16*u)
     const lower=u=>y0+(f?1.68:.93)*u-h*.77*(1-u*u)*(1+.12*u)
@@ -170,8 +180,8 @@ function eyes(m,gaze,s,at){
 
 function lips(m,jaw,s,at){
   const f=s.female,old=isOlder(s)
-  const smile=s.role==='patrol'?-.45:s.role==='tourist'||s.role==='casual'?4.78:3.23
-  const width=f?24.5:25.5
+  const smile=s.role==='patrol'?-.45:s.role==='tourist'||s.role==='casual'?3.98:s.role==='office'?1.75:2.86
+  const width=f?23.9:25.5
   const top=mixColor(s.skin,0x872736,f?.75:.22)
   const lower=mixColor(s.skin,0xc34049,f?.56:.13)
   const seam=0x4b1f26
@@ -179,13 +189,16 @@ function lips(m,jaw,s,at){
   const make=(delta,depth)=>points.map(u=>{
     const v=abs(u)
     const y=22.3+smile*(v*v+.3*u)+Math.sin(v*Math.PI)*.52
-    return at(u*width,y+delta(v)*(1-v*v),depth*(1-.88*v*v)+.55)
+    return at(u*width,y+delta(v)*(1-v*v),depth*(1-v*v)+.72)
   })
   const edge=make(()=>.1,2.68)
   const cupid=make(v=>(f?4.4:3.55)+Math.sin(v*Math.PI*2)*1.6,.78)
   surface(m,[edge,cupid],top)
   const mouth=make(()=>(f?-6.65:-5.75),1.3)
   surface(m,[mouth,edge],seam)
+  // Recessed enamel appears only as the animated lower lip opens.
+  const teeth=[-2.95,-2.16].map(h=>make(()=>h,2.52).slice(2,7))
+  surface(m,teeth,0xc3a799)
   const bottom=make(()=>(f?-7.7:-6.9),1.88)
   const plump=make(()=>-4.1,3.34)
   const crease=make(()=>-1.6,3.15)
@@ -227,11 +240,10 @@ function aviators(m,s){
   sweep(m,[[-11,92,-121,2],[0,95,-122,2],[11,92,-121,2]],chrome,5,[0,1,0],2)
 }
 
-export function portrait(m,gaze,jaw,s){
+export function portrait(m,gaze,jaw,s,tail){
   const at=sculpt(m,s)
   eyes(m,gaze,s,at)
   lips(m,jaw,s,at)
   if(hasGlasses(s))aviators(m,s)
-  haircut(m,s)
+  haircut(m,s,tail)
 }
-

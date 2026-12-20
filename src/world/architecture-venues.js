@@ -3,7 +3,7 @@
 // is mounted on those surfaces to keep circulation and camera paths open.
 import {MAT} from '../core/mesh.js'
 import {PI,TAU,mixColor,shade,random} from '../core/math.js'
-import {Face,arch,awning,bronze,ivory,ink,neon,shell,TOP,BOTH,disc,flat} from './architecture-forms.js'
+import {Face,arch,awning,bronze,ivory,ink,neon,shell,TOP,BASE,BOTH,disc,flat} from './architecture-forms.js'
 import {litFloor,interior} from './architecture-interior.js'
 
 const sides=[-1,1]
@@ -33,7 +33,7 @@ function checker(f,u,v,t,w,h,cols,c1,c2){
 function steppedSign(f,name,index,scheme,lod){
  const {m}=f,{frame,light,body}=scheme
  const [x,y,z]=f.p(0,0,1.53)
- shell(m,x,z,17.4,3.26,1.49,lod?1:4,y+5.25,y+5.55,frame,0,BOTH)
+ shell(m,x,z,17.4,3.26,1.49,lod?1:4,y+5.287,y+5.55,frame,0,BOTH)
  f.plate(0,7.18,.16,13.4,3.29,1.93,frame)
  if(!lod&&name){
    neon(f,name,0,7.18,2.169,name==='CORSA'?9.63:11.86,1.95,light,false,.124)
@@ -62,8 +62,8 @@ function facade(m,b,lod,c){
  for(const s of sides){
    const u=s*(w+gap)*.25
    const door=s*(gap*.5+.32)
-   outside.plate(door,2.588,.198,.63,5.29,.49,body)
-   outside.panel(door,2.588,.734,.22,4.97,light,MAT.LAMP)
+   outside.plate(door,2.588,.198,.63,5.29,.172,body)
+   outside.panel(door,2.588,.416,.22,4.97,light,MAT.LAMP)
    if(!full)continue
    outside.plate(u,5.312,.206,span-.29,.29,1.31,frame)
    trimLight(outside,u,5.302,1.566,span-.57,light)
@@ -75,14 +75,14 @@ function facade(m,b,lod,c){
      outside.panel(u,2.986,.254,fit,4.142,frame,MAT.WINDOW,[[0,1],[panes,1],[panes,0],[0,0]])
      for(let j=0;j<=panes;j++){
        const q=u+(j/panes-.5)*fit
-       outside.plate(q,3.04,.253,.27,4.236,.221,wall,MAT.STUCCO,false)
-       if(arched&&j<panes)arch(outside,q+fit/(panes*2),3.42,.25,fit/panes-.27,1.42,5.16,.22,wall,8)
+       outside.plate(q,3.04,.253,.27,4.236,.146,wall,MAT.STUCCO,false)
+       if(arched&&j<panes)arch(outside,q+fit/(panes*2),3.42,.25,fit/panes-.27,1.42,5.16,.145,wall,8)
      }
      outside.panel(u,1.28,.306,fit,.132,body)
      if(type==='cafe'||type==='shop')awning(outside,u,4.824,.47,fit,1.62,.92,body)
      if(type==='radio'||type==='arcade')for(let j=-1;j<=1;j++){
        const width=fit*(.32-.07*j)
-       outside.panel(u,2.77+j*.32,.56,width,.13,j?body:light,j?0:MAT.LAMP)
+       outside.panel(u,2.77+j*.32,.432,width,.13,j?body:light,j?0:MAT.LAMP)
      }
    }else{
      outside.panel(u,3.05,.26,fit,4.09,0x435261)
@@ -92,15 +92,15 @@ function facade(m,b,lod,c){
    }
    if(s===1){
      const pos=gap*.5+2.36
-     outside.plate(pos,2.53,.28,2.53,.79,.38,frame)
-     outside.label(pos,2.53,.7,2.36,.63,car?49:60)
+     outside.plate(pos,2.53,.265,2.53,.79,.117,frame)
+     outside.label(pos,2.53, .426,2.36,.63,car?49:60)
    }
    const side=new Face(m,x+s*(w*.5+.225),y,z,s,'x')
    side.panel(0,3.59,.061,d-1.42,1.9,frame,MAT.WINDOW,[[0,1],[9,1],[9,0],[0,0]])
    side.plate(0,2.5,.024,d,.31,.25,body)
    side.plate(0,.35,.01,d,.78,.149,frame)
-   side.plate(0,3.29,.04,8.48,2.45,.49,frame)
-   side.label(0,3.29,.578,8.18,2.12,mark)
+   side.plate(0,3.29,.04,8.48,2.45,.22,frame)
+   side.label(0,3.29,.294,8.18,2.12,mark)
  }
  if(type==='radio'){
    // Red and ivory transmitter above the studio, visible on approach.
@@ -128,11 +128,11 @@ function roomShell(m,b,lod,c){
  flat(m,x,y+.066,front,gap,.53,frame)
  m.box(x,y+2.55,back,w+.45,5.49,.46,wall,MAT.STUCCO)
  for(const s of sides){
-   m.box(x+s*w*.5,y+2.54,z+.015,.45,5.51,d-.43,wall,MAT.STUCCO)
+   shell(m,x+s*w*.5,z+.015,.432,d-.384,0,0,y-.216,y+5.33,wall,MAT.STUCCO)
    const width=(w-gap)*.5+.225
    m.box(x+s*(gap+width)*.5,y+2.55,front,width,5.53,.4,wall,MAT.STUCCO)
  }
- shell(m,x,z,w+1.01,d+1.08,.67,lod?1:3,y+clear,y+6.65,audio?frame:wall,0,BOTH)
+ shell(m,x,z,w+1.01,d+1.08,.67,lod?1:3,y+clear,y+6.65,audio?frame:wall,0,BASE)
  shell(m,x,z,w+1.68,d+1.69,1.07,lod?1:3,y+6.65,y+6.97,c.body,0,BOTH,0,1,.84,0xafa69b)
  if(lod)return
  const fill=audio?shade(frame,.72):mixColor(wall,frame,.15)
@@ -140,7 +140,7 @@ function roomShell(m,b,lod,c){
  flat(m,x,y+5.211,z,w-.41,d-.37,ceiling)
  const rear=new Face(m,x,y,back+.23)
  rear.panel(0,2.65,.018,w-.35,5.23,fill,MAT.STUCCO)
- rear.plate(0,.39,.025,w-.51,.72,.071,frame)
+ rear.plate(0,.39,.025,w-.93,.72,.071,frame)
  for(const s of sides){
    const side=new Face(m,x+s*(w*.5-.225),y,z,-s,'x')
    side.panel(0,2.65,.02,d-.44,5.22,fill,MAT.STUCCO)
@@ -190,12 +190,12 @@ function record(f,u,v,t,r,accent){
  f.medallion(u,v,t+.032,r*.17,r*.17,ivory,0,0,8)
 }
 function speaker(f,u,v){
- f.plate(u,v,.049,1.31,2.1,.263,black)
+ f.plate(u,v,.049,1.31,2.1,.14,black)
  for(const i of [0,1]){
    const y=v-.32+i*.91,w=i?.49:1.04
-   f.medallion(u,y,.349,w,w,0x57616a)
-   f.medallion(u,y,.367,w*.86,w*.86,0x0b121e)
-   f.medallion(u,y,.381,w*.39,w*.39,0x30374a,0,0,10)
+   f.medallion(u,y,.208,w,w,0x57616a)
+   f.medallion(u,y,.22,w*.86,w*.86,0x0b121e)
+   f.medallion(u,y,.24,w*.39,w*.39,0x30374a,0,0,10)
  }
 }
 
@@ -209,7 +209,7 @@ function decks(m,x,y,z){
    disc(m,X,y+.158,z,.17,s<0?red:amber,0,0,16)
    m.tube([X,y+.16,z],[X,y+.218,z],.034,6,ivory,MAT.METAL)
    const a=[X+.46*s,y+.22,z-.39],b=[X+.21*s,y+.186,z+.22]
-   m.tube([a[0],y+.121,a[2]],a,.077,7,0x687686,MAT.METAL)
+   m.tube([a[0],y+.104,a[2]],a,.077,7,0x687686,MAT.METAL)
    m.tube(a,b,.027,6,ivory,MAT.METAL)
    m.box(...b,.084,.093,.132,red)
  }
@@ -250,6 +250,34 @@ function reelDeck(m,x,y,z){
  f.panel(0,.498,.102,.41,.13,black)
 }
 
+// Small story props you can inspect in first person. The paper has a street
+// grid, red pencil mark and green square, with a second object on the desk
+// for the old cassette. Keep them out of the dialogue camera's line of sight.
+function studioClues(m,x,y,z){
+ flat(m,x,y,z,1.43,1.061,0xffe6b6)
+ flat(m,x-.586,y+.003,z,.176,.94,0x6799ab)
+ for(let i=0;i<6;i++)flat(m,x-.42+.193*i,y+.006,z,.023,.936,0xba8d68)
+ for(let i=-2;i<=2;i++)flat(m,x+.066,y+.009,z+i*.179,1.114,.024,0xba8d68)
+ flat(m,x+.158,y+.011,z+.094,.304,.278,0x84b263)
+ for(const s of sides){
+   const u=x+.154,v=z+.095
+   const stroke=(dx,dz)=>[u+dx,y+.016+s*.003,v+s*dz]
+   m.quad(stroke(-.142,-.114),stroke(-.116,-.145),stroke(.143,.118),stroke(.114,.141),0xbf3636)
+ }
+ // Moulded cassette shell, paper strip, reel hubs and tape window.
+ const cx=x+6.34
+ shell(m,cx,z,.896,.568,.061,2,y-.012,y+.099,black,0,TOP,0,1,.91,0x21242d,0)
+ flat(m,cx,y+.105,z-.061,.791,.341,0xeccf91)
+ flat(m,cx,y+.109,z-.18,.777,.061,red)
+ flat(m,cx,y+.112,z-.023,.206,.118,black)
+ for(const s of sides){
+   disc(m,cx+s*.246,y+.115,z-.028,.098,black,0,0,12)
+   disc(m,cx+s*.246,y+.12,z-.028,.063,ivory,0,0,8)
+   disc(m,cx+s*.246,y+.125,z-.028,.03,black,0,0,8)
+ }
+ for(let i=-1;i<=1;i++)disc(m,cx+.144*i,y+.109,z+.195,.027,ivory,0,0,7)
+}
+
 // Solara FM, the permanent story studio. Presenter (429.8,306.78), listener
 // (429.8,310.4). The circular recording rug at (420,316) is fully walkable.
 function studio(m,b,c,rear){
@@ -287,8 +315,8 @@ function studio(m,b,c,rear){
  // The groove and centre label are inlays. Only the thin outer perimeter
  // light is emissive, keeping skin tones readable during the dialogue.
  disc(m,x,y+.059,z+2,5.66,0x182439,0,0,44)
- disc(m,x,y+.065,z+2,5.29,aqua,MAT.LAMP,5.224,44)
- disc(m,x,y+.067,z+2,4.77,0x445162,0,4.694,40)
+ disc(m,x,y+.065,z+2,5.29,aqua,MAT.LAMP,5.144,44)
+ disc(m,x,y+.067,z+2,4.77,0x445162,0,4.626,40)
  disc(m,x,y+.066,z+2,2.19,0xb94f42,0,0,32)
  disc(m,x,y+.072,z+2,.49,0xddd4bd,0,0,16)
  disc(m,x,y+4.837,z+2,5.137,black,0,4.406,40)
@@ -298,6 +326,7 @@ function studio(m,b,c,rear){
  }
  const px=x+9.8,pz=z-d*.21
  decks(m,px,y+1.144,pz)
+ studioClues(m,x+6.769,y+1.155,pz)
  reelDeck(m,x+15.35,y+1.147,pz+.31)
  const desk=new Face(m,px,y,pz+.75)
  desk.plate(0,.544,.041,2.41,.664,.076,black)
@@ -354,7 +383,7 @@ function garage(m,b,c,rear){
    disc(m,cx,y+1.153,cz,.584,black,0,0,22)
    disc(m,cx,y+1.159,cz,.458,0xa9aeb3,MAT.METAL,.238,22)
    m.box(cx+1.382,y+1.18,cz,.191,.076,.785,0x9fa6aa,MAT.METAL,0,.47)
-   disc(m,cx+1.56,y+1.218,cz+.34,.186,0x959ca0,MAT.METAL,.098,10)
+   disc(m,cx+1.56,y+1.224,cz+.34,.186,0x959ca0,MAT.METAL,.098,10)
  }
 }
 
@@ -364,11 +393,53 @@ function shelving(f,u,width,seed,books){
  const n=books?9:6,step=(width-.29)/n
  for(let row=0;row<4;row++){
    const shelf=.849+row*.846
-   f.plate(u,shelf,.061,width,.121,.22,0xc18955)
+   f.plate(u,shelf,.061,width-.083,.121,.17,0xc18955)
    for(let i=0;i<n;i++){
      const x=u+(i+.5-n*.5)*step,h=books?rng(.526,.746):rng(.416,.691)
      f.panel(x,shelf+.061+h*.5,.136,step*rng(.74,.97),h,rng.pick(screens))
      f.panel(x,shelf+.148+h*.41,.153,step*.41,.087,ivory)
+   }
+ }
+}
+
+function shirts(f,u,w,seed){
+ const rng=random(seed)
+ f.plate(u,2.417,.031,w,3.682,.085,0x765540)
+ f.panel(u,2.48,.147,w-.291,3.362,0x323d49)
+ f.plate(u,3.774,.13,w-.37,.054,.099,bronze,MAT.METAL)
+ for(let i=0;i<5;i++){
+   const x=u+(i-2)*1.162,v=3.331
+   const color=rng.pick(screens)
+   const p=(a,b,t=.196)=>f.p(x+a,v+b,t)
+   f.panel(x,3.554,.173,.042,.413,ivory)
+   f.m.quad(p(-.302,-1.275),p(.302,-1.275),p(.316,-.033),p(-.322,-.033),color)
+   for(const s of sides){
+     f.m.quad(p(s*.307,-.072,.184),p(s*.306,-.499,.184),p(s*.571,-.384,.184),p(s*.519,-.133,.184),shade(color,.78))
+   }
+   f.m.tri(p(-.18,-.034,.215),p(0,-.249,.217),p(.181,-.034,.215),ivory)
+   f.panel(x+.125,v-.48,.236,.13,.106,ivory)
+   f.panel(x,1.373,.18,.84,.454,rng.pick(screens))
+   f.panel(x,1.517,.21,.9,.084,ivory)
+ }
+ f.plate(u,1.082,.121,w-.172,.123,.125,bronze)
+}
+
+function coffeeShelf(f,u,width,seed){
+ const rng=random(seed)
+ f.plate(u,2.419,.027,width,3.649,.071,0x603e33)
+ for(let j=0;j<4;j++){
+   const y=.797+j*.846
+   f.plate(u,y,.094,width-.146,.124,.116,0xc48554)
+   for(let i=-6;i<=6;i++){
+     const x=u+i*width*.074
+     const tone=rng.pick([0x36715c,0x8a6246,0xc67c46,0x477387,0x973b3c])
+     const w=rng(.246,.533)
+     const p=(dx,dy)=>f.p(x+dx,y+dy,.143)
+     f.panel(x,y+.284,.14,w,.433,tone)
+     f.m.quad(p(-w*.5,.496),p(w*.5,.496),p(.084,.59),p(-.084,.59),tone)
+     f.panel(x,y+.649,.142,.16,.121,tone)
+     f.panel(x,y+.713,.146,.191,.054,bronze)
+     f.panel(x,y+.299,.161,w*.87,.179,i%2?ivory:0xe9bc70)
    }
  }
 }
@@ -380,7 +451,8 @@ function market(m,b,c,rear){
  rear.label(0,2.809,.213,11.91,2.872,b.mark)
  for(const s of sides){
    const side=new Face(m,x+s*(w*.5-.225),y,z,-s,'x')
-   shelving(rear,s*15.42,11.837,seed+s*.69,!coffee)
+   if(coffee)coffeeShelf(rear,s*15.42,11.837,seed+s*.69)
+   else shelving(rear,s*15.42,11.837,seed+s*.69,true)
    if(coffee){
      for(let j=-1;j<=1;j++){
        const u=j*7.88
@@ -388,7 +460,10 @@ function market(m,b,c,rear){
        side.panel(u,2.65,.065,6.29,3.22,0xffddb4)
        side.label(u,2.65,.087,5.82,1.52,[24,30,62][j+1])
      }
-   }else for(let j=-1;j<=1;j++)shelving(side,j*7.68,6.72,seed+j*.33+s*.235,false)
+   }else{
+     shirts(side,0,6.72,seed+s*.421)
+     for(const j of sides)shelving(side,j*7.68,6.72,seed+j*.33+s*.235,false)
+   }
  }
  const px=x+w*.25,pz=z-b.d*.21
  if(coffee){
@@ -398,6 +473,12 @@ function market(m,b,c,rear){
      m.tube([cx,y+4.487,pz],[cx,y+5.25,pz],.037,5,black,0,.037,false)
      m.tube([cx,y+4.136,pz],[cx,y+4.514,pz],.55,11,bronze,MAT.METAL,.185,false)
      disc(m,cx,y+4.132,pz,.544,0xffbf73,MAT.GLOW,0,12)
+   }
+   for(const table of b.furniture)if(table.kind==='table'){
+     const cx=x+table.x,cz=z+table.z
+     m.tube([cx,y+4.193,cz],[cx,y+5.25,cz],.026,5,black,0,.026,false)
+     m.tube([cx,y+3.94,cz],[cx,y+4.242,cz],.603,10,c.body,0,.218,false)
+     disc(m,cx,y+3.932,cz,.588,0xf5c289,MAT.GLOW,0,12)
    }
    const stage=new Face(m,px,y,pz)
    stage.plate(-3.61,1.721,-.46,2.315,1.157,.882,c.body)
@@ -416,13 +497,23 @@ function market(m,b,c,rear){
  }else{
    for(let i=0;i<8;i++){
      const cx=px+1.52+i*.523
-     m.box(cx,y+1.436,pz,.437,.59,.56,screens[i%screens.length])
+     m.box(cx,y+1.424,pz,.437,.59,.56,screens[i%screens.length])
    }
  }
 }
 
 function vault(m,b,c,rear){
  const {x,y,z,w}=b
+ // Woven runner and brass compass inlay on the path from the bank door.
+ flat(m,x,y+.062,z,4.963,24.724,0x633842)
+ for(const s of sides)flat(m,x+s*2.176,y+.067,z,.118,24.698,bronze)
+ disc(m,x,y+.066,z,1.88,bronze,0,1.747,24)
+ disc(m,x,y+.068,z,.516,0xe9b86a,0,0,14)
+ for(let i=0;i<8;i++){
+   const a=PI*i*.25,L=i%2?1.237:1.591
+   const point=(r,w)=>[x+Math.sin(a)*r+Math.cos(a)*w,y+.071,z+Math.cos(a)*r-Math.sin(a)*w]
+   m.tri(point(.631,-.197),point(L,0),point(.631,.197),bronze)
+ }
  rear.plate(0,2.629,.032,5.36,5.12,.129,0x464e56)
  rear.medallion(0,2.629,.159,4.51,4.51,c.frame,0,0,32)
  rear.medallion(0,2.629,.183,4.27,4.27,bronze,MAT.METAL,.855,32)
@@ -431,6 +522,10 @@ function vault(m,b,c,rear){
  rear.medallion(0,2.629,.251,.384,.384,bronze,MAT.METAL)
  for(let k=0;k<12;k++){
    const a=TAU*k/12
+   if(k%2===0){
+     const p=(r,h)=>rear.p(Math.cos(a)*r+Math.sin(a)*h,2.629+Math.sin(a)*r-Math.cos(a)*h,.239)
+     rear.m.quad(p(.167,.054),p(.692,.054),p(.692,-.054),p(.167,-.054),bronze,MAT.METAL)
+   }
    rear.medallion(1.59*Math.cos(a),2.629+1.59*Math.sin(a),.258,.138,.138,black,0,0,6)
  }
  for(const s of sides){
@@ -469,10 +564,10 @@ function arcadeHall(m,b,c,rear){
    }
    for(let j=0;j<4;j++){
      const run=j*4.267+1.407
-     flat(m,x+s*run,y+.062,z,.094,22.17,aqua,MAT.LAMP)
+     flat(m,x+s*run,y+.062,z,.139,22.17,aqua,MAT.LAMP)
    }
  }
- for(let k=-3;k<=3;k++)flat(m,x,y+.069,z+k*3.294,28.456,.077,c.light,MAT.LAMP)
+ for(let k=-3;k<=3;k++)flat(m,x,y+.069,z+k*3.294,28.456,.17,c.light,MAT.LAMP)
 }
 
 export function service(m,b,lod){

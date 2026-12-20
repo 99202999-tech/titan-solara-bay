@@ -60,7 +60,8 @@ export function bridgeSpan(m,e,p,lod){
      }
      m.tube(top(0),top(1),.398,near?8:4,0xd9513a,0,.398,false)
      if(!clear){
-       m.tube(p(0,mid,.97),top(0),near?.122:.18,near?5:3,0xba4b39,0,.125,false)
+       const wire=full?.144:near?.269:.416
+       m.tube(p(0,mid,.97),top(0),wire,near?5:4,0xba4b39,0,wire,false)
        if(near){
          const q=top(0)
          m.tube(offset(q,-.57),offset(q,.5),.454,7,0x773b38,0,.454,false)

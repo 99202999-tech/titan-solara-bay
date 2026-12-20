@@ -2,9 +2,6 @@
 // the browser. The two halves of each cue last exactly as long as the missing
 // tape. Playing the result as a single buffer keeps the rhythm off the RAF loop.
 const RATE=24000
-const TAU=2*Math.PI
-const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
-const hz=midi=>440*2**((midi-69)/12)
 const beat=17/32
 export const cycle=34
 export const themes=['pier','studio','afterdark','danger','loss','dawn']
@@ -29,7 +26,7 @@ const chords={
   C:[37,56,59,64,68], T:[35,56,59,62,64]
 }
 // [beat, MIDI, sustain, optional emphasis]. Space between the two voices
-// matters: the call comes first, its answer is often on the off-beat.
+// leaves room for the second voice to answer on the off-beat.
 const phrases={
   call:[[.38,76,.36,.91],[1.38,78,.4,.82],[2.38,73,3.54,1.08],[6.76,71,.52,.65]],
   echo:[[.36,76,.34,.81],[1.32,78,.34,.7],[2.38,73,1.92],[4.9,69,.85,.66],[6.4,71,.54,.73],[7.34,73,1.18,.75]],
@@ -354,7 +351,14 @@ function mixer(RATE,cycle,spectra){
 }
 
 function background(make){
-  self.onmessage=({data:{theme,notes,rate,period,waves}})=>{
+  self.onmessage=({data})=>{
+    const {rate,theme,notes,period,waves}=data
+    if(data.names){
+      const sample=make(rate,data.levels,data.keys)
+      const clips=data.names.map(sample)
+      self.postMessage(clips,clips.map(clip=>clip.buffer))
+      return
+    }
     const l=new Float32Array(rate*period),r=new Float32Array(l.length)
     const synth=make(rate,period,waves)
     for(const _ of synth(theme,notes,l,r)){}
@@ -362,10 +366,10 @@ function background(make){
   }
 }
 
-function threaded(theme,notes,signal){
+function threaded(make,params,signal){
   if(typeof Worker==='undefined')return null
   return new Promise((resolve,reject)=>{
-    const script='('+background.toString()+')('+mixer.toString()+')'
+    const script='('+background.toString()+')('+make.toString()+')'
     const url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}))
     let worker
     const cancel=()=>finish(null)
@@ -382,7 +386,7 @@ function threaded(theme,notes,signal){
       worker.onmessage=e=>finish(e.data)
       worker.onerror=e=>{e.preventDefault();finish(null,new Error(e.message))}
       worker.onmessageerror=()=>finish(null,new Error('PCM'))
-      worker.postMessage({theme,notes,rate:RATE,period:cycle,waves:spectra})
+      worker.postMessage(params)
     }catch(error){finish(null,error)}
   })
 }
@@ -396,7 +400,7 @@ export async function renderScore(theme,signal){
   if(signal?.aborted)return null
   const notes=arrange(theme)
   let channels
-  try{channels=await threaded(theme,notes,signal)}catch{}
+  try{channels=await threaded(mixer,{theme,notes,rate:RATE,period:cycle,waves:spectra},signal)}catch{}
   if(signal?.aborted)return null
   const buf=new AudioBuffer({numberOfChannels:2,length:RATE*cycle,sampleRate:RATE})
   if(channels){
@@ -420,139 +424,148 @@ export async function renderScore(theme,signal){
 
 // Portable cassette recorder and the recorded clues. All times are in
 // seconds. Short spring and contact impulses are deliberately irregular.
+const clues=new Set(['signal','ferry','onair'])
 const levels={
   play:[.62,.038],stop:[.49,.044],rewind:[1.58,.052],cut:[.38,.043],
   signal:[2.38,.081],ferry:[2.94,.085],photo:[.83,.047],onair:[1.31,.064],
   hiss:[2.13,.0047]
 }
 
-function strikes(a,rnd,events){
-  for(const [offset,pitch,amount,bounce=.038] of events){
-    const from=Math.round(offset*RATE),end=Math.min(a.length,Math.round((offset+bounce*5)*RATE))
-    const fall=Math.exp(-1/(RATE*bounce))
-    let body=amount,click=amount,air=0
-    for(let i=from;i<end;i++){
-      const phase=(i-from)*TAU*pitch/RATE
-      const x=rnd()
-      air+=.39*(x-air)
-      // A sharp plastic catch, a contact ringing in the enclosure, and a
-      // lower flexing spring with an independently damped second mode.
-      const tone=Math.sin(phase)+.42*Math.sin(phase*1.713)
-      a[i]+=click*(x-air)*1.15+body*(.87*air+.49*tone)
-      body*=fall;click*=.983
-    }
-  }
-}
-
-function transport(a,kind,rnd){
-  const spool=kind==='rewind',start=kind==='play',idle=kind==='hiss'
-  let lp=0,slow=0,phase=0,leak=0
-  for(let i=0;i<a.length;i++){
-    const t=i/RATE,noise=rnd()
-    lp+=.69*(noise-lp)
-    slow+=.18*(lp-slow)
-    if(idle){
-      // Softly wandering tape bias and a little rumble. Exact integer
-      // motor revolutions fit the loop. The hiss is aperiodic within it.
-      const u=i/a.length
-      a[i]=(lp-slow)*(.77+.21*Math.sin(TAU*3*u))+.062*Math.sin(TAU*105*u)+.033*Math.sin(TAU*211*u)
-      continue
-    }
-    const turn=spool?clamp((t-.076)*3.2)*clamp((1.405-t)*6.13):start?clamp((t-.097)*5.4):clamp(1-t*6.8)
-    const pressure=spool?turn:start?turn*clamp((.59-t)*4):turn
-    const speed=(spool?223+124*turn+63*t:84+53*turn)*turn
-    phase+=TAU*speed/RATE
-    const shaft=Math.sin(phase)+.31*Math.sin(phase*2.013)+.17*Math.sin(phase*3.98)
-    const rattling=1+.38*Math.sin(phase*.066)
-    let sound=.144*shaft+.22*slow+.37*(lp-slow)
-    if(spool){
-      // A faint remnant of music leaks through the play head on rewind.
-      leak+=TAU*1235*(1.12-.44*t)*turn/RATE
-      const bleed=Math.max(0,Math.sin(phase*.021)-.37)
-      sound+=.118*bleed*Math.sin(leak)+.081*bleed*Math.sin(leak*1.5)
-    }
-    a[i]+=pressure*sound*(spool?.73:.41)*rattling
-  }
-  if(start)strikes(a,rnd,[[0,1680,.39,.01],[.018,625,.44],[.053,303,.69],[.077,178,.89,.053],[.103,1071,.24,.009]])
-  if(kind==='stop')strikes(a,rnd,[[0,226,.63],[.017,417,.82],[.052,1530,.47,.008],[.078,252,.96,.061],[.168,1031,.13]])
-  if(spool)strikes(a,rnd,[[.008,1491,.53,.018],[.042,391,.82],[1.33,329,.66],[1.389,587,.52],[1.426,176,.68,.028]])
-}
-
-function call(a,rnd,kind){
-  const fog=kind==='ferry',broadcast=kind==='onair'
-  // Two short whistles and one long, with a small bend at each breath.
-  // The station chime is an abbreviated version of the same three notes.
-  const phrase=fog?[[.065,40,1.81,.95],[.102,47,1.75,.71],[.072,40.13,1.82,.33]]:
-    broadcast?[[.136,76,.32,.72],[.29,78,.32,.61],[.446,73,.84,.83]]:
-    [[.063,76,.276,.9],[.537,78,.293,.8],[1.036,73,1.074,1]]
-  for(const [offset,n,duration,strength] of phrase){
-    const first=offset*RATE|0,length=duration*RATE|0,step=TAU*hz(n)/RATE
-    let phase=0,air=0,noisy=0,pressure=0
-    const end=Math.min(a.length-first,length)
-    for(let i=0;i<end;i++){
-      const t=i/RATE,rem=duration-t
-      const v=rnd()
-      air+=.43*(v-air);noisy+=.17*(air-noisy)
-      pressure+=.009*(air-pressure)
-      const attack=clamp(t/(fog?.19:broadcast?.009:.042))
-      const release=clamp(rem/(fog?.27:broadcast?.19:.076))
-      const breath=attack*release
-      const bend=broadcast?1:1-(fog?.087:.048)*(1-breath)**2
-      const warble=fog?.0011*Math.sin(TAU*t*2.84):.0036*Math.sin(TAU*t*4.766)
-      phase+=step*(bend+warble+.011*pressure+.0014*Math.sin(TAU*t*9.41))
-      let value
-      if(fog){
-        const body=.67*Math.sin(phase)+Math.sin(2*phase)+.74*Math.sin(3*phase)
-        const reed=.43*Math.sin(4*phase)+.29*Math.sin(6*phase)+.16*Math.sin(7*phase)
-        value=.58*body+breath*reed+.38*noisy
-      }else if(broadcast){
-        const chime=Math.sin(phase)+.4*Math.sin(phase*2.006)+.28*Math.sin(phase*2.998)
-        value=chime*Math.exp(-3.45*t)+.18*Math.sin(phase*5.41)*Math.exp(-15*t)
-      }else{
-        const wind=.24*(air-noisy)*(1.36-breath)+.21*pressure
-        const tone=Math.sin(phase)+.25*Math.sin(2*phase+.3)+.093*Math.sin(3*phase+.54)
-        value=tone*(.74+.11*Math.sin(27*t)+.9*pressure)+wind
+function recorder(RATE,levels,tapeCues){
+  const TAU=2*Math.PI
+  const clamp=x=>Math.min(1,Math.max(0,x))
+  const hz=midi=>440*2**((midi-69)/12)
+  const random=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return seed/2147483648}
+  function strikes(a,rnd,events){
+    for(const [offset,pitch,amount,bounce=.038] of events){
+      const from=Math.round(offset*RATE),end=Math.min(a.length,Math.round((offset+bounce*5)*RATE))
+      const fall=Math.exp(-1/(RATE*bounce))
+      let body=amount,click=amount,air=0
+      for(let i=from;i<end;i++){
+        const phase=(i-from)*TAU*pitch/RATE
+        const x=rnd()
+        air+=.39*(x-air)
+        // A sharp plastic catch, a contact ringing in the enclosure, and a
+        // lower flexing spring with an independently damped second mode.
+        const tone=Math.sin(phase)+.42*Math.sin(phase*1.713)
+        a[i]+=click*(x-air)*1.15+body*(.87*air+.49*tone)
+        body*=fall;click*=.983
       }
-      a[i+first]+=value*breath*strength
     }
   }
-  if(broadcast)strikes(a,rnd,[[0,467,.78],[.032,1372,.42,.015],[.081,251,.53]])
-  // Quayside reflection. Filtering the return keeps the short notes distinct.
-  const lag=Math.round((fog?.287:.108)*RATE)
-  let wall=0
-  for(let i=lag;i<a.length;i++){
-    wall+=(fog?.23:.39)*(a[i-lag]-wall)
-    a[i]+=wall*(fog?.48:broadcast?.11:.165)
-  }
-}
 
-export function recorderPCM(kind){
-  if(!Object.hasOwn(levels,kind))return null
-  const [length,aim]=levels[kind]
-  const a=new Float32Array(Math.round(length*RATE)),rnd=random(1989+tapeCues.indexOf(kind))
-  if(kind==='cut'){
-    strikes(a,rnd,[[0,2791,.53,.009],[.025,476,.39,.013],[.111,1045,.51,.015],[.143,247,.71,.023]])
-  }else if(kind==='photo'){
-    strikes(a,rnd,[[.005,690,.49,.022],[.021,125,.78],[.061,1290,.47,.011],[.099,368,.74],[.149,189,.55,.026]])
-    for(let k=0;k<19;k++)strikes(a,rnd,[[.275+.016*k+.00022*k*k,810+rnd()*72,.131+.052*rnd(),.006]])
-    strikes(a,rnd,[[.68,306,.39,.028]])
-  }else if(kind==='ferry'||kind==='signal'||kind==='onair')call(a,rnd,kind)
-  else transport(a,kind,rnd)
-  // Plastic enclosure and the recorder's small paper speaker.
-  const rolloff=kind==='hiss'?.79:kind==='signal'||kind==='ferry'?.87:.595
-  let peak=0,sum=0,dc=0,paper=0
-  for(let i=0;i<a.length;i++){
-    paper+=rolloff*(a[i]-paper)
-    dc+=.0032*(paper-dc)
-    const v=(paper-dc)*Math.min(1,i/29,(a.length-1-i)/383)
-    a[i]=v
-    sum+=v*v;peak=Math.max(peak,Math.abs(v))
+  function transport(a,kind,rnd){
+    const spool=kind==='rewind',start=kind==='play',idle=kind==='hiss'
+    let lp=0,slow=0,phase=0,leak=0
+    for(let i=0;i<a.length;i++){
+      const t=i/RATE,noise=rnd()
+      lp+=.69*(noise-lp)
+      slow+=.18*(lp-slow)
+      if(idle){
+        // Softly wandering tape bias and a little rumble. Exact integer
+        // motor revolutions fit the loop. The hiss is aperiodic within it.
+        const u=i/a.length
+        a[i]=(lp-slow)*(.77+.21*Math.sin(TAU*3*u))+.062*Math.sin(TAU*105*u)+.033*Math.sin(TAU*211*u)
+        continue
+      }
+      const turn=spool?clamp((t-.076)*3.2)*clamp((1.405-t)*6.13):start?clamp((t-.097)*5.4):clamp(1-t*6.8)
+      const pressure=spool?turn:start?turn*clamp((.59-t)*4):turn
+      const speed=(spool?223+124*turn+63*t:84+53*turn)*turn
+      phase+=TAU*speed/RATE
+      const shaft=Math.sin(phase)+.31*Math.sin(phase*2.013)+.17*Math.sin(phase*3.98)
+      const rattling=1+.38*Math.sin(phase*.066)
+      let sound=.144*shaft+.22*slow+.37*(lp-slow)
+      if(spool){
+        // A faint remnant of music leaks through the play head on rewind.
+        leak+=TAU*1235*(1.12-.44*t)*turn/RATE
+        const bleed=Math.max(0,Math.sin(phase*.021)-.37)
+        sound+=.118*bleed*Math.sin(leak)+.081*bleed*Math.sin(leak*1.5)
+      }
+      a[i]+=pressure*sound*(spool?.73:.41)*rattling
+    }
+    if(start)strikes(a,rnd,[[0,1680,.39,.01],[.018,625,.44],[.053,303,.69],[.077,178,.89,.053],[.103,1071,.24,.009]])
+    if(kind==='stop')strikes(a,rnd,[[0,226,.63],[.017,417,.82],[.052,1530,.47,.008],[.078,252,.96,.061],[.168,1031,.13]])
+    if(spool)strikes(a,rnd,[[.008,1491,.53,.018],[.042,391,.82],[1.33,329,.66],[1.389,587,.52],[1.426,176,.68,.028]])
   }
-  const scale=Math.min(.59/(peak||1),aim/Math.sqrt(sum/a.length||1))
-  for(let i=0;i<a.length;i++)a[i]*=scale
-  return a
-}
 
+  function call(a,rnd,kind){
+    const fog=kind==='ferry',broadcast=kind==='onair'
+    // Two short whistles and one long, with a small bend at each breath.
+    // The station chime is an abbreviated version of the same three notes.
+    const phrase=fog?[[.065,40,1.81,.95],[.102,47,1.75,.71],[.072,40.13,1.82,.33]]:
+      broadcast?[[.136,76,.32,.72],[.29,78,.32,.61],[.446,73,.84,.83]]:
+      [[.063,76,.276,.9],[.537,78,.293,.8],[1.036,73,1.074,1]]
+    for(const [offset,n,duration,strength] of phrase){
+      const first=offset*RATE|0,length=duration*RATE|0,step=TAU*hz(n)/RATE
+      let phase=0,air=0,noisy=0,pressure=0
+      const end=Math.min(a.length-first,length)
+      for(let i=0;i<end;i++){
+        const t=i/RATE,rem=duration-t
+        const v=rnd()
+        air+=.43*(v-air);noisy+=.17*(air-noisy)
+        pressure+=.009*(air-pressure)
+        const attack=clamp(t/(fog?.19:broadcast?.009:.042))
+        const release=clamp(rem/(fog?.27:broadcast?.19:.076))
+        const breath=attack*release
+        const bend=broadcast?1:1-(fog?.087:.048)*(1-breath)**2
+        const warble=fog?.0011*Math.sin(TAU*t*2.84):.0036*Math.sin(TAU*t*4.766)
+        phase+=step*(bend+warble+.011*pressure+.0014*Math.sin(TAU*t*9.41))
+        let value
+        if(fog){
+          const body=.67*Math.sin(phase)+Math.sin(2*phase)+.74*Math.sin(3*phase)
+          const reed=.43*Math.sin(4*phase)+.29*Math.sin(6*phase)+.16*Math.sin(7*phase)
+          value=.58*body+breath*reed+.38*noisy
+        }else if(broadcast){
+          const chime=Math.sin(phase)+.4*Math.sin(phase*2.006)+.28*Math.sin(phase*2.998)
+          value=chime*Math.exp(-3.45*t)+.18*Math.sin(phase*5.41)*Math.exp(-15*t)
+        }else{
+          const wind=.24*(air-noisy)*(1.36-breath)+.21*pressure
+          const tone=Math.sin(phase)+.25*Math.sin(2*phase+.3)+.093*Math.sin(3*phase+.54)
+          value=tone*(.74+.11*Math.sin(27*t)+.9*pressure)+wind
+        }
+        a[i+first]+=value*breath*strength
+      }
+    }
+    if(broadcast)strikes(a,rnd,[[0,467,.78],[.032,1372,.42,.015],[.081,251,.53]])
+    // Quayside reflection. Filtering the return keeps the short notes distinct.
+    const lag=Math.round((fog?.287:.108)*RATE)
+    let wall=0
+    for(let i=lag;i<a.length;i++){
+      wall+=(fog?.23:.39)*(a[i-lag]-wall)
+      a[i]+=wall*(fog?.48:broadcast?.11:.165)
+    }
+  }
+
+  return function recorderPCM(kind){
+    if(!Object.hasOwn(levels,kind))return null
+    const [length,aim]=levels[kind]
+    const a=new Float32Array(Math.round(length*RATE)),rnd=random(1989+tapeCues.indexOf(kind))
+    if(kind==='cut'){
+      strikes(a,rnd,[[0,2791,.53,.009],[.025,476,.39,.013],[.111,1045,.51,.015],[.143,247,.71,.023]])
+    }else if(kind==='photo'){
+      strikes(a,rnd,[[.005,690,.49,.022],[.021,125,.78],[.061,1290,.47,.011],[.099,368,.74],[.149,189,.55,.026]])
+      for(let k=0;k<19;k++)strikes(a,rnd,[[.275+.016*k+.00022*k*k,810+rnd()*72,.131+.052*rnd(),.006]])
+      strikes(a,rnd,[[.68,306,.39,.028]])
+    }else if(kind==='ferry'||kind==='signal'||kind==='onair')call(a,rnd,kind)
+    else transport(a,kind,rnd)
+    // Plastic enclosure and the recorder's small paper speaker.
+    const rolloff=kind==='hiss'?.79:kind==='signal'||kind==='ferry'?.87:.595
+    let peak=0,sum=0,dc=0,paper=0
+    for(let i=0;i<a.length;i++){
+      paper+=rolloff*(a[i]-paper)
+      dc+=.0032*(paper-dc)
+      const v=(paper-dc)*Math.min(1,i/29,(a.length-1-i)/383)
+      a[i]=v
+      sum+=v*v;peak=Math.max(peak,Math.abs(v))
+    }
+    const scale=Math.min(.59/(peak||1),aim/Math.sqrt(sum/a.length||1))
+    for(let i=0;i<a.length;i++)a[i]*=scale
+    return a
+  }
+
+
+}
+export const recorderPCM=recorder(RATE,levels,tapeCues)
 
 // Keep the dialogue mix separate from the existing reward ducking and menu
 // sounds. This also lets the player disable music while retaining the clues.
@@ -575,29 +588,42 @@ export class Horizonte {
     this.score=gain(ctx,music)
     this.bank=new Map()
     this.voices=new Set()
-    this.theme=null
+    this.theme=this.track=null
     this.ready=null
     this.song=null
     this.cursor=0
     this.effects=false
     this.bed=null
     this.transport=false
+    this.bookmark=null
     this.focused=false
     this.next={}
-    this.warmList=['play','hiss','signal','stop','ferry','rewind','cut','photo','onair']
+    this.heating=null
   }
-  warm(){
-    if(!this.effects||!this.warmList.length||!globalThis.requestIdleCallback||this.idle!=null)return
-    this.idle=requestIdleCallback(slot=>{
-      this.idle=null
-      if(!this.effects)return
-      if(slot.timeRemaining()>10)this.sample(this.warmList.shift())
-      this.warm()
-    })
+  async warm(){
+    if(!this.effects||this.heating||this.bank.size>=tapeCues.length+1)return
+    const build=this.heating=new AbortController()
+    try{
+      await breathe()
+      if(build.signal.aborted)return
+      const names=[...tapeCues,'hiss'].filter(name=>!this.bank.has(name))
+      let pcm
+      try{
+        pcm=await threaded(recorder,{names,levels,keys:tapeCues,rate:RATE},build.signal)
+      }catch{}
+      if(!pcm||build.signal.aborted)return
+      // Even if an interaction happened while rendering, keep only one copy
+      // of that clip. On browsers without workers samples are made on demand.
+      for(let i=0;i<names.length;i++)this.sample(names[i],pcm[i])
+    }catch{
+      // Preloading can be skipped if the device runs out of audio memory.
+    }finally{
+      if(this.heating===build)this.heating=null
+    }
   }
-  sample(name){
+  sample(name,data=null){
     if(!this.bank.has(name)){
-      const data=recorderPCM(name)
+      data??=recorderPCM(name)
       const buffer=this.ctx.createBuffer(1,data.length,RATE)
       buffer.copyToChannel(data,0)
       this.bank.set(name,buffer)
@@ -612,10 +638,11 @@ export class Horizonte {
     }
     const ctx=this.ctx,t=ctx.currentTime,song=kind==='music'
     const src=ctx.createBufferSource()
-    const out=gain(ctx,song?this.score:this.fx,loop?0:1)
+    const fadeIn=loop||pos>0
+    const out=gain(ctx,song?this.score:this.fx,fadeIn?0:1)
     src.buffer=buffer
     src.loop=loop
-    if(loop)out.gain.setTargetAtTime(1,t,song?.16:.046)
+    if(fadeIn)out.gain.setTargetAtTime(1,t,song?.16:loop?.046:.007)
     src.connect(out)
     const voice={src,out,kind,loop,start:t-pos,ending:false}
     src.onended=()=>{
@@ -639,12 +666,29 @@ export class Horizonte {
       v.src.disconnect();v.out.disconnect()
     }
   }
-  clearTape(reset=true,hard=false){
-    for(const v of this.voices)if(v.kind!=='music')this.stop(v,hard?0:.058)
+  releaseCue(t){
+    if(this.lowered&&(this.lowered===this.score.gain||!this.focused)){
+      fade(this.lowered,1,t,.105)
+    }
+    this.lowered=null
+  }
+  clearTape(reset=true,hard=false,hold=false){
+    const t=this.ctx.currentTime
+    if(!hold||reset)this.bookmark=null
+    for(const v of this.voices){
+      if(v.kind==='music')continue
+      // An interrupted clue resumes on its own sample after the pause. A
+      // mechanical click or a finished recording must not be replayed.
+      if(hold&&!reset&&!v.ending&&clues.has(v.kind)){
+        const pos=Math.max(0,t-v.start)
+        if(pos<v.src.buffer.duration-.13)this.bookmark={name:v.kind,pos}
+      }
+      this.stop(v,hard?0:.058)
+    }
     this.bed=null
-    if(reset)this.transport=false
+    if(reset||!hold)this.transport=false
     this.next={}
-    fade(this.score.gain,1,this.ctx.currentTime,.12)
+    this.releaseCue(t)
   }
   stopSong(changed,hard){
     this.pending?.abort()
@@ -663,10 +707,10 @@ export class Horizonte {
   async prepare(){
     const load=this.pending=new AbortController()
     try{
-      const data=await renderScore(this.theme,load.signal)
+      const data=await renderScore(this.track,load.signal)
       if(this.pending!==load||!data)return
       this.ready=data
-      this.song=this.play(data,'music',true,this.cursor)
+      if(this.theme)this.song=this.play(data,'music',true,this.cursor)
     }catch{
       if(this.pending!==load)return
       // An unavailable worker, unsupported audio output or resource limit
@@ -679,18 +723,19 @@ export class Horizonte {
       if(this.pending===load)this.pending=null
     }
   }
-  sync(theme,music,effects,hard=false){
-    const changed=this.theme!==theme
-    if(changed||!music)this.stopSong(changed,hard)
+  sync({theme=null,primed=null,music=false,effects=false,hard=false,hold=false}){
+    const track=theme||primed
+    const changed=this.track!==track
+    const ended=this.theme&&!theme
+    if(changed||!music||ended)this.stopSong(changed,hard)
     this.theme=theme
-    if(!effects||changed&&!theme)this.clearTape(!theme,hard)
+    this.track=track
+    if(!effects||ended)this.clearTape(!theme,hard,hold)
     this.effects=effects
-    if(effects){
-      if(this.transport&&!this.bed)this.bed=this.play(this.sample('hiss'),'hiss',true)
-      this.warm()
-    }else if(this.idle!=null){
-      cancelIdleCallback(this.idle)
-      this.idle=null
+    if(effects&&track)this.warm()
+    else if(this.heating){
+      this.heating.abort()
+      this.heating=null
     }
     const focus=!!(theme&&(music||effects)&&!this.failed)
     if(focus!==this.focused||hard){
@@ -699,9 +744,17 @@ export class Horizonte {
       fade(this.radio.gain,focus?.009:1,t,focus?.093:.33)
       fade(this.world.gain,focus?.47:1,t,.143)
     }
-    if(theme&&music&&!this.failed&&!this.song&&!this.pending){
-      if(this.ready)this.song=this.play(this.ready,'music',true,this.cursor)
-      else this.prepare()
+    if(effects){
+      if(this.transport&&!this.bed)this.bed=this.play(this.sample('hiss'),'hiss',true)
+      if(this.bookmark){
+        const {name,pos}=this.bookmark
+        this.bookmark=null
+        this.recording(name,pos)
+      }
+    }
+    if(track&&music&&!this.failed&&!this.song&&!this.pending){
+      if(!this.ready)this.prepare()
+      else if(theme)this.song=this.play(this.ready,'music',true,this.cursor)
     }
   }
   tape(name){
@@ -709,27 +762,33 @@ export class Horizonte {
     if(!this.effects||!tapeCues.includes(name)||this.next[name]>t)return false
     this.next[name]=t+.16
     if(['play','stop','rewind'].includes(name)){
-      for(const v of this.voices)if(['play','rewind','signal','ferry','hiss'].includes(v.kind))this.stop(v,.053)
+      for(const v of this.voices)if(['play','rewind','hiss'].includes(v.kind)||clues.has(v.kind))this.stop(v,.053)
+      this.releaseCue(t)
       this.transport=name==='play'
       this.bed=this.transport?this.play(this.sample('hiss'),'hiss',true):null
     }else if(name==='cut'&&this.bed){
       const p=this.bed.out.gain
       fade(p,0,t,.006);p.setTargetAtTime(1,t+.14,.023)
     }
-    const clip=this.sample(name)
-    if(['signal','ferry','onair'].includes(name)){
-      // Let the recording come forward. There is no timer to fire in a
-      // different scene if the player advances early or changes the tab.
-      for(const v of this.voices)if(['signal','ferry','onair'].includes(v.kind))this.stop(v,.069)
-      const p=this.focused?this.score.gain:this.radio.gain
-      fade(p,.32,t,.042)
-      p.setTargetAtTime(1,t+clip.duration*.83,.225)
-    }
-    this.play(clip,name)
+    this.recording(name)
     return true
   }
+  recording(name,pos=0){
+    const clip=this.sample(name)
+    if(clues.has(name)){
+      const t=this.ctx.currentTime
+      // Let the recording come forward. There is no timer to fire in a
+      // different scene if the player advances early or changes the tab.
+      for(const v of this.voices)if(clues.has(v.kind))this.stop(v,.069)
+      this.releaseCue(t)
+      const p=this.lowered=this.focused?this.score.gain:this.radio.gain
+      fade(p,.32,t,.042)
+      p.setTargetAtTime(1,t+Math.max(.055,clip.duration*.83-pos),.225)
+    }
+    this.play(clip,name,false,pos)
+  }
   dispose(){
-    this.sync(null,false,false,true)
+    this.sync({hard:true})
     for(const v of this.voices)this.stop(v,0)
     this.bank.clear();this.score.disconnect()
   }

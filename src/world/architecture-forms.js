@@ -58,18 +58,19 @@ export function shell(m,x,z,w,d,r,steps,bottom,top,col,mat=0,lids=0,bay=0,rows=1
    }
    u=end+(bay?Math.max(1,Math.round(((i%2?w:d)-2*rad)/bay)):1)
  }
- // Each cap reuses one vertex per tangent/sample. A fan centred on a
- // corner would create very thin triangles along the long straight edges.
+ // The ring is convex. Triangulate each cap with the minimum n - 2
+ // triangles, using the tangent at the end of the first long side as anchor.
  for(let flag=1;flag<=2;flag++)if(lids&flag){
    const up=flag===TOP,ny=up?1:-1,y=up?top:bottom,skin=up?roofMat:0
    const c=up?roof:shade(col,.78)
-   const center=m.vert(x,y,z,0,ny,0,c,skin)
+   const anchor=m.count
    for(let i=0;i<segments;i++){
      const p=(first+i*2)*7
      const k=m.vert(m.f[p],y,m.f[p+2],0,ny,0,c,skin)
-     const next=i===segments-1?center+1:k+1
-     if(up)m.index(center,k,next)
-     else m.index(center,next,k)
+     if(i>1){
+       if(up)m.index(anchor,k-1,k)
+       else m.index(anchor,k,k-1)
+     }
    }
  }
 }
@@ -168,7 +169,7 @@ export function awning(face,u,v,t,w,projection,drop,col,striped=true){
 // Monoline neon lettering for the handful of landmark marquees. Paths are
 // drawn in a 6×10 grid with mitred joints so there are no overlapping quads.
 const alphabet={
- ' ':[],D:[[0,0,0,10,3.8,10,6,7.8,6,2.2,3.8,0,0,0]],
+ ' ':[],D:[[0,5,0,10,3.8,10,6,7.8,6,2.2,3.8,0,0,0,0,5]],
  A:[[0,0,3,10,6,0],[1.2,3.8,4.8,3.8]],
  C:[[6,8,4.6,10,1.5,10,0,8.5,0,1.5,1.5,0,4.6,0,6,2]],
  E:[[6,10,0,10,0,0,6,0],[0,5,4.8,5]],
@@ -183,13 +184,14 @@ const alphabet={
  S:[[6,8.5,4.5,10,1.5,10,0,8.5,0,6.5,1.5,5,4.5,5,6,3.5,6,1.5,4.5,0,1.5,0,0,1.5]],
  T:[[0,10,6,10],[3,10,3,0]],V:[[0,10,3,0,6,10]]
 }
-export function neon(face,text,u,v,t,width,height,col,vertical=false,thickness=.105){
+export function neon(face,text,u,v,t,width,height,col,vertical=false,thickness=.105,mat=MAT.STRIP){
  const {m,dx,dz}=face
  const w=vertical?width:width/(text.length*1.35-.35)
  const h=vertical?height/(text.length*1.31-.31):height
  const px=w/6,py=h/10,r=thickness*h*.5
  for(let j=0;j<text.length;j++){
   const x=u-width*.5+(vertical?0:j*w*1.35),y=v+height*.5-h-(vertical?j*h*1.31:0)
+  let layer=t
   for(const path of alphabet[text[j]]){
    const f=m.count
    let nx=0,ny=0
@@ -203,11 +205,13 @@ export function neon(face,text,u,v,t,width,height,col,vertical=false,thickness=.
     }
     const ratio=r/Math.max(.32,1+nx*ax+ny*ay)
     const mx=(nx+ax)*ratio,my=(ny+ay)*ratio
-    const a=x+path[i]*px,b=y+path[i+1]*py
-    m.vert(...face.p(a+mx,b+my,t),dx,0,dz,col,MAT.LAMP)
-    m.vert(...face.p(a-mx,b-my,t),dx,0,dz,col,MAT.LAMP)
+    const cap=(text[j]==='P'||text[j]==='R')&&path[i]===0&&i===path.length-2
+    const a=x+path[i]*px+(cap?r:0),b=y+path[i+1]*py
+    m.vert(...face.p(a+mx,b+my,layer),dx,0,dz,col,mat)
+    m.vert(...face.p(a-mx,b-my,layer),dx,0,dz,col,mat)
     if(i)m.index(f+i-2,f+i-1,f+i+1).index(f+i-2,f+i+1,f+i)
    }
+   layer+=.012
   }
  }
 }

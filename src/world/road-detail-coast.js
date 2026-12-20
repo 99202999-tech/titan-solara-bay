@@ -1,4 +1,4 @@
-import {PI,TAU,lerp,hash,shade,random} from '../core/math.js'
+import {PI,TAU,hash,shade,random} from '../core/math.js'
 import {TILE} from './geo.js'
 import {pebble} from './road-detail-land.js'
 
@@ -192,8 +192,8 @@ export function pier(m,o,t,lod){
    const z0=z+d*((j+.5)/count-.5)
    for(let k=0;k<cols;k++){
      const px=x+w*((k+.5)/cols-.5)
-     const c=shade(pigment,.96+hash(j,k,5)*(wood?.195:.08))
-     flat(m,px,z0,w/cols-.016,d/count-.019,y,c,wood?0:26)
+     const c=shade(pigment,.942+hash(j,k,5)*(wood?.213:.11))
+     flat(m,px,z0,w/cols,d/count,y,c,wood?0:26)
    }
  }
  for(const s of [-1,1]){

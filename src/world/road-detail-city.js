@@ -1,5 +1,5 @@
 import {PI,TAU,hash,shade} from '../core/math.js'
-import {cityWidth} from './geo.js'
+import {cityWidth,serviceAreas} from './geo.js'
 import {roadY} from './roads.js'
 
 const asphalt=0x505568,ivory=0xf1eddd,ochre=0xffbe51
@@ -116,6 +116,7 @@ export function cityBlock(m,o,lod){
  const {x,y,z,w,d,col,extra}=o
  const hx=w*.5,hz=d*.5,r=radius
  const full=lod===0,near=lod!==2,beach=z>=480
+ const venue=serviceAreas.find(q=>q.i===Math.floor(x/120)&&q.j===Math.floor(z/120))
  const pavement=shade(beach?0xd4c0aa:0xcac6bd,.95+.064*hash(x,z))
  const inner=extra.park?0x7d9961:extra.plaza?0xbdb9b3:col
  const plate=(dx,dz)=>[x+dx*(hx-r),y+.21,z+dz*(hz-r)]
@@ -132,10 +133,13 @@ export function cityBlock(m,o,lod){
    panel(-l,l,-gap,0,0x57595b,roadY)
    panel(-l,l,.32,r,pavement)
    const finish=alongX?0xd77959:0xe9b253
-   const bands=full?[-l,-l+1.72,-l+2.3,-l+9.4,-5.24,4.13,l-9.4,l-2.3,l-1.72,l]:[-l,l]
+   const entrance=venue&&alongX&&s===1
+   const middle=entrance?venue.x-x:0
+   const half=entrance?5.4:4.7
+   const bands=full?[-l,-l+1.72,-l+2.3,-l+9.4,middle-half-.87,middle-half,middle+half,middle+half+.87,l-9.4,l-2.3,l-1.72,l]:[-l,l]
    for(let k=1;k<bands.length;k++){
-     const a=bands[k-1],b=bands[k],low=q=>full&&Math.abs(q)>=l-1.73?.126:.21
-     const c=full&&(k===3||k===7||k===5&&hash(x,z,s)>.63)?finish:curbStone
+     const a=bands[k-1],b=bands[k],low=q=>full&&(Math.abs(q)>=l-1.73||entrance&&Math.abs(q-middle)<=half+.01)?.126:.21
+     const c=full&&(k===3||k===9||!entrance&&k===6&&hash(x,z,s)>.63)?finish:curbStone
      m.quad(point(a,0,low(a)),point(a,.32),point(b,.32),point(b,0,low(b)),c,26)
      m.quad(point(a,0,roadY),point(a,0,low(a)),point(b,0,low(b)),point(b,0,roadY),shade(c,.82),26)
    }
@@ -143,8 +147,19 @@ export function cityBlock(m,o,lod){
    // Coloured aggregate borders vary with district. Saw cuts, utility
    // covers and tactile ribs break up the pedestrian-scale repetition.
    const trim=beach?0xae795e:0x938e86
-   panel(-l+2.1,l-2.1,.64,.76,trim,.222)
-   panel(-l+2.1,l-2.1,.76,1.24,beach?0xe3c7a2:0xbcb7ac,.222)
+   const tile=(a,b)=>{
+     panel(a,b,.64,.76,trim,.222)
+     panel(a,b,.76,1.24,beach?0xe3c7a2:0xbcb7ac,.222)
+   }
+   if(entrance){
+     const u=middle-half,v=middle+half,depth=z+hz-(venue.z+25)
+     tile(-l+2.1,u);tile(v,l-2.1)
+     panel(u,v,.32,depth,0x918e8d,.225,26)
+     for(const f of [-1,1]){
+       const edge=middle+(half-.28)*f
+       panel(edge-.073,edge+.073,.46,depth,0xecd2a2,.237,18)
+     }
+   }else tile(-l+2.1,l-2.1)
    for(const f of [-1,1]){
      panel(f*(l-.04),f*(l-1.72),.4,1.03,0xe2ab52,.225,18)
      for(let k=0;k<4;k++){
@@ -158,7 +173,7 @@ export function cityBlock(m,o,lod){
    const cuts=Math.round((l*2-4)/5.7)
    for(let k=1;k<cuts;k++){
      const u=(k/cuts-.5)*(l*2-4)
-     panel(u-.012,u+.012,.018,.32,0x817966,.22,0)
+     if(!entrance||Math.abs(u-middle)>half+.86)panel(u-.012,u+.012,.018,.32,0x817966,.22,0)
    }
  }
  const steps=full?6:near?3:1

@@ -12,6 +12,7 @@ export function circle(n){
   return profiles.get(n)
 }
 
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]
 const delta=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 export const metres=p=>[p[0]*.001,p[1]*.001,p[2]*.001]
@@ -41,7 +42,10 @@ export function surface(m,rows,color,mat=0,loop=false,bands=null,caps=0){
     for(let j=0;j<n;j++){
       const left=row[j-1]||(loop?row[n-1]:row[j])
       const right=row[j+1]||(loop?row[0]:row[j])
-      const a=lower[j],b=upper[j],p=row[j]
+      // A ribbon such as a lash may taper to a single point. Use the
+      // adjacent section's tangent there and omit the collapsed triangle.
+      const tangentAt=!loop&&same(lower[j],upper[j])?(j?j-1:1):j
+      const a=lower[tangentAt],b=upper[tangentAt],p=row[j]
       const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
       const tx=right[0]-left[0],ty=right[1]-left[1],tz=right[2]-left[2]
       const x=dy*tz-dz*ty,y=dz*tx-dx*tz,z=dx*ty-dy*tx
@@ -53,7 +57,8 @@ export function surface(m,rows,color,mat=0,loop=false,bands=null,caps=0){
     if(i>0){
       for(let j=0;j<n-(loop?0:1);j++){
         const w=(j+1)%n
-        m.index(prevBase+j,start+j,start+w).index(prevBase+j,start+w,prevBase+w)
+        if(loop||!same(lower[j],row[j]))m.index(prevBase+j,start+j,start+w)
+        if(loop||!same(lower[w],row[w]))m.index(prevBase+j,start+w,prevBase+w)
       }
     }
     prevBase=start
@@ -108,4 +113,3 @@ export function sweep(m,path,color,n=5,guide=[1,0,0],mat=0,caps=0){
   }
   surface(m,rows,color,mat,true,bands,caps)
 }
-

@@ -3,7 +3,7 @@
 import {lerp,clamp,shade} from '../core/math.js'
 import {loft,surface,sides,tri,quad,sweep,dot,ink,cream,chrome,black,cloth,dye,white} from './people-form.js'
 
-const {sin,cos,abs,min,max,PI}=Math
+const {sin,cos,abs,PI}=Math
 const trainer=s=>s.role==='runner'
 const holiday=s=>s.role==='tourist'
 const shorts=s=>trainer(s)||holiday(s)
@@ -206,12 +206,16 @@ export function jacket(m,s){
 export function hips(m,s){
   const w=s.female?179:182
   const kit=s.hero||s.role==='patrol'
-  loft(m,10,[[-75,106,66,23,s.denim,cloth,0,.65],[-41,w-12,96,12],[-8,w,115,9],
-    [39,w-3,118,7],[78,w-17,107],[104,w-30,95]],s.denim,cloth,3)
+  // The waistband tapers under the shirt like a fitted pair of trousers.
+  // Leave clearance for counter-rotation during a stride. A cylinder with
+  // a constant waist lets the two moving hems cut through one another.
+  const waist=s.female?129:143
+  loft(m,10,[[-68,103,76,15,s.denim,cloth,0,.89],[-37,w-12,99,10],[-8,w,115,8],
+    [24,w-4,115,6],[45,w-18,104,4],[67,waist,80,2],[80,waist-19,71]],s.denim,cloth,3)
   if(!kit)return
-  loft(m,10,[[32,w+1,120,7],[68,w-8,118,4]],ink,10,0)
-  quad(m,[-28,31,-115],[28,31,-115],[29,68,-116],[-29,68,-116],chrome,2)
-  quad(m,[-19,38,-116],[19,38,-116],[20,60,-117],[-20,60,-117],ink,10)
+  loft(m,10,[[22,w,119,5],[54,w-21,113,3]],ink,10,0)
+  quad(m,[-28,23,-117],[28,23,-117],[29,55,-113],[-29,55,-113],chrome,2)
+  quad(m,[-19,29,-118],[19,29,-118],[20,49,-115],[-20,49,-115],ink,10)
   // Soft dispatch bag with rounded gussets. One narrow contrast zipper.
   loft(m,8,[[-31,54,18,118,ink,10,53],[-16,77,30,123,ink,10,56],
     [39,78,34,124,0x354158,cloth,57],[46,77,34,124,s.flash,cloth,57],
@@ -224,7 +228,7 @@ export function upperArm(m,s,d){
   const bare=shortSleeve(s),vest=trainer(s)
   const stripe=s.hero||s.role==='worker',c=bare?s.skin:white,k=bare?0:dye
   const sections=[
-    [-339,27,30,1,c,k,0,.81],[-311,49*r,51*r,2],
+    [-339,27,30,1,c,k,0,.84],[-311,50*r,53*r,2],
     [-211,59*r,65*r,2],
     [-177,68*r,71*r],[-163,69*r,72*r,0,stripe?s.flash:c,stripe?cloth:k],
     [-140,69*r,72*r],[-84,73*r,76*r,1,stripe?s.trim:white,stripe?cloth:dye],
@@ -232,14 +236,14 @@ export function upperArm(m,s,d){
     [39,51*r,54*r,0,white,dye,-17*d],[47,27*r,29*r,0,white,dye,-35*d]
   ]
   if(vest){
-    sections.splice(5,2)
+    sections.splice(4,2)
     for(const row of sections){
       row[1]*=.907;row[2]*=.914;row[4]=s.skin;row[5]=0
     }
   }else if(bare){
-    sections[4][1]+=6
-    sections[5][4]=s.trim;sections[5][5]=cloth
-    sections[6][4]=white;sections[6][5]=dye
+    sections[3][1]+=5
+    sections[4][4]=s.trim;sections[4][5]=cloth
+    sections[5][4]=white;sections[5][5]=dye
   }
   loft(m,8,sections,c,k,3)
 }
@@ -248,12 +252,12 @@ export function lowerArm(m,s,d){
   const r=s.female?.909:1,bare=shortSleeve(s)
   if(bare){
     loft(m,8,[[-273,25*r,32*r],[-231,30*r,36*r],[-174,35*r,40*r],
-      [-104,45*r,51*r],[-66,50*r,55*r],[-21,49*r,51*r],[10,44*r,46*r],[27,26*r,31*r]],s.skin,0,2)
+      [-104,44*r,49*r],[-66,47*r,52*r],[-21,45*r,49*r],[10,40*r,44*r],[27,26*r,31*r]],s.skin,0,2)
   }else{
     loft(m,8,[[-261,37*r,40*r],[-237,39*r,42*r,0,ink],[-228,40*r,42*r,0,s.trim],
       [-211,42*r,44*r,0,ink],[-190,53*r,54*r,0,white,dye],
-      [-113,59*r,60*r,0,white,dye],[-79,56*r,58*r,-2,white,dye],[-48,65*r,64*r,0,white,dye],
-      [0,57*r,60*r,0,white,dye],[26,30*r,34*r,1,white,dye]],ink,cloth,3)
+      [-113,59*r,60*r,0,white,dye],[-79,56*r,58*r,-2,white,dye],[-48,59*r,60*r,0,white,dye],
+      [0,51*r,54*r,0,white,dye],[26,28*r,32*r,1,white,dye]],ink,cloth,3)
   }
   if(d===-1&&(s.hero||trainer(s))){
     loft(m,8,[[-247,41*r,43*r],[-218,45*r,47*r]],black,10,0)
@@ -342,4 +346,3 @@ export function trainingShoe(m,s){
     quad(m,[-25,y,z],[25,y,z],[25,y+5,z+5],[-25,y+5,z+5],smart?ink:shade(color,.74),cloth)
   }
 }
-

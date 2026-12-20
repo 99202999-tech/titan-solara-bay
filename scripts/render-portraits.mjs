@@ -10,7 +10,7 @@ import {Mesh} from '../src/core/mesh.js'
 import {STYLES,person,pose} from '../src/assets/people.js'
 
 const {sin,cos,sqrt,exp,max,min,abs,round,ceil,floor}=Math
-const size=512, ss=3, width=size*ss, range=.622, scale=width/range
+const size=512, ss=3, width=size*ss, range=.58, scale=width/range
 const lightSize=1024, lightScale=lightSize/.87
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
@@ -27,7 +27,7 @@ function geometry(style){
   const up=[-sin(az)*sin(el),cos(el),-cos(az)*sin(el)]
   const eye=[sin(az)*cos(el),sin(el),cos(az)*cos(el)]
   const view=p=>[dot(p,right),dot(p,up),dot(p,eye)]
-  const center=view(apply(bones.body,[0,.604,0]))
+  const center=view(apply(bones.body,[0,.621,0]))
   const toCamera=p=>view(p).map((v,i)=>v-center[i])
   const eyeLine=toCamera(apply(bones.head,[0,.088,-.106]))[1]
   const triangles=[]

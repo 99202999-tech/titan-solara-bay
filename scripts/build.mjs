@@ -1,5 +1,5 @@
 import {build} from 'esbuild'
-import {readFile,mkdir,cp,copyFile,writeFile,access} from 'node:fs/promises'
+import {readFile,mkdir,cp,copyFile,writeFile,access,rm} from 'node:fs/promises'
 import path from 'node:path'
 
 const files = [
@@ -9,6 +9,7 @@ const files = [
  ['space-grotesk',600]
 ]
 await mkdir('dist/fonts',{recursive:true})
+await rm('dist/studio/runtime',{recursive:true,force:true})
 await cp('public','dist',{recursive:true,filter:f=>!f.endsWith('-4096.webp')})
 // Keep each Direct Upload request below the connector's 4 MiB JSON limit.
 for(const name of ['ground','wall']){

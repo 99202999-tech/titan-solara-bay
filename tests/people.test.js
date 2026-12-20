@@ -2,10 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {apply, TAU} from '../src/core/math.js'
 import {Mesh, STRIDE} from '../src/core/mesh.js'
+import {VEHICLES,doorSpec} from '../src/assets/vehicles.js'
+import {boardingPose} from '../src/game/boarding.js'
 import {STYLES, person, pose, stride} from '../src/assets/people.js'
 
 const actions=['idle','walk','run','panic','jump','fall','sit','moto','tread','swim',
-  'dance','wave','cheer','clap','salute','look','rest']
+  'dance','wave','cheer','clap','salute','look','rest','talk','listen','portrait','sitCar']
 const levels=[0,1,2]
 const assemble=(i,lod)=>person(new Mesh(),i,lod)
 const range=items=>Array.from({length:items},(_,i)=>i)
@@ -114,6 +116,77 @@ test('All playable outfits reach the motorcycle grips, foot pegs and camera from
     for(const [side,d] of [['L',-1],['R',1]]){
       at(rig['hand'+side],[-.012*d,-.093,0],[d*.325,1.015,-.36],.005)
       at(rig['foot'+side],[0,-.081,0],[d*.25,.378,.271],.005)
+    }
+  }
+})
+
+test('The speech, blink and ponytail transforms move independently and remain attached',()=>{
+  const rig={}
+  let opening=0,blink=0,swing=0,recovery=0
+  for(const i of range(96)){
+    const phase=i/96*TAU
+    const {head,gaze,jaw,tail}=pose(1,0,'talk',phase,0,rig)
+    const gap=(a,b)=>Math.hypot(a[12]-b[12],a[13]-b[13],a[14]-b[14])
+    opening=Math.max(opening,gap(head,jaw))
+    blink=Math.max(blink,gap(head,gaze))
+    const anchor=[.001,.178,.132]
+    const root=apply(head,anchor),end=apply(tail,anchor)
+    assert.ok(Math.hypot(...root.map((v,j)=>v-end[j]))<1e-6)
+    swing=Math.max(swing,gap(head,tail))
+    const quiet=pose(1,0,'listen',phase,0,rig)
+    assert.equal(gap(quiet.head,quiet.jaw),0)
+    const swim=pose(1,0,'swim',phase,0,rig)
+    assert.ok(Math.abs(swim.head[12])<.045)
+    recovery=Math.max(recovery,swim.foreR[13]-swim.handR[13])
+  }
+  assert.ok(opening>.003&&opening<.006&&blink>.007&&swing>.007&&recovery>.14)
+})
+
+test('Enter and exit mirror one another on both sides, with no dislocated shoulders or knees',()=>{
+  for(const style of STYLES.keys())if(STYLES[style].hero)for(const side of [-1,1]){
+    for(const i of range(33)){
+      const q=pose(style,0,'exitCar',i/32,side)
+      const r=pose(style,0,'enterCar',1-i/32,side)
+      for(const id of Object.keys(q)){
+        checkRigid(q[id])
+        for(let k=0;k<16;k++)assert.ok(Math.abs(q[id][k]-r[id][k])<1e-6)
+      }
+      checkLinks(q)
+      checkLinks(pose(style,0,'reach',i/32,side))
+    }
+    const seated=pose(style,0,'sitCar',0,side)
+    const start=pose(style,0,'exitCar',0,side)
+    for(const id of Object.keys(start))assert.deepEqual(seated[id],start[id])
+    const stance=pose(style,0,'exitCar',1,side)
+    for(const foot of assemble(style,0).filter(p=>p.id.startsWith('foot'))){
+      assert.ok(Math.abs(lowestPoint(foot.mesh,stance[foot.id])+.93)<.001)
+    }
+  }
+})
+
+test('Boarding follows the actual pavement height from the low roadsters to the truck cab',()=>{
+  const parts=assemble(1,0),feet=parts.filter(p=>p.id.startsWith('foot'))
+  for(const key of Object.keys(VEHICLES))for(const side of [-1,1]){
+    const door=doorSpec(key,side)
+    if(!door)continue
+    const car={x:0,y:0,z:0,pitch:0,roll:0,dir:0,key}
+    const spot={x:door.stand[0],y:0,z:door.stand[2],ground:0}
+    let previous
+    for(const i of range(64)){
+      const lift=i/64
+      const actor=boardingPose({car,side,door,spot,lift,outside:lift,leaving:true},{style:1})
+      const {y,action,phase,speed}=actor
+      const q=pose(1,0,action,phase,speed,{},y-actor.ground)
+      const bottom=Math.min(...feet.map(p=>lowestPoint(p.mesh,q[p.id])))
+      assert.ok(y+bottom>-.001,key+' pavement')
+      if(i===0&&door.seat[1]<.3)assert.ok(bottom>-.13,key+' footwell')
+      if(previous){
+        for(const id of ['foreL','foreR','shinL','shinR']){
+          const a=previous[id],b=q[id]
+          assert.ok(Math.hypot(a[12]-b[12],a[13]-b[13],a[14]-b[14])<.09,key+' '+id)
+        }
+      }
+      previous=q
     }
   }
 })

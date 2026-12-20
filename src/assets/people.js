@@ -44,7 +44,7 @@ function medium(add,s){
   const body=add('body'),w=width(s)*1000,f=s.female
   const bare=s.role==='tourist'||s.role==='runner'
   const shortSleeves=bare||s.role==='patrol'||s.role==='casual'
-  const h=s.hero,band=h?'bob'!==s.cut:s.role==='runner'||s.role==='casual'
+  const h=s.hero,band=h?s.cut!=='bob':s.role==='runner'||s.role==='casual'
   const hat=s.cut==='cap'||s.cut==='helmet'
   const hair=hat?s.role==='patrol'?ink:s.trim:s.hair
   loft(body,8,[
@@ -133,7 +133,7 @@ export function person(m,style=0,lod=0){
   else{
     hips(add('pelvis'),s)
     jacket(add('body'),s)
-    portrait(add('head'),hasGlasses(s)?null:add('gaze'),add('jaw'),s)
+    portrait(add('head'),hasGlasses(s)?null:add('gaze'),add('jaw'),s,s.cut==='tail'?add('tail'):null)
     for(const d of sides){
       const l=label(d)
       upperArm(add('arm'+l),s,d)
@@ -194,8 +194,8 @@ function solve(out,key1,key2,a,b,pole,len1,len2,yaw){
 
 // Heel roll on landing, metatarsal roll through toe-off and an accelerated
 // recovery arc. Angular offsets are folded into the ankle's world height.
-function step(d,t,running,speed){
-  const length=stride(running ? 'run' : 'walk',speed)
+function step(leg,t,running,length){
+  const d=leg.d
   const contact=running ? min(.38,.914/length) : min(.59,.868/length)
   const reach=length*contact
   const back=running ? .632 : .60
@@ -216,7 +216,7 @@ function step(d,t,running,speed){
   const pivot=angle<0 ? -.194 : .072
   z+=pivot*(1-cos(angle))+.081*sin(angle)
   const y=.081*cos(angle)+pivot*sin(angle)+lift
-  return {q:[(.097+.012*lift)*d,y,z],angle}
+  target(leg,(.097+.012*lift)*d,y,z,angle)
 }
 
 // Roll about the long axis of the body after tilting into the water. In a
@@ -289,7 +289,7 @@ function grip(out,key,p,d){
 
 function seated(out,s,lod,moto,phase){
   const p=[0,0,0]
-  const body=place(out,'body',p,moto ? -.46 : .053)
+  const body=place(out,'body',p,(moto?-.46:.053)+.006*sin(phase),.009*sin(2*phase))
   if(!lod){
     place(out,'pelvis',p,moto ? -.145 : .053)
     place(out,'head',apply(body,[0,.636,-.024]),moto ? -.087 : -.043,.038*sin(phase))
@@ -417,15 +417,12 @@ function gesture(out,lod,d,l,base,body,head,action,phase){
 // LOD 1 still needs temporary pelvis and head transforms for IK. Keep these
 // calculation matrices separate from the caller's visible joint dictionary.
 const helper={}
-/**
- * Supply a reusable dictionary as the final argument to avoid allocating
- * matrices each frame. Standing origin = ground; swim/tread = waterline;
- * sit/moto = centre of hips. The bike seat is [0, .87, .22] in vehicle space.
- * Social gestures: wave, cheer, clap, salute, look, dance, rest, talk, listen.
- * reach is a 0..1 extension. enterCar/exitCar use 0..1 progress, speed
- * selects left (-1) or right (+1), and sitCar is their seated endpoint.
- * All car poses use the hips as origin, standing hip height is 0.930 m.
- */
+// These working coordinates never escape pose(). Reusing them avoids
+// per-pedestrian arrays and object spreads at 60+ simulation steps per second.
+const legs=sides.map(d=>({d,start:[0,0,0],q:[0,0,0],angle:0}))
+function target(leg,x,y,z,angle){
+  leg.q[0]=x;leg.q[1]=y;leg.q[2]=z;leg.angle=angle
+}
 function movement(style,lod,action,phase,speed,out,hipHeight){
   const s=STYLES[style]||STYLES[0]
   const swimming=action==='swim',treading=action==='tread'
@@ -460,39 +457,40 @@ function movement(style,lod,action,phase,speed,out,hipHeight){
   const t=rhythm-floor(rhythm)
   speed=abs(speed)||(running ? 4.8 : 1.58)
 
-  const sway=moving ? (running ? .016 : .024)*sn : jump ? 0 : dance ? .073*sn : .011+.009*sn+.023*extend*side
-  const hipYaw=moving ? (running ? .128 : .112)*cs : jump ? .12 : dance ? .236*sn : .044
-  const hipRoll=moving ? -.023*sn : jump ? .055 : dance ? -.085*sn : -.01
+  const restSide=s.cut==='bob'||s.role==='runner'?-1:1
+  const sway=moving ? (running ? .016 : .024)*sn : jump ? 0 : dance ? .073*sn : restSide*(.013+.009*sn)+.023*extend*side
+  const hipYaw=moving ? (running ? .128 : .112)*cs : jump ? .12 : dance ? .236*sn : .044*restSide
+  const hipRoll=moving ? -.023*sn : jump ? .055 : dance ? -.085*sn : -.017*restSide
   const root=[sway,0,0]
   const pelvis=place(lod ? helper : out,'pelvis',root,0,hipYaw,hipRoll)
   let height=moving ? running ? .86-.056*sin(2*phase+.32) : .911-.019*cos(2*phase-.53)
     : jump ? .904 : dance ? .869-.033*cos(2*phase) : .928+.002*cs-.031*extend
-  const legs=[]
-  for(const d of sides){
-    const f=d===1 ? t : t<.5 ? t+.5 : t-.5
-    let ankle
-    if(moving)ankle=step(d,f,running,speed)
+  const length=moving?stride(action,speed):0
+  for(const leg of legs){
+    const {d,start,q}=leg
+    const f=d===1?t:t<.5?t+.5:t-.5
+    if(moving)step(leg,f,running,length)
     // On descent, bring both feet below the hips and spread the arms to balance.
-    else if(fall)ankle=d===1
-      ? {q:[.149,.173+.017*sn,-.134],angle:-.285}
-      : {q:[-.136,.228+.024*cs,.127],angle:-.482}
-    else if(jump)ankle=d===1
-      ?{q:[.11,.36+.029*sn,-.272],angle:-.55}
-      :{q:[-.124,.281+.031*cs,.385],angle:-.93}
-    else if(dance){
+    else if(fall){
+      if(d===1)target(leg,.149,.173+.017*sn,-.134,-.285)
+      else target(leg,-.136,.228+.024*cs,.127,-.482)
+    }else if(jump){
+      if(d===1)target(leg,.11,.36+.029*sn,-.272,-.55)
+      else target(leg,-.124,.281+.031*cs,.385,-.93)
+    }else if(dance){
       const kick=ease(.1,1,d*sn)
-      ankle={q:[d*(.171+.081*kick),.081+.107*kick,-.103*kick],angle:-.436*kick}
-    }else ankle={q:[.137*d,.081,d*.073],angle:0}
-    const start=apply(pelvis,[d*hip,0,0])
-    const dx=start[0]-ankle.q[0],dz=start[2]-ankle.q[2]
-    const reach=thigh+shin-.001
-    height=min(height,ankle.q[1]-start[1]+sqrt(max(0,reach*reach-dx*dx-dz*dz)))
-    legs.push({d,start,...ankle})
+      target(leg,d*(.171+.081*kick),.081+.107*kick,-.103*kick,-.436*kick)
+    }else target(leg,(s.female?.124:.139)*d,.081,d*.073*restSide,0)
+    start[0]=pelvis[12]+pelvis[0]*d*hip
+    start[1]=pelvis[1]*d*hip
+    start[2]=pelvis[2]*d*hip
+    const dx=start[0]-q[0],dz=start[2]-q[2],reach=thigh+shin-.001
+    height=min(height,q[1]-start[1]+sqrt(max(0,reach*reach-dx*dx-dz*dz)))
   }
   root[1]=pelvis[13]=height
   const lean=moving ? running ? -.236 : -.058 : fall ? -.114+.058*sn : jump ? -.25 : dance ? -.092+.073*cos(2*phase) : -.026+.009*sn-.181*extend+(talk?.026*cs:0)
-  const yaw=moving ? -(running ? .249 : .164)*cs : fall ? -.073+.046*cs : jump ? -.18 : dance ? -.267*sn : look ? .16*sn : -.048+.025*sn+side*.185*extend+(talk?.087*sn:0)
-  const roll=moving ? .041*sn : jump ? -.074 : dance ? .104*cs : .018-.008*cs
+  const yaw=moving ? -(running ? .249 : .164)*cs : fall ? -.073+.046*cs : jump ? -.18 : dance ? -.267*sn : look ? .16*sn : -.048*restSide+.025*sn+side*.185*extend+(talk?.087*sn:0)
+  const roll=moving ? .041*sn : jump ? -.074 : dance ? .104*cs : restSide*(.018-.008*cs)
   const body=place(out,'body',root,lean,yaw,roll)
   let headMatrix
   if(!lod||social){
@@ -509,8 +507,8 @@ function movement(style,lod,action,phase,speed,out,hipHeight){
     place(out,'foot'+l,q,angle,-.091*d)
 
     // Contralateral arm swing. The wrist follows the two rigid links.
-    let a=-.123+.031*sn*d, b=.214+.029*cs*d
-    let az=.163*d, bz=.018*d, ay=.037*d, by=.119*d
+    let a=-.132+.031*sn*d-.037*d*restSide, b=.229+.029*cs*d+.061*d*restSide
+    let az=(s.female?.184:.171)*d, bz=.018*d, ay=.037*d, by=.119*d
     if(moving){
       const swing=d*cos(phase-.118)
       a=running ? -.31-.82*swing : -.183-.385*swing
@@ -552,6 +550,39 @@ function movement(style,lod,action,phase,speed,out,hipHeight){
   return out
 }
 
+// A small second motion about the actual tie. Following the skull rather
+// than the torso keeps the roots joined when the character looks around.
+function hairMotion(out,head,action,phase){
+  const tail=out.tail||(out.tail=new Float32Array(16))
+  const run=action==='run'||action==='panic',walk=action==='walk',swim=action==='swim'
+  const sit=action==='sitCar'?1:action==='exitCar'?1-clamp(phase):action==='enterCar'?clamp(phase):0
+  if(action==='exitCar'||action==='enterCar')phase=TAU*(1-sit)
+  const trail=run?-.24:swim?-.17:walk?-.066:0
+  const pitch=trail+(run?.16:walk?.09:swim?.12:.03)*sin(2*phase-.69)+sit*.108
+  const roll=(run?.29:walk?.197:swim?.26:.065)*sin(phase-.54)-sit*.383
+  const c=cos(roll),s=sin(roll),a=cos(pitch),b=sin(pitch)
+  for(let i=0;i<3;i++){
+    const x=head[i],y=head[i+4],z=head[i+8]
+    const v=y*a+z*b
+    tail[i]=x*c+v*s
+    tail[i+4]=v*c-x*s
+    tail[i+8]=z*a-y*b
+    tail[i+12]=head[i+12]+.001*(x-tail[i])+.178*(y-tail[i+4])+.132*(z-tail[i+8])
+  }
+  tail[3]=tail[7]=tail[11]=0;tail[15]=1
+}
+
+/**
+ * Supply a reusable dictionary as the sixth argument to avoid allocating
+ * matrices each frame. Standing origin = ground; swim/tread = waterline;
+ * sit/moto = centre of hips. The bike seat is [0, .87, .22] in vehicle space.
+ * Social gestures: wave, cheer, clap, salute, look, dance, rest, talk, listen.
+ * reach is a 0..1 extension. enterCar/exitCar use 0..1 progress, speed
+ * selects left (-1) or right (+1), and sitCar is their seated endpoint.
+ * All car poses use the hips as origin, standing hip height is 0.930 m.
+ * Supply the current height of that origin above the road as hipHeight to
+ * place the heels above the pavement and inside a low sports footwell.
+ */
 export function pose(style=0,lod=0,action='idle',phase=0,speed=0,out={},hipHeight){
   movement(style,lod,action,phase,speed,out,hipHeight)
   if(lod===0){
@@ -559,6 +590,7 @@ export function pose(style=0,lod=0,action='idle',phase=0,speed=0,out={},hipHeigh
     const jaw=out.jaw||(out.jaw=new Float32Array(16))
     const h=out.head
     jaw.set(h)
+    if(s.cut==='tail')hairMotion(out,h,action,phase)
     if(action==='talk'){
       const amount=.004*(.5+.5*sin(phase*8))*(.86+.14*cos(phase*3))
       jaw[12]-=amount*h[4];jaw[13]-=amount*h[5];jaw[14]-=amount*h[6]
@@ -568,7 +600,7 @@ export function pose(style=0,lod=0,action='idle',phase=0,speed=0,out={},hipHeigh
       gaze.set(h)
       const blink=action==='idle'||action==='talk'||action==='listen'||action==='sitCar'?
         .0082*ease(.977,.996,cos(phase-1.42-.33*style)):0
-      gaze[12]+=blink*h[8];gaze[13]+=blink*h[9];gaze[14]+=blink*h[10]
+      for(let i=0;i<3;i++)gaze[12+i]+=blink*(h[8+i]-.21*h[4+i])
     }
   }
   return out

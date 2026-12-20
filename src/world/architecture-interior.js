@@ -89,7 +89,7 @@ function table(m,x,y,z,item,c,radio){
    for(const s of sides)disc(m,x+.46+s*.186,top+.085,z,.099,black,0,0,10)
  }else{
    coffee(m,x+w*.31,top,z+.29)
-   m.tube([x,top,z],[x,top+.257,z],.139,7,c.body,MAT.GLOSS,.081)
+   m.tube([x,top-.017,z],[x,top+.257,z],.139,7,c.body,MAT.GLOSS,.081)
    for(const sign of sides)m.tube([x,top+.24,z],[x+sign*.137,top+.51,z],.021,5,0x387454)
    m.ellipsoid([x,top+.513,z],[.223,.116,.099],7,4,0xe77862)
  }
@@ -151,7 +151,7 @@ function tools(m,x,y,z,item,c){
  for(const s of sides){
    const u=x+s*w*.254
    if(item.kind==='bench'){
-     m.tube([u,top,z],[u,top+.269,z],.657,14,black,MAT.RUBBER,.647)
+     m.tube([u,top-.018,z],[u,top+.269,z],.657,14,black,MAT.RUBBER,.647)
      disc(m,u,top+.276,z,.476,0x858b8a,MAT.METAL,0,14)
      disc(m,u,top+.287,z,.214,black,0,0,10)
    }else{

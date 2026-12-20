@@ -654,6 +654,7 @@ export class Sound {
     this.stream=null
     this.horizonte=null
     this.theme=null
+    this.primed=null
     this.index=0
     this.loaded=-1
     this.positions=tracks.map(()=>0)
@@ -710,7 +711,7 @@ export class Sound {
     }catch{
       // A device without a Web Audio output can still play the radio.
       this.ctx?.close().catch(()=>{})
-      this.ctx=null
+      this.ctx=this.duck=this.horizonte=null
     }
   }
   unlock(){
@@ -779,10 +780,12 @@ export class Sound {
     const {mute,volume:main,music,fx}=this.cfg
     const gain=volume(main),score=volume(music),effects=volume(fx)
     const world=!this.home&&!this.paused
-    const active=!this.tabHidden&&!mute&&gain>0&&(score>0&&(this.index>=0||world&&this.theme)||effects>0)
+    const musicOn=score>0&&(this.index>=0||world&&(this.theme||this.primed))
+    const active=!this.tabHidden&&!mute&&gain>0&&(musicOn||effects>0)
+    const hold=(this.paused||this.tabHidden)&&!this.home&&!mute&&gain>0&&effects>0
     if(!active){
       this.tune(false)
-      this.horizonte?.sync(this.theme,false,false,true)
+      this.horizonte?.sync({theme:this.theme,primed:this.primed,hard:true,hold})
       if(this.effects)this.stopEffects()
       if(this.ctx){
         const p=this.master.gain
@@ -809,13 +812,26 @@ export class Sound {
         this.cue('confirm')
         this.warm()
       }
-      this.horizonte?.sync(this.theme,world&&score>0,world&&effects>0)
+      this.horizonte?.sync({theme:this.theme,primed:this.primed,hold,
+        music:world&&score>0,effects:world&&effects>0})
       if(!world&&this.scene?.active)this.scene.reset()
     }else this.stream.volume=clamp(gain*musicGain)
     this.tune(score>0&&this.index>=0)
   }
+  // A nearby encounter can prepare its cue without altering the radio.
+  // Never evict the cue of a live conversation with a proximity update.
+  primeStory(theme){
+    if(this.closed||this.theme||theme!=null&&!themes.includes(theme))return false
+    if(this.primed!==theme){
+      this.primed=theme||null
+      this.sync()
+    }
+    return true
+  }
   story(theme){
     if(this.closed||theme!=null&&!themes.includes(theme))return false
+    if(this.theme&&this.theme===theme)return true
+    this.primed=null
     this.theme=theme||null
     if(!this.theme)this.horizonte?.clearTape()
     this.sync()
@@ -828,6 +844,7 @@ export class Sound {
   menu(){
     if(this.closed)return
     this.theme=null
+    this.primed=null
     this.index=0
     this.home=true
     this.paused=true
@@ -910,7 +927,7 @@ export class Sound {
     if(this.closed)return
     this.closed=true
     this.horizonte?.dispose()
-    this.horizonte=null;this.theme=null
+    this.horizonte=null;this.theme=null;this.primed=null
     this.stopEffects()
     this.tune(false)
     this.abort.abort()

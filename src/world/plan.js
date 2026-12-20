@@ -306,7 +306,17 @@ export class Plan {
      const x=1190+i*102,z=-557
      this.house(x,t.at(x,z),z,47,38,8,'warehouse',rng.pick([0xb36144,0xa66552,0xc0ad83]),26,rng())
      this.feature('farm',x,t.at(x,z),z+80,92,87)
-     for(let j=0;j<14;j++)this.flora('cypress',x-45,t.at(x-45,z+16+j*9),z+16+j*9,rng,.65)
+     // Keep the windbreak on the farm side of the inlet. Preserve all
+     // fourteen trees and their RNG calls so later districts stay stable.
+     let depth=117
+     for(let k=0;k<=117;k+=3){
+       const y=t.at(x-45,z+16+k)
+       if(y<3.2||Math.abs(y-t.at(x-45,z+19+k))>2.35){depth=Math.max(0,k-1);break}
+     }
+     for(let j=0;j<14;j++){
+       const pz=z+16+depth*j/13
+       this.flora('cypress',x-45,t.at(x-45,pz),pz,rng,.65)
+     }
    }
  }
  coast(){

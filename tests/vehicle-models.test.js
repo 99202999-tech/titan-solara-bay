@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Mesh, STRIDE } from '../src/core/mesh.js'
 import {
   VEHICLES, vehicle, wheel, rotor, accessory, cockpit, steering, speedNeedle,
-  doorSpec, driverDoor
+  doorSpec, driverDoor, steeringRadius
 } from '../src/assets/vehicles.js'
 
 const sub = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]]
@@ -25,8 +25,8 @@ function blocked(origin,dir,a,u,v) {
 }
 
 function inspect(source, label, view=null) {
-  const mesh = new Mesh()
-  source(mesh)
+  const mesh = source instanceof Mesh ? source : new Mesh()
+  if(typeof source==='function')source(mesh)
   const {vertices, indices} = mesh.freeze()
   const count = vertices.length / STRIDE
   assert.ok(count > 2, label+' should have vertices')
@@ -65,13 +65,73 @@ test('vehicle catalogue includes every transport class',()=>{
 
 function hitsPanel(mesh,origin,dir){
   const {indices,f,length}=mesh
-  const point=i=>Array.from(f.subarray(7*indices[i],7*indices[i]+3))
+  const point=i=>{
+    const k=7*indices[i]
+    return [f[k],f[k+1],f[k+2]]
+  }
   for(let i=0;i<length;i+=3){
     const a=point(i)
     if(blocked(origin,dir,a,sub(point(i+1),a),sub(point(i+2),a)))return true
   }
   return false
 }
+
+// Cast along one axis against the generated triangles. Use the actual
+// interpolated surface between stations, including the depth of the trim.
+function probe(mesh,x,t,axis,origin,dir,mask=0xffff) {
+  let distance=Infinity, material=null
+  const {indices,f,b,length}=mesh
+  const across=3-axis // Y ray uses the XZ footprint, Z ray uses XY
+  for(let i=0;i<length;i+=3){
+    const j=indices[i],a=7*j,c=7*indices[i+1],d=7*indices[i+2]
+    const slot=b[STRIDE*j+19]
+    if(!(mask&(1<<slot)))continue
+    const px=x-f[a],pz=t-f[a+across],dx=f[c]-f[a],dz=f[c+across]-f[a+across]
+    const ex=f[d]-f[a],ez=f[d+across]-f[a+across],det=dx*ez-ex*dz
+    if(Math.abs(det)<1e-10)continue
+    const u=(px*ez-ex*pz)/det,v=(dx*pz-px*dz)/det
+    if(u<0||v<0||u+v>1)continue
+    const h=f[a+axis]*(1-u-v)+f[c+axis]*u+f[d+axis]*v
+    const travel=(h-origin)*dir
+    if(travel>0&&travel<distance){distance=travel;material=slot}
+  }
+  return {material,position:origin+dir*distance}
+}
+
+test('camper window glass spans the curved rear doors without paint breaking through',()=>{
+  const m=new Mesh()
+  vehicle(m,'van')
+  for(const s of [-1,1])for(const x of [.15,.37,.65])for(const y of [1.49,1.73,1.986]){
+    const {material}=probe(m,s*x,y,2,3,-1)
+    assert.equal(material,3,'rear glass at '+[s*x,y])
+  }
+})
+
+test('Comet rally stripes stay above both sides of the sculpted bonnet',()=>{
+  const m=new Mesh()
+  vehicle(m,'comet')
+  accessory(m,'comet','rally')
+  for(const s of [-1,1])for(const x of [.053,.16])for(let i=0;i<=36;i++){
+    const z=-2.11+i*.029
+    const {material}=probe(m,s*x,z,1,1.2,-1)
+    assert.equal(material,12,'rally stripe at '+[s*x,z])
+  }
+})
+
+test('sports-car bonnets clear straight tyres at full bump travel',()=>{
+  for(const key of ['comet','volt']){
+    const m=new Mesh()
+    vehicle(m,key)
+    for(const [x,y,z,r,w,steer] of VEHICLES[key].wheels)if(steer){
+      for(const a of [-.32,0,.32])for(let i=-9;i<=9;i++){
+        const t=i*.1,tyre=y+.08+r*Math.sqrt(1-t*t)
+        // The rear edge of the Comet tyre reaches beneath the windscreen.
+        const outer=probe(m,x+w*a,z+r*t,1,y,1,(1<<1)|(1<<3)).position
+        assert.ok(Number.isFinite(outer)&&outer>tyre+.01,key+' clearance at '+[x,a,t])
+      }
+    }
+  }
+})
 
 test('only four-wheeled vehicles expose the two hinged doors',()=>{
   assert.equal(doorSpec('missing'),null)
@@ -115,7 +175,7 @@ for(const [key,v] of Object.entries(VEHICLES))if(doorSpec(key)){
       assert.ok(!hitsPanel(opened,eye,dir),label+' no floating glass')
       assert.ok(hitsPanel(down,hip,dir),label+' lowered window retains the door')
       assert.ok(!hitsPanel(down,eye,dir),label+' lowered window reveals the driver')
-      const open=inspect(m=>m.add(opened),label+' open body')
+      const open=inspect(opened,label+' open body')
       const panel=inspect(m=>driverDoor(m,key,side,'street',true),label+' detached door')
       assert.ok(open.triangles<12000,label+' close-up triangle budget')
       assert.ok(panel.triangles<1250,label+' moving door budget')
@@ -170,7 +230,12 @@ for (const [key,v] of Object.entries(VEHICLES)) {
     },key+' cockpit',{origin:v.driver,rays})
     assert.ok(inside.slots.has(4),key+' illuminated instruments')
 
-    inspect(m=>steering(m,key),key+' controls')
+    const controls=inspect(m=>steering(m,key),key+' controls')
+    const radius=steeringRadius(key)
+    if(['car','truck','boat'].includes(v.kind)){
+      assert.ok(radius>.14&&radius<.22,key+' grip radius')
+      assert.ok(Math.abs(controls.lowest+radius)<.022,key+' grips meet wheel')
+    }else assert.equal(radius,0)
     for(const style of ['street','rally'])inspect(m=>accessory(m,key,style),key+' '+style)
   })
 }

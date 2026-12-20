@@ -8,6 +8,8 @@ const aqua=0x48d7c6,graphite=0x364055
 const paint=[0x087b84,0xab424b,0x346787,0xde6b48,0x6a587b,0xc35c4f,0x317866]
 const light=[0x3cdcca,0xff925c,0x65e5ff,0xffbd63,0xff7190,0x61dfd6,0xff9167]
 const opposite=[-1,1]
+const isMirage=b=>b.style==='hotel'&&Math.abs(b.x+813.333)<.1&&Math.abs(b.z-442.45)<.1
+const isVista=b=>b.style==='hotel'&&Math.abs(b.x-213.9)<.1&&Math.abs(b.z-682.45)<.1
 
 function entrance(f,height,trim,brass,wide){
  const w=wide?3.16:2.44
@@ -17,7 +19,7 @@ function entrance(f,height,trim,brass,wide){
  f.panel(0,height*.76,.23,w,.093,brass)
  f.panel(0,height*.5,.245,.097,height,brass)
  for(const s of opposite){
-   f.plate(s*.22,1.14,.2,.061,.66,.13,brass,MAT.METAL)
+   f.plate(s*.22,1.14,.2,.061,.66,.073,brass,MAT.METAL)
    f.plate(s*(w*.5+.29),height*.54,.008,.18,.89,.16,brass)
    f.panel(s*(w*.5+.29),height*.54,.19,.15,.65,0xffca85,MAT.LAMP)
  }
@@ -42,10 +44,39 @@ function arcade(f,width,lobby,stone,trim,bays,depth){
  }
 }
 
+// Period shop-window details. The dark backing and brass inlays sit between
+// the two transoms. They stay clear of both the door and the arch piers.
+function displayWindows(f,width,lobby,landmark,mark,trim,lamp){
+ const center=landmark?width/(width<29?5:7):width*.25
+ const v=Math.min(1.862,lobby*.36)
+ for(const s of opposite){
+   const u=s*center
+   if(landmark){
+     f.medallion(u,v,.084,1.518,1.518,0xeeb266,MAT.STRIP,.928,18)
+     f.medallion(u,v+.093,.088,.883,.883,0xffab5d,MAT.STRIP,0,14)
+     for(let j=0;j<3;j++){
+       f.panel(u,v-.07-j*.171,.118,1.33-j*.201,.086,trim)
+       for(const a of opposite)f.panel(u+a*1.14,v+.18-j*.115,.098,.58-.13*j,.039,bronze)
+     }
+   }else if(mark===17){
+     f.panel(u,v,.073,1.724,1.109,ivory)
+     f.panel(u,v+.63,.104,.75,.19,ivory)
+     f.panel(u,v,.093,1.734,.725,trim)
+     f.medallion(u,v,.13,1.05,1.05,graphite,0,0,12)
+     f.medallion(u,v,.143,.784,.784,lamp,MAT.STRIP,.81,12)
+     f.medallion(u+.115,v+.101,.161,.117,.117,ivory,0,0,7)
+   }else{
+     f.medallion(u,v,.074,1.305,1.305,bronze,0,.852,12)
+     f.medallion(u,v,.091,.949,.949,trim,0,0,10)
+     for(let j=-1;j<=1;j++)f.panel(u,v+j*.169,.146,1.03-Math.abs(j)*.443,.061,ivory)
+   }
+ }
+}
+
 // Projecting marquee. The sign rests ON the canopy, and is forward of the
 // cornice, so the lettering stays legible even when seen from directly below.
-function marquee(f,lobby,mark,col,lamp,full,round){
- const lower=2.86,ht=clamp(lobby-lower-.42,.78,1.77),length=ht*4.38
+function marquee(f,lobby,mark,col,lamp,full,round,name=''){
+ const lower=3.298,ht=clamp(lobby-lower-.25,.847,1.728),length=ht*4.38
  if(!full){
    f.plate(0,lower+.5*ht,0,length+.26,ht,1.7,ink)
    f.label(0,lower+.5*ht,1.79,length,ht-.063,mark)
@@ -53,9 +84,15 @@ function marquee(f,lobby,mark,col,lamp,full,round){
  }
  const {m}=f
  const [x,y,z]=f.p(0,lower,.98)
- shell(m,x,z,length+1.64,2.1,round?.81:.23,round?3:1,y-.21,y,col,0,BOTH)
- f.plate(0,lower+.5*ht,.012,length+.32,ht,1.79,ink)
- f.label(0,lower+.5*ht,1.849,length,ht-.063,mark)
+ shell(m,x,z,f.dx?2.1:length+1.64,f.dx?length+1.64:2.1,round?.81:.23,round?3:1,y-.171,y,col,0,BOTH)
+ f.plate(0,lower+.5*ht,.012,length+.32,ht+.054,1.79,ink)
+ if(name){
+   neon(f,name,0,lower+.5*ht,1.889,length*.71,ht*.61,0xffcf8a,false,.135)
+   for(const s of opposite){
+     f.panel(s*length*.441,lower+.5*ht,1.881,.102,ht*.76,lamp,MAT.LAMP)
+     f.panel(0,lower+ht*(.5+s*.441),1.848,length,.059,0xff9766,MAT.LAMP)
+   }
+ }else f.label(0,lower+.5*ht,1.849,length,ht-.063,mark)
  f.panel(0,lower-.117,2.057,length,.081,lamp,MAT.LAMP)
  for(const s of opposite){
    for(let j=0;j<3;j++){
@@ -67,34 +104,43 @@ function marquee(f,lobby,mark,col,lamp,full,round){
 
 function storefront(m,b,lobby,lod,stone,trim,lamp,style){
  const {x,y,z,w,d,side,mark,seed}=b
+ const landmark=isVista(b),mirage=isMirage(b)
  const full=lod===0,shop=style==='shop',deco=style==='deco',hotel=style==='hotel'
- const curved=hotel||deco||shop,canopy=shop||style==='brick'||hotel&&seed<.52
+ const curved=hotel||deco||shop,canopy=shop||style==='brick'||hotel&&seed<.52&&!mirage
  const frame=curved?0x435b64:graphite
  // The structural footprint follows Plan.walls. Only the upper floors recede.
  const sill=full?.46:-.32
- if(full)shell(m,x,z,w+.14,d+.14,.6,1,y-.32,y+.46,shade(stone,.66),MAT.STUCCO,TOP)
- shell(m,x,z,w,d,full?.56:0,1,y+sill,y+lobby-.16,frame,MAT.WINDOW,0,curved?3.7:2.6,1,.62)
+ if(full)shell(m,x,z,w+.14,d+.14,.6,2,y-.32,y+.46,shade(stone,.66),MAT.STUCCO,TOP)
+ shell(m,x,z,w,d,full?.56:0,2,y+sill,y+lobby-.16,frame,MAT.WINDOW,0,curved?3.7:2.6,1,.62)
  shell(m,x,z,w+.86,d+.86,.98,full?2:0,y+lobby-.16,y+lobby+.18,stone,0,BOTH)
  const front=new Face(m,x,y,z+side*d*.5,side)
- if(curved||mark%3===0)marquee(front,lobby,mark,trim,lamp,full,curved)
+ if(curved||mark%3===0)marquee(front,lobby,mark,trim,lamp,full,curved,landmark?'VISTA':'')
  else if(full){
    front.plate(0,lobby-.77,.02,6.6,.18,2,trim)
    front.panel(0,lobby-.78,2.047,6.25,.085,lamp,MAT.LAMP)
  }
  if(!full)return
- const portals=deco||hotel&&seed>=.52||shop&&seed<.4
+ const portals=deco||hotel&&seed>=.52||shop&&seed<.4||mirage
  if(portals){
     const bays=w<31?5:w<48?7:11
-    arcade(front,w-2.15,lobby,stone,trim,bays,.31)
+    arcade(front,w-2.15,lobby,stone,trim,bays,.161)
  }
  if(canopy){
     const center=shop?4.65:5.1
     const width=Math.min(13,w*.5-center-1.08)
     for(const s of opposite)awning(front,s*(center+width*.5),lobby-.32,.45,width,1.34,.83,trim,true)
  }
- entrance(front,2.64,ink,bronze,!shop)
+ entrance(front,2.9,ink,bronze,!shop)
+ if(landmark||mirage||mark===17||shop)displayWindows(front,w-2.15,lobby,landmark||mirage,mark,trim,lamp)
  for(const s of opposite){
    const f=new Face(m,x+s*w*.5,y,z,s,'x')
+   if(landmark&&s>0||mirage&&s<0){
+     arcade(f,d-2.12,lobby,stone,trim,7,.166)
+     marquee(f,lobby,14,trim,lamp,true,true,'HOTEL')
+     entrance(f,2.916,ink,bronze,true)
+     displayWindows(f,d-2.12,lobby,true,mark,trim,lamp)
+     continue
+   }
    const columns=Math.max(3,Math.round((d-2)/8.1)),span=(d-2)/columns
    for(let j=0;j<=columns;j++){
      const u=(j-columns*.5)*span
@@ -129,7 +175,7 @@ function hipRoof(m,x,y,z,w,d,height,tile){
 function terraces(m,b,lod,lobby,rows,radius,stone,rail,fullWrap){
  const {x,y,z,w,d,h,side,seed}=b
  const step=(h-lobby)/rows
- const steps=lod?1:fullWrap?3:2
+ const steps=lod?1:isVista(b)?5:fullWrap?3:2
  const begin=fullWrap?1:0
  for(let floor=begin;floor<rows;floor++){
    if(lod&&floor!==1||floor>=8&&floor%3)continue
@@ -143,6 +189,19 @@ function terraces(m,b,lod,lobby,rows,radius,stone,rail,fullWrap){
      shell(m,x,cz,width-.19,depth-.13,r-.083,steps,level+.17,level+.96,rail,MAT.GLOSS)
      shell(m,x,cz,width-.14,depth-.095,r-.054,steps,level+.96,level+1.07,ivory)
    }
+ }
+}
+
+// Troughs hang from balcony rails, above the walkable street. Use folded
+// blades and tiny hibiscus flowers instead of an opaque hedge along every bay.
+function planter(f,u,v,t,w){
+ f.plate(u,v,t-.094,w,.351,.29,0xa1573b)
+ f.panel(u,v+.159,t+.231,w+.074,.087,0xe1a574)
+ for(let i=0;i<11;i++){
+   const a=u+(i-5)*w*.08,b=v+.106
+   const x=a+.294*Math.sin(i*2.7),h=b+.384+.226*Math.cos(i*1.57)
+   f.m.tri(f.p(a-.182,b,t+.131),f.p(a+.187,b,t+.118),f.p(x,h,t+.197),i%2?0x438a5f:0x617b46,MAT.LEAF)
+   if(i%3===0)f.medallion(a,b+.251,t+.244,.179,.159,i%2?0xff9273:0xf25955,0,0,5)
  }
 }
 
@@ -162,6 +221,12 @@ function vista(m,b,lod,lobby){
  }
  f.medallion(0,h+.5,1.088,1.93,1.93,0xff8758,MAT.LAMP,0,lod?10:20)
  if(lod)return
+ const front=new Face(m,x,y,z+b.d*.5)
+ const bay=span/Math.round(span/3.41)
+ for(const a of opposite){
+   planter(f,a*7.7,lobby+bay*(a>0?1:3)+.89,.412,2.4)
+   planter(front,a*5.45,lobby+bay*(a>0?2:1)+.812,.74,2.07)
+ }
  for(let k=0;k<4;k++){
    const r=3.12-.46*k
    f.panel(0,h+.42-k*.21,1.119,r,.078,0x126773)
@@ -175,6 +240,28 @@ function vista(m,b,lod,lobby){
  }
 }
 
+
+// The taxi pickup at Calle Palma has a named hotel on the north-east
+// corner. Sunset enamel relief and hand-lettering face both approach roads.
+function mirageHotel(m,b,lod,stone,trim,lamp){
+ const {x,y,z,w,h}=b
+ const f=new Face(m,x-w*.5,y,z,-1,'x')
+ const v=h-1.11
+ f.plate(0,v,-1,12.41,6.6,1.77,stone,MAT.STUCCO)
+ f.plate(0,v-.44,.739,11.86,5.28,.222,trim)
+ if(lod===2)return
+ f.medallion(0,v+1.12,.991,3.54,3.54,0xffa45b,MAT.STRIP,0,lod?12:26)
+ for(let j=0;j<4;j++)f.panel(0,v+1.26-.36*j,1.054,3.61,.086+j*.026,trim)
+ f.panel(0,v-.893,1.099,11.48,2.494,0x243b51)
+ neon(f,'MIRAGE',0,v-.871,1.178,9.45,1.63,0xffdc9e,false,.136)
+ for(const s of opposite){
+   f.panel(0,v-.893+s*1.178,1.16,11.34,.079,lamp,MAT.LAMP)
+   if(lod===0)for(let k=0;k<3;k++){
+     const w=2.69-.564*k
+     f.panel(s*(2.16+w*.5),v+1.6-.387*k,1.123,w,.126,lamp,MAT.STRIP)
+   }
+ }
+}
 
 // A stepped crown and increasingly narrow lanterns give the landmark a
 // silhouette that survives distant LODs, even beyond the facade draw range.
@@ -212,7 +299,10 @@ function tower(m,b,lod){
  const gap=round?.55:.37
  shell(m,x,z,w-gap*2,d-gap*2,radius,steps,lod===2?y-.32:y+lobby,top,body,MAT.WINDOW,TOP,2.34,rows)
  if(h>39||spire)crown(m,b,lod,stone,accent)
- if(lod===2)return
+ if(lod===2){
+   if(spire)new Face(m,x,y,z+side*(d*.5-gap),side).label(0,h-11,1.04,20.36,5.71,0)
+   return
+ }
  storefront(m,b,lobby,lod,stone,graphite,accent,style)
  shell(m,x,z,w,d,radius+gap,steps,top-.33,top+.33,stone,0,BOTH)
  const front=new Face(m,x,y,z+side*(d*.5-gap),side)
@@ -256,7 +346,7 @@ function decoCrest(m,b,lod,lobby,stone,trim,lamp){
  }
  for(let i=0;i<3;i++){
    const rise=1.1*(i+1),length=width*(1-.255*i)
-   f.plate(0,lobby+(span+rise)*.5,-.87,length,span+rise,1.21+.21*i,i===1?trim:stone,MAT.STUCCO)
+   f.plate(0,lobby+(span+rise+.045*i)*.5,-.87,length,span+rise-.045*i,1.21+.21*i,i===1?trim:stone,MAT.STUCCO)
  }
  const size=width*.32
  f.medallion(0,h+1.33,.827,size,size,trim,0,0,lod?9:20)
@@ -276,19 +366,19 @@ function town(m,b,lod){
  const {x,y,z,w,d,h,color,seed,style,mark,side}=b
  // Vista's exact lot is part of the seeded beachfront row. Vary colour,
  // arches, trim and balcony styles across all the other addresses.
- const landmark=style==='hotel'&&Math.abs(x-213.9)<.1&&Math.abs(z-682.45)<.1
+ const landmark=isVista(b),mirage=isMirage(b)
  const hotel=style==='hotel',deco=style==='deco',brick=style==='brick',shop=style==='shop'
  const lobby=shop?4.7:clamp(h*.37,3.98,5.16)
- const steps=lod?1:3
+ const steps=lod?1:landmark?5:3
  const top=y+h,rows=Math.max(1,Math.round((h-lobby)/3.41))
- const wrap=hotel&&(seed>.63||landmark)
+ const wrap=hotel&&(seed>.63||landmark||mirage)
  const stone=landmark?0xffe6bf:mixColor(ivory,color,.25)
  const body=landmark?0xee9a86:brick?mixColor(0xa85942,color,.4):mixColor(color,ivory,.1)
  const code=(mark+Math.floor(seed*11))%paint.length
- const trim=landmark?0x127b7e:paint[code],lamp=landmark?aqua:light[code]
+ const trim=landmark?0x127b7e:mirage?0x9a3b55:paint[code],lamp=landmark?aqua:mirage?0xff815b:light[code]
  const radius=shop?2.46:brick?1.06:Math.min(w,d)*(wrap?.194:seed>.42?.134:.078)
  const gap=shop?.19:brick?.22:wrap?.58:.44
- const pitched=brick&&seed>.34||hotel&&seed<.24
+ const pitched=brick&&seed>.34||hotel&&seed<.24&&!mirage
  if(lod<2)storefront(m,b,lobby,lod,stone,trim,lamp,style)
  const skin=shop?MAT.STUCCO:MAT.FACADE
  shell(m,x,z,w-gap*2,d-gap*2,radius,lod===2&&radius<2.1?0:steps,lod===2?y-.32:y+lobby,top,body,skin,pitched?0:TOP,brick?3.18:3.88,rows)
@@ -296,6 +386,7 @@ function town(m,b,lod){
  if(shop&&lod===2)return
  if(deco)decoCrest(m,b,lod,lobby,stone,trim,lamp)
  if(landmark)vista(m,b,lod,lobby)
+ if(mirage)mirageHotel(m,b,lod,stone,trim,lamp)
  if(lod===2){
    if(pitched)shell(m,x,z,w+.63,d+.63,0,0,top-.15,top+.12,stone)
    return
@@ -380,7 +471,7 @@ function villa(m,b,lod){
  if(lod===2){
    shell(m,x,z,w,d,0,0,y-.32,top,body,MAT.FACADE,TOP,4.21,upper?2:1)
  }else{
-   shell(m,x,z,w,d,.58,1,y-.32,y+wall,body,MAT.FACADE,upper?TOP:0,4.23,1)
+   shell(m,x,z,w,d,.58,2,y-.32,y+wall,body,MAT.FACADE,upper?TOP:0,4.23,1)
    if(upper){
      shell(m,x,z,width,depth,radius,lod?1:3,y+wall,top,body,MAT.FACADE,0,3.98)
      shell(m,x,z,w+.59,d+.59,.94,1,y+wall-.13,y+wall+.19,ivory,0,BOTH)
@@ -401,14 +492,14 @@ function villa(m,b,lod){
  front.plate(0,1.43,.041,2.48,2.93,.105,wood)
  if(lod===1)return
  front.panel(0,1.21,.17,1.95,2.34,0x704638)
- arch(front,0,2.17,.151,2.03,.82,3.21,.23,ivory,9)
+ arch(front,0,2.17,.151,2.03,.82,3.21,.101,ivory,9)
  for(const s of opposite){
-   front.plate(s*1.14,1.54,.09,.26,3.18,.321,ivory,MAT.STUCCO)
+   front.plate(s*1.14,1.54,.09,.26,3.18,.165,ivory,MAT.STUCCO)
    front.panel(s*.395,1.54,.199,.56,1.07,0x32424f,MAT.GLOSS)
    front.plate(s*1.36,1.96,.07,.155,.48,.13,bronze)
    front.panel(s*1.36,1.96,.222,.13,.32,0xffd69a,MAT.LAMP)
  }
- front.plate(.77,1.1,.19,.066,.32,.11,bronze,MAT.METAL)
+ front.plate(.77,1.1,.19,.066,.32,.072,bronze,MAT.METAL)
  for(let i=1;i<=5;i++)front.panel(garage,i*.46,.182,garageW-.13,.038,shade(body,.51))
  for(let i=-1;i<=1;i++)front.panel(garage+i*garageW*.29,2.53,.19,garageW*.23,.24,0x354455,MAT.GLOSS)
  const n=clamp(Math.round((w*.5-2.23)/4.21),1,4),span=(w*.5-2.38)/n
@@ -457,18 +548,18 @@ function warehouse(m,b,lod){
    const count=Math.floor(d/4)
    side.panel(0,h*.71,.066,d-1.36,h*.276,graphite,MAT.WINDOW,[[0,1],[count,1],[count,0],[0,0]])
    side.plate(0,h*.55,0,d,.29,.34,tint)
-   if(lod===0)for(let k=-2;k<=2;k++)side.plate(d*.214*k,h*.5,0,.56,h,.53,graphite)
+   if(lod===0)for(let k=-2;k<=2;k++)side.plate(d*.214*k,h*.5,0,.56,h,.258,graphite)
    for(let i=0;i<bays;i++){
      const u=(i+.5-bays*.5)*pitch
      const width=Math.min(pitch-2.14,10.38)
-     f.plate(u,head*.5,0,width+.51,head+.26,.218,graphite)
-     f.panel(u,head*.5,.249,width,head,0x65727a)
+     f.plate(u,head*.5,0,width+.51,head+.26,.144,graphite)
+     f.panel(u,head*.5,.174,width,head,0x65727a)
      if(lod===1)continue
-     for(let k=1;k<7;k++)f.panel(u,head*k/7,.282,width-.16,.091,0x465059)
-     for(let k=-1;k<=1;k++)f.panel(u+k*width*.286,head*.64,.308,width*.239,head*.096,0x22394b,MAT.GLOSS)
+     for(let k=1;k<7;k++)f.panel(u,head*k/7,.209,width-.16,.091,0x465059)
+     for(let k=-1;k<=1;k++)f.panel(u+k*width*.286,head*.64,.243,width*.239,head*.096,0x22394b,MAT.GLOSS)
      for(const a of opposite){
-       f.plate(u+a*(width*.5+.54),1.1,0,.54,2.31,.42,0xffba39)
-       for(let j=0;j<3;j++)f.panel(u+a*(width*.5+.54),.49+j*.67,.445,.53,.27,ink)
+       f.plate(u+a*(width*.5+.54),1.1,0,.54,2.31,.231,0xffba39)
+       for(let j=0;j<3;j++)f.panel(u+a*(width*.5+.54),.49+j*.67,.261,.53,.27,ink)
      }
      f.panel(u,head+.47,1.416,width*.34,.12,0xffd188,MAT.LAMP)
    }
@@ -480,5 +571,5 @@ export function buildHouse(m,b,lod){
  else if(b.style==='villa')villa(m,b,lod)
  else if(b.style==='warehouse')warehouse(m,b,lod)
  else if(b.style==='tower'||b.style==='glass'||b.style==='spire')tower(m,b,lod)
- else town(m,b,lod)
+ else town(m,isMirage(b)?{...b,mark:47,color:0xe9a07c}:b,lod)
 }

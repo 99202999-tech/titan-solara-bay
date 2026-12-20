@@ -32,7 +32,8 @@ export function buildRoad(m,e,lod){
  // a chord. Return to perpendiculars just inside each joint so the wheel
  // tracks in the middle follow the same grade as RoadNet.nearest().
  const reach=h*Math.max(Math.abs(ax*e.tx+az*e.tz),Math.abs(bx*e.tx+bz*e.tz))
- const bend=reach*Math.abs((a.y-b.y)/len)>.025?Math.min(.36,(reach+.4)/len):0
+ const error=reach*Math.abs((a.y-b.y)/len)
+ const bend=error>.025?Math.min(.36,(reach+.4)/len):0
  const p=(t,s,y=0)=>{
    let dx=lerp(ax,bx,t),dz=lerp(az,bz,t)
    if(bend){
@@ -74,7 +75,8 @@ export function buildRoad(m,e,lod){
    }
  }
  if(type==='gravel'){
-   if(!near||bend)span(-h,h,0,0xb38b62,23)
+   if(lo>0||hi<1)span(-h,h,0,asphalt)
+   else if(!near||bend)span(-h,h,0,0xb38b62,23)
    else for(const s of [-1,1]){
      const ribs=[[0,0xb78d64],[1.24,0xab8962],[1.66,0xbe9a73],[2.5,0xc3a17b],[2.98,0xb18a66],[h,0x99805d]]
      const idx=m.count
@@ -100,7 +102,7 @@ export function buildRoad(m,e,lod){
        for(const q of [-1,1])strip(u+.13/len,u+1.45/len,x+1.42*q,x+1.27*q,.022,white,18)
      }
    }
- }else if(!near||hi<=lo){
+ }else if((!near&&error<.012)||hi<=lo){
    if(Math.abs(b.y-a.y)>.9){
      span(-h,0,0,asphalt);span(0,h,0,asphalt)
    }else span(-h,h,0,asphalt)

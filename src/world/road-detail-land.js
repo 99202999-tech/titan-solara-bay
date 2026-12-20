@@ -1,4 +1,4 @@
-import {PI,TAU,lerp,hash,shade,random} from '../core/math.js'
+import {TAU,lerp,hash,shade,random} from '../core/math.js'
 
 // Rural lots follow the slope. Extend an inset plinth behind the facade
 // corners so that houses stay grounded on the downhill side at all LODs.
@@ -36,9 +36,14 @@ export function furrows(m,o,t,lod){
    const pigment=rng.pick([0xbd9a48,0xb5a04d,0xc3ac49,0x9c9947])
    const width=w/rows*.416
    const cross=[[-1,-.28,.6],[-.65,.37,.9],[0,.51,1.18],[.65,.37,.96],[1,-.28,.62]]
+   let depth=d
+   for(let k=0;k<d;k+=2.5){
+     const y=t.at(cx,z-d*.5+k)
+     if(y<3.12||Math.abs(y-t.at(cx,z-d*.5+k+2.5))>2.25){depth=Math.max(k-1,4);break}
+   }
    const base=m.count
    for(let i=0;i<=n;i++)for(const [u,rise,amount] of cross){
-     const x1=cx+u*width,z1=z+d*(i/n-.5)
+     const x1=cx+u*width,z1=z-d*.5+depth*i/n
      const y=t.at(x1,z1)+rise+(i===0||i===n?-.51:0)
      m.vert(x1,y,z1,u*.48,.86,0,shade(pigment,amount*rng(.95,1.04)),22)
    }
@@ -48,7 +53,7 @@ export function furrows(m,o,t,lod){
    }
    if(lod)continue
    for(let i=0;i<32;i++){
-     const x1=cx+rng(-1.22,1.22),z1=z+rng(1.4-d*.5,d*.5-1.4)
+     const x1=cx+rng(-1.22,1.22),z1=z-d*.5+rng(1.4,depth-1.4)
      const y=t.at(x1,z1),tip=[x1+.14,y+rng(.62,.95),z1]
      m.tri([x1-.13,y+.22,z1],[x1+.13,y+.22,z1],tip,0xcdab57,22)
      m.tri([x1,y+.22,z1-.14],[x1,y+.22,z1+.14],tip,0xac9f45,22)

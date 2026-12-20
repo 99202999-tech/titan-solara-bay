@@ -16,6 +16,7 @@ import {Atlas} from './ui/map.js'
 import {setupHome} from './ui/home.js'
 import {Controls} from './ui/input.js'
 import {Hud} from './ui/hud.js'
+import {openDeck} from './ui/deck.js'
 import {Panels} from './ui/panels.js'
 import {Monitor,Run} from './ui/performance.js'
 import {by,txt,html,hide,btn,esc,toast,download,prettyClock} from './ui/elements.js'
@@ -79,6 +80,7 @@ class Titan {
    p?.catch(()=>toast({text:'Volledig scherm is niet beschikbaar. Gebruik F11.',icon:'monitor'}))
  }
  key(code,down,e={}){
+   if(this.deck)return this.deck.key(code,down,e)
    if(this.rebind){
       if(down&&!e.repeat)this.panels.bindCode(code)
       return true
@@ -260,6 +262,7 @@ class Titan {
         ['Het originele archief',()=>{sim.save.ending='open';sim.jobs.next()},'book'],
         ['Onze nieuwe plaat',()=>{sim.save.ending='studio';sim.jobs.next()},'volume']])
         break
+     case 'studio':openDeck(this,data);break
      case 'minigame':this.menu('tune',data);break
      case 'result':this.menu('result',data);break
    }

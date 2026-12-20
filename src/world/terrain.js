@@ -80,6 +80,82 @@ function initial(x,z) {
  if(z<-780&&x>-1040&&x<1130)h=lerp(5,h,ease(-845,-1060,z))
  return h
 }
+// Uphill branches used to diverge in elevation at their shared node. A
+// vehicle crossing the angle bisector would instantly gain or lose up to
+// 1.8 metres. Level the overlapping carriageways, then ease their vertical
+// profiles back to the authored spline. The worker and the simulation both
+// construct a RoadNet, so both apply the same deterministic node adjustment.
+const graded=new WeakMap()
+function gradeForks(roads){
+ if(graded.has(roads))return graded.get(roads)
+ const changed=new Set()
+ graded.set(roads,changed)
+ const proposals=new Map()
+ for(const n of roads.junctions){
+   if(n.links.every(l=>l.e.grid)||n.links.some(l=>l.e.type==='bridge'||l.e.tunnel))continue
+   const grade=Math.max(...n.links.map(l=>Math.abs(l.to.y-n.y)/l.e.len))
+   if(grade<.012)continue
+   for(const arm of n.links){
+     let flat=n.half+.55
+     for(const other of n.links){
+       if(arm===other)continue
+       const cos=arm.sign*other.sign*(arm.e.tx*other.e.tx+arm.e.tz*other.e.tz)
+       if(cos<=0)continue
+       // Distance along this arm before its outer edge clears the other.
+       const overlap=(other.e.half+arm.e.half*cos)/Math.sqrt(Math.max(.04,1-cos*cos))
+       flat=Math.max(flat,Math.min(overlap+.35,26))
+     }
+     let link=arm,total=0,level=0
+     for(let j=0;j<14&&link;j++){
+       const {e,to,sign}=link
+       if(to.junction||e.tunnel||e.type==='bridge'||e.grid)break
+       total+=e.len
+       const extension=Math.max(91,level*3.85)
+       if(level&&total>=level+extension)break
+       let target=n.y
+       if(!level){
+         const key=sign===1?'trimA':'trimB'
+         e[key]=Math.max(e[key]||0,clamp((flat-total+e.len)/e.len))
+         if(total>=flat-.45)level=total
+       }else{
+         const offset=level*(1-ease(level,level+extension,total))
+         target=lerp(n.y,to.y,1-offset/total)
+       }
+       if(!proposals.has(to)||proposals.get(to).dist>total)proposals.set(to,{target,dist:total})
+       link=to.links.find(l=>l.e!==e)
+     }
+   }
+ }
+ for(const [node,{target}] of proposals){
+   if(Math.abs(node.y-target)<.00001)continue
+   node.formation=node.y
+   node.y=target
+   for(const link of node.links)changed.add(link.e)
+ }
+ return changed
+}
+
+// Keep the original slopes, landmarks and vegetation outside the shoulder.
+// Only grid samples within seven metres of a modified road need regrading.
+function gradeShoulders(data,roads){
+ const seen=new Set(),changed=gradeForks(roads)
+ for(const e of changed){
+   const pad=e.half+7
+   const x0=Math.floor((Math.min(e.a.x,e.b.x)-pad)/STEP),x1=Math.ceil((Math.max(e.a.x,e.b.x)+pad)/STEP)
+   const z0=Math.floor((Math.min(e.a.z,e.b.z)-pad)/STEP),z1=Math.ceil((Math.max(e.a.z,e.b.z)+pad)/STEP)
+   for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
+     const idx=(j+EDGE/STEP)*SIDE+i+EDGE/STEP
+     if(seen.has(idx))continue
+     seen.add(idx)
+     const near=roads.nearest(i*STEP,j*STEP,16)
+     if(!near||near.e.bridge||near.e.tunnel||!changed.has(near.e))continue
+     const d=near.dist-near.e.half
+     if(d<7)data[idx]=lerp(near.y-roadY,data[idx],ease(.9,7,d))
+   }
+ }
+}
+
+
 export function generateHeight(roads) {
  const data=new Float32Array(SIDE*SIDE)
  for(let j=0;j<SIDE;j++)for(let i=0;i<SIDE;i++)data[i+j*SIDE]=initial(i*STEP-EDGE,j*STEP-EDGE)
@@ -104,7 +180,7 @@ export function generateHeight(roads) {
      const d=Math.sqrt(tmp.dist2)-half
      if(d>=delta[index])continue
      delta[index]=d
-     levels[index]=lerp(a.y,b.y,tmp.t)
+     levels[index]=lerp(a.formation??a.y,b.formation??b.y,tmp.t)
    }
  }
  for(let i=0;i<data.length;i++){
@@ -158,10 +234,12 @@ export function generateHeight(roads) {
    const j=lerp(5,-3,ease(745,891+12*Math.sin(x*.012),z))
    data[i]=lerp(data[i],j,ease(-15,19,d)*ease(966,924,z))
  }
+ gradeShoulders(data,roads)
  return data
 }
 export class Terrain {
  constructor(roads,data){
+   gradeForks(roads)
    this.roads=roads;this.data=data||generateHeight(roads)
    this.surfaces=new Map()
  }
@@ -220,7 +298,10 @@ export function roadOffset(e,n){
  const dir=(n===e.a?-1:1)*link.sign
  const x=link.e.tx*dir,z=link.e.tz*dir
  const denom=Math.max(.65,1+tx*x+tz*z)
- return [-(tz+z)/denom,(tx+x)/denom]
+ // Let a narrow feeder taper out to the full width of a wider road.
+ // A tunnel instead terminates against its fixed-width portal.
+ const scale=e.tunnel?1:n.half/e.half
+ return [-(tz+z)*scale/denom,(tx+x)*scale/denom]
 }
 
 // Render a local copy of the physics height field. Every vertex of a five
@@ -234,6 +315,14 @@ export function roadBed(terrain,x0,z0,size,links){
  for(let row=0;row<side;row++){
    const k=base+row*SIDE
    heights.set(source.subarray(k,k+side),row*side)
+ }
+ // The adjacent urban tiles have a flat, five-metre foundation. Match
+ // their four edges even where an outer road climbs away from the city.
+ for(const limit of [-960,960])if(limit>=x0&&limit<=x0+size*STEP){
+   for(let j=0;j<=size;j++)if(z0+j*STEP>=-840&&z0+j*STEP<=720)heights[(limit-x0)/STEP+j*side]=5
+ }
+ for(const limit of [-840,720])if(limit>=z0&&limit<=z0+size*STEP){
+   for(let i=0;i<=size;i++)if(Math.abs(x0+i*STEP)<=960)heights[i+(limit-z0)/STEP*side]=5
  }
  const reach=STEP*Math.SQRT2+.06
  if(links)for(const e of links){
