@@ -190,6 +190,14 @@ export function applies(line,choices){
  const match=k=>{const [key,value]=k.split('.');return choices[key]===value}
  return (!line.when||match(line.when))&&(!line.unless||!match(line.unless))
 }
+// A saved reply belongs to this play-through of this specific scene.
+// Other decisions, including an earlier completion, must never skip a line.
+export function dialogueStart(scene,trip,choices){
+  const key=trip?.reply
+  if(!key||!decisionKeys[key]?.includes?.(choices?.[key]))return 0
+  const i=scene.lines.findIndex(l=>l.key===key)
+  return i>=0&&i+1<scene.lines.length?i+1:0
+}
 export function cleanChoices(input){
  const c={}
  for(const [key,allowed] of Object.entries(decisionKeys))if(allowed.includes(input?.[key]))c[key]=input[key]

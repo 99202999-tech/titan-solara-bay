@@ -235,3 +235,30 @@ test('The case file allows replays without touching the actual line of inquiry',
  }
 })
 
+
+import {dialogueStart} from '../src/game/cinema.js'
+test('A reply survives a tab closing mid-cut and the scene turns into a single checkpoint on return',()=>{
+  const sim=game('story',{people:0,traffic:0})
+  sim.jobs.next()
+  const stage=sim.jobs.stage
+  sim.moveTo(null,localPoint(stage,1.42,.51,stage.rot))
+  sim.jobs.live.reply='trust';sim.save.choices.trust='rafa'
+  const reopened=game(normalize(structuredClone(sim.snapshot()),'story'))
+  const from=dialogueStart(scenes.pier,reopened.jobs.live,reopened.save.choices)
+  assert.equal(scenes.pier.lines[from].when,'trust.rafa')
+  assert.equal(dialogueStart(scenes.studio,reopened.jobs.live,reopened.save.choices),0)
+  assert.equal(dialogueStart(scenes.pier,null,reopened.save.choices),0)
+  assert.equal(dialogueStart(scenes.pier,{reply:'trust'},{trust:'not-an-answer'}),0)
+  const cash=reopened.save.money,credit=reopened.save.xp
+  reopened.jobs.next()
+  const final=game(normalize(structuredClone(reopened.snapshot()),'story'))
+  assert.equal(final.jobs.live.reply,undefined)
+  assert.equal(final.jobs.live.step,2)
+  assert.equal(final.save.choices.trust,'rafa')
+  assert.equal(final.save.money,cash)
+  assert.equal(final.save.xp,credit)
+  assert.equal(meeting(final).id,'pier')
+  assert.equal(final.jobs.action(),false)
+  assert.equal(final.events.filter(e=>e.type==='scene'||e.type==='choice'||e.type==='result').length,0)
+})
+

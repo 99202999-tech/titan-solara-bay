@@ -107,6 +107,7 @@ export function normalize(data,mode){
      if(t.id==='story-1')step+=2
    }
    s.trip={id:t.id,edition:2,step,time:finite(t.time),progress:finite(t.progress),badge:finite(t.badge),damage:finite(t.damage)}
+   if(typeof t.reply==='string'&&Object.hasOwn(s.choices,t.reply))s.trip.reply=t.reply
  }
  if(data.ghosts&&typeof data.ghosts==='object'){
    for(const [id,points] of Object.entries(data.ghosts).slice(0,24)){

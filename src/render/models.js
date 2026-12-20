@@ -1,3 +1,4 @@
+import {wantsStrands} from '../assets/people-strands.js'
 import {outcrop,contactFrame} from '../world/grounding.js'
 import {drawPassenger,passengerShell} from './passengers.js'
 import {meeting} from '../game/meeting.js'
@@ -49,15 +50,45 @@ export class Models {
    mat4.multiply(this.temp,root,this.child)
    this.r.batch.instance(mesh,this.temp,flags,tint,accent)
  }
+ // Only the head differs between the two pier variants. Keep the clothes,
+ // torso, hands, eyelids and jaw shared even if a player switches in a replay.
+ attachRig(style,fine,parts){
+   const key=fine?'pier:'+style:style*4-1
+   if(this.rigs.has(key))return
+   if(fine){
+     const original=this.rigs.get(style*4-1)
+     const head=parts.find(p=>p.id==='head')
+     if(!original||!head)return
+     this.rigs.set(key,original.map(p=>p.id==='head'?{id:p.id,mesh:this.r.backend.createMesh(head.mesh)}:p))
+   }else this.rigs.set(key,parts.map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh)})))
+ }
+ prepareCast(actors,stage){
+   if(!this.world.audition||this.r.cfg.detail<1.28)return
+   for(const actor of actors){
+      const style=actor.style
+      for(const fine of [false,true]){
+         if(fine&&!wantsStrands(this.r.cfg,actor,{film:{stage,shot:'close'}}))continue
+         const key=fine?'pier:'+style:style*4-1
+         if(!this.rigs.has(key))this.world.audition(style,fine,key,parts=>{
+            if(parts)this.attachRig(style,fine,parts)
+         })
+      }
+   }
+ }
  person(actor,priority=false,base=null){
    const {x,y,z,dir,action,phase,speed,style=0}=actor
    const {cam,cfg,batch}=this.r
    const d=Math.hypot(x-cam.eye[0],z-cam.eye[2],y-cam.eye[1])
    if(!priority&&(d>115*cfg.detail+35||!this.r.visible(x,y+1,z,1.8)||this.world.horizon.covered(x,y,z,.6,2.1)))return
    const lod=actor.cinema?-1:priority||d<15*cfg.detail?0:action==='moto'?1:d>40*cfg.detail?2:1
-   const id=style*4+lod
+   const fine=wantsStrands(cfg,actor,cam)
+   const id=fine?'pier:'+style:style*4+lod
    if(!this.rigs.has(id)){
-     this.rigs.set(id,person(new Mesh(),style,lod).map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh.freeze())})))
+     const raw=person(new Mesh(),style,lod,fine)
+     if(fine&&this.rigs.has(style*4-1)){
+       const head=raw.find(p=>p.id==='head')
+       this.attachRig(style,true,[{id:'head',mesh:head.mesh.freeze()}])
+     }else this.rigs.set(id,raw.map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh.freeze())})))
    }
    const frames=pose(style,lod,action||'idle',phase||0,speed||0,this.personTmp,actor.ground==null?undefined:y-actor.ground,actor.mouth,actor.speaking)
    if(actor.cinema&&actor.gaze)aimGaze(style,frames,actor.gaze)

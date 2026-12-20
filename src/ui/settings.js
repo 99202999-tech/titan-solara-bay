@@ -65,6 +65,7 @@ function settingsBody(p,which){
     ${R('relief','Surface detail',0,140,1,'%')}
     ${R('traffic','Traffic',0,120,1,'')}
     ${R('people','Pedestrians',0,140)}
+    ${T('fineHair','Pier close-ups · experimental','Adds sculpted hair and finer facial hair in the pier conversation. Requires High or above, or Custom with model detail of at least 1.28×.')}
     ${section('Lighting and effects')}
     ${O('shadow','Dynamic shadows',[[0,'Off'],[512,'512 px'],[1024,'1024 px'],[2048,'2048 px'],[3072,'3072 px'],[4096,'4096 px']])}
     ${O('reflection','Water reflections',[[0,'Environment'],[.25,'Low'],[.35,'High'],[.52,'Ultra'],[.67,'Extreme'],[1,'Cinematic']])}

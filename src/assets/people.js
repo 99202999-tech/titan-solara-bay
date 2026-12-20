@@ -44,7 +44,7 @@ const label=d=>d===1?'R':'L'
 
 // LOD 0/1/2 are used on the street. LOD -1 is reserved for dialogue
 // close-ups and the portrait studio. It is generated only when requested.
-export function person(m,style=0,lod=0){
+export function person(m,style=0,lod=0,fineHair=false){
   if(lod===-1)style=slot(style)
   const s=STYLES[style]||STYLES[0],parts=[]
   function add(id){
@@ -57,7 +57,7 @@ export function person(m,style=0,lod=0){
   else{
     hips(add('pelvis'),s)
     jacket(add('body'),s,lod===-1?style:-1)
-    if(lod===-1)closeUp(add,s,style)
+    if(lod===-1)closeUp(add,s,style,fineHair)
     else portrait(add('head'),hasGlasses(s)?null:add('gaze'),add('jaw'),s,s.cut==='tail'?add('tail'):null)
     for(const d of sides){
       const l=label(d)

@@ -1,7 +1,7 @@
 // Parameters for the dialogue close-up, aligned to the wardrobe slots.
 // Geometry is evaluated in millimetres. No meshes or textures are retained
 // here: only the compact measurements needed by both portrait and animation.
-import {clamp,lerp,shade,unit} from '../core/math.js'
+import {clamp,lerp,shade,unit,ease} from '../core/math.js'
 import {surface,sides,dot,sweep,tri} from './people-form.js'
 
 const {abs,sin,cos,sqrt,max,min,exp,PI}=Math
@@ -134,7 +134,13 @@ export function skinSurface(m,s,p){
   }
   const stubble=p.style===0||p.style===2||p.style===4||p.style===7
   const beard=p.style===12||p.style===8
-  const whiskers=(x,y)=>clamp((9+max(0,x-13)*.77+max(0,x-46)*.51-y)/(beard?9.8:23))
+  const whiskers=(x,y)=>{
+    const shoulder=9+max(0,x-13)*.77+max(0,x-46)*.51-y
+    const falloff=beard?9.8:23
+    if(!s.fineHair)return clamp(shoulder/falloff)
+    const growth=shoulder+1.23*sin(.251*x)+.67*cos(.39*y+.61*x)
+    return ease(-6,falloff+5,growth)
+  }
   const depth=(x,y,row=shape(y))=>{
     const u=abs(x),a=u/p.breadth
     let z=profile(row,u/row[1])
@@ -173,7 +179,7 @@ export function skinSurface(m,s,p){
     if(beard||stubble){
       const strength=whiskers(u,y)
       const grain=.031*sin(u*1.34+.48*y)+.018*cos(u*2.05-.13*y)
-      const coverage=beard?.885:p.style===7?.224:p.style===0?.354:.311
+      const coverage=s.fineHair?beard?.76:.222:beard?.885:p.style===7?.224:p.style===0?.354:.311
       c=blend(c,beard?hair:0x281a28,(coverage+grain)*strength)
     }
     const softness=.0085*sin(.94*x+.67*y)*sin(.43*y-.71*x)

@@ -507,7 +507,7 @@ const resourcesCode=(gpu,post)=>{
  return list.map(([name,fn,type])=>type==='packed'?'uniform highp sampler2D '+name+';\nvec4 '+fn+'(vec2 st,float lod){return textureLod('+name+',st,lod);}':'uniform highp sampler2D '+name+';\n'+(type==='depth'?'float':'vec3')+' '+fn+'(vec2 st){return texture('+name+',st).'+(type==='depth'?'r':'rgb')+';}').join('\n')
 }
 export const texnames=post=>resources[post?'post':'main'].map(e=>e[0])
-function glsl(s) {
+export function glsl(s) {
  return s.replace(/fn (\w+)\(([^)]*)\)\s*->\s*(\w+)/g,(_,name,params,ret)=>ret+' '+name+'('+params.replace(/(\w+):\s*(\w+)/g,'$2 $1')+')')
       .replace(/(?:var|let) (\w+):\s*(\w+)/g,'$2 $1')
       .replace(/\b(vec[234]f|mat4x4f|i32|u32|f32)\b/g,t=>types[t])

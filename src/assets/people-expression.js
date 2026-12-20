@@ -4,6 +4,7 @@ import {TAU,clamp,lerp,ease,shade,mixColor} from '../core/math.js'
 import {STRIDE} from '../core/mesh.js'
 import {surface,sides,dot,tri,sweep,smooth} from './people-form.js'
 import {features,skinSurface,details} from './people-features.js'
+import {brushed,whiskers} from './people-strands.js'
 import {haircut} from './people-hair.js'
 
 const {sin,cos,sqrt,PI,abs,max,min}=Math
@@ -281,7 +282,9 @@ function eyewear(m,s,p){
 }
 
 
-export function closeUp(add,s,style){
+export function closeUp(add,s,style,fineHair=false){
+  const fine=fineHair&&(style===12||style===0||style===2)
+  if(fine)s={...s,fineHair:true}
   const p=lookup(style,s)
   const m=add('head')
   const face=skinSurface(m,s,p)
@@ -292,9 +295,11 @@ export function closeUp(add,s,style){
     brow(add('brow'+k),s,p,e.d,face)
   }
   mouth(m,add('jaw'),add('lip'),s,p,face)
-  beard(m,s,p,face)
+  if(fine)whiskers(m,s,face,style)
+  else beard(m,s,p,face)
   eyewear(m,s,p)
-  haircut(m,s,s.cut==='tail'?add('tail'):null,style)
+  if(fine&&s.cut==='sweep')brushed(m,s,face,style)
+  else haircut(m,s,s.cut==='tail'?add('tail'):null,style)
 }
 
 // Compose a rotation about a local, off-origin hinge with the skull pose.

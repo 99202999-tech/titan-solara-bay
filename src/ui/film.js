@@ -2,7 +2,7 @@ import {playback} from '../game/replay.js'
 import {by,esc} from './elements.js'
 import {icon} from './icons.js'
 import {crew} from '../game/story.js'
-import {scenes,clipFor,applies} from '../game/cinema.js'
+import {scenes,clipFor,applies,dialogueStart} from '../game/cinema.js'
 import {ShotList} from '../game/shots.js'
 
 const speakers={alex:{name:'Alex Marín',color:'#ffca70'},dani:{name:'Dani Marín  /  1969',color:'#a7eceb'},...crew}
@@ -17,7 +17,10 @@ export function primeFilm(app){
  app.primed=id
  const scene=scenes[id]
  app.sound.primeStory(scene?.score||null)
- if(scene)app.voice.load(clipFor(scene.lines.find(l=>l.who&&applies(l,app.sim.save.choices)),app.sim.player.style))
+ if(scene){
+   app.voice.load(clipFor(scene.lines.find(l=>l.who&&applies(l,app.sim.save.choices)),app.sim.player.style))
+   if(app.cfg.detail>=1.28)app.models.prepareCast(new ShotList(app.sim,st).actors,st)
+ }
 }
 export function openFilm(a,stage,replay=false){
  if(a.film||!scenes[stage.id])return
@@ -26,6 +29,7 @@ export function openFilm(a,stage,replay=false){
  const origin=document.activeElement
  if(replay)a.panels.root.hidden=true
  const frame=new ShotList(sim,stage),scene=frame.scene
+ a.models.prepareCast(frame.actors,stage)
  a.state='film'
  controls.clear();controls.unlockPointer()
  a.hud.root.hidden=true;a.monitor.hide()
@@ -121,7 +125,7 @@ export function openFilm(a,stage,replay=false){
    }
    a.camera.reset(sim);a.r.frames=0
    a.resume()
-   if(advance&&sim.jobs.stage===stage){sim.jobs.next();sim.saveNow()}
+   if(advance&&sim.jobs.stage===stage)sim.jobs.next()
  }
  function jump(){
    if(paused||line?.key)return
@@ -132,7 +136,7 @@ export function openFilm(a,stage,replay=false){
     if(paused||!value)return
     sim.save.choices[line.key]=value
     if(line.key==='ending')sim.save.ending=value
-    if(!replay)sim.saveNow()
+    if(!replay){sim.jobs.live.reply=line.key;sim.saveNow()}
     sound.ui('confirm')
     select(index+1)
  }
@@ -256,7 +260,7 @@ export function openFilm(a,stage,replay=false){
     if(a.film!==ctl)return
     loading=false
     root.classList.remove('is-loading')
-    select(0)
+    select(replay?0:dialogueStart(scene,sim.jobs.live,sim.save.choices))
     if(!paused)raf=requestAnimationFrame(run)
  }
  if(replay){

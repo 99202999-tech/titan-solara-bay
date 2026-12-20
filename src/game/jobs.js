@@ -36,12 +36,17 @@ export class Jobs {
     const job=trip&&this.find(trip.id)
     if(!this.allowed(job)||trip.step>=job.steps.length)return false
     this.start(job.id,true,trip)
+    const previous=this.live.job.steps[trip.step-1]
+    if(previous?.who&&!this.stage?.who&&distance(this.sim.focus,previous)<72){
+       // Restore the witness and recorder, without replaying the farewell.
+       this.sim.goodbye={stage:previous,at:this.sim.time-4}
+    }
     return true
  }
  serialize(){
    if(!this.active)return null
    const {job,step,time,progress,badge,damage}=this.live
-   return {id:job.id,edition:2,step,time,progress,badge,damage}
+   return {id:job.id,edition:2,step,time,progress,badge,damage,...(this.live.reply?{reply:this.live.reply}:{})}
  }
  start(id,restore=false,trip=null){
     const sim=this.sim,definition=this.find(id)
@@ -200,7 +205,7 @@ export class Jobs {
  next(){
   const q=this.live,stage=this.stage,sim=this.sim
   if(!q)return
-  if(stage.who)leaveMeeting(sim,stage)
+  if(stage.who){leaveMeeting(sim,stage);delete q.reply}
   if(stage.line)sim.radio(q.job.voice,stage.line,7,stage.nl,q.job.category==='story'?'call-'+q.job.index+'-'+q.step:null)
   if(q.job.id==='story-0'&&q.step===0&&sim.cfg.trafficAssist&&sim.vehicle)sim.holdAtPier=true
   if(stage.type==='photo')sim.save.stats.photos++

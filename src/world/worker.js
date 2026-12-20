@@ -31,7 +31,17 @@ function init(){
  const water=ocean.freeze()
  self.postMessage({type:'base',major,water,distant},[...buffers(major),...buffers(water),...distant.flatMap(buffers)])
 }
-self.onmessage=({data})=>{
+const moduleAt=path=>import(path)
+self.onmessage=async({data})=>{
+ if(data.type==='cast'){
+   const {style,fine,key}=data
+   try{
+     const {perform}=await moduleAt('./performers.js')
+     const parts=perform(style,fine)
+     self.postMessage({type:'cast',key,parts},parts.flatMap(p=>buffers(p.mesh)))
+   }catch{self.postMessage({type:'cast',key,parts:null})}
+   return
+ }
  try{
   if(data.type==='init')init()
   if(data.type==='generate'){
