@@ -63,7 +63,11 @@ try{
   await play()
   await press('e')
   await page.waitForTimeout(1400)
+  // The scene prompt has gone. A free E press now opens the Quick menu.
+  await page.getByText('Quick menu',{exact:true}).filter({visible:true}).first().waitFor({state:'visible',timeout:45000})
   assert.equal(await page.locator('#film').count(),0)
+  await press('Escape')
+  await wait(()=>!document.querySelector('#hud')?.hidden)
   assert.equal(await page.locator('#hud:not([hidden])').count(),1)
   assert.ok(requests.filter(([p,status])=>p.endsWith('horizonte.glb')&&status<400).length>=1)
   await capture('resume')

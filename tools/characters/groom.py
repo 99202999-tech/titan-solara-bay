@@ -308,7 +308,7 @@ def frames(m):
         angle=np.linspace(0,2*PI,53)
         def contour(radius):
             x=s*((36.8 if young else 34.63)+(25.97 if young else 23.17)*radius*sn(np.cos(angle),.684 if young else .805))
-            y=(83.4 if young else 79.9)+(18.51 if young else 16.29)*radius*sn(np.sin(angle),.69 if young else .766)+.052*(np.abs(x)-34)
+            y=(81.83 if young else 79.9)+(17.92 if young else 16.29)*radius*sn(np.sin(angle),.69 if young else .766)+.052*(np.abs(x)-34)
             z=(-114.3 if young else -112.1)+.00378*x*x+.092*(y-80)+1.62*radius*radius
             return np.column_stack((x,y,z))
         full=contour(1)
@@ -317,7 +317,7 @@ def frames(m):
         tip=full[1]
         m.bulb(tip+[2.1*s,1.3,.1],[3.3,1.6,1.08],METAL,bronze,sides=12,bands=6,exponent=.64)
         m.bulb(tip+[3*s,1.9,-1.05],[.91,.73,.37],METAL,silver,sides=8,bands=5)
-        arm=np.array([tip+[4*s,1.42,.3],[s*65,84,-89],[s*74,88,-70],[s*79,92,-46],[s*81,96,-22],[s*82,98,-2],[s*84,97,9],[s*86,94,15],[s*87,84,21],[s*86,71,29]])
+        arm=np.array([tip+[4*s,1.42,.3],[s*(70.1 if young else 65),90.45 if young else 84,-89],[s*(75.1 if young else 74),92.16 if young else 88,-70],[s*79,94 if young else 92,-46],[s*81,96,-22],[s*82,98,-2],[s*84,97,9],[s*86,94,15],[s*87,84,21],[s*86,71,29]])
         tube(m,arm,[1.22,1.14,1.05,.956,.97,1.15,1.37,1.7,1.81,1.66],ebon,axis=(0,1,0))
         tube(m,arm[:4],[1.317,1.163,1.126,1.022],bronze,axis=(0,1,0))
         tube(m,[[s*12.36,81.1,-110.1],[s*13.8,79.7,-105],[s*13.5,75.81,-101.7]],.638,bronze,axis=(1,0,0))
@@ -330,19 +330,20 @@ def frames(m):
     tube(m,np.column_stack((x,y+(3.1 if young else 0.),(-112.8 if young else -110.7)+.004*x*x)),1.066,upper if young else bronze,sides=9)
     if young:
         h=np.linspace(-23,23,21)
-        tube(m,np.column_stack((h,100.51-.0027*h*h,-112.2+.004*h*h)),1.15,bronze,sides=9)
+        tube(m,np.column_stack((h,98.43-.0027*h*h,-112.2+.004*h*h)),1.15,bronze,sides=9)
     for p,n,tri in lenses:m.add(p,n,tri,GLASS,(210,225,249))
 def fringe(m,rng):
     # A few broken locks over the dark quiff. Cubic paths start under the
     # shell so the forelock is attached in profile, even in a low-angle shot.
     paths=[
-      ([-34,165,-86],[-24,177,-103],[-6,142,-118],[-22,116,-107],.78),
-      ([-33,168,-84],[-32,149,-118],[-7,148,-111],[-3,121,-108],.67),
-      ([-15,164,-92],[8,184,-109],[32,150,-111],[20,132,-102],.89),
-      ([-41,162,-79],[-59,163,-84],[-50,131,-103],[-57,112,-88],.65),
-      ([13,169,-87],[39,177,-103],[55,141,-91],[53,128,-85],.66)]
+      ([-49,166,-76],[-44,183,-99],[-8,167,-118],[-19,136,-103],.86),
+      ([-45,162,-78],[-39,173,-113],[2,144,-113],[-14,121,-106],.47),
+      ([-39,166,-79],[-31,175,-106],[3,147,-112],[-5,130,-104],.51),
+      ([-34,167,-82],[-12,168,-118],[24,157,-107],[18,140,-98],1.26),
+      ([-44,162,-71],[-56,157,-91],[-59,142,-87],[-61,136,-76],.388),
+      ([-18,168,-86],[15,176,-119],[46,149,-104],[47,138,-89],.668)]
     for p0,p1,p2,p3,width in paths:
-        num=48
+        num=41
         t=np.linspace(0,1,7)[:,None]
         shape=np.array(p0)*(1-t)**3+np.array(p1)*3*(1-t)**2*t+np.array(p2)*3*(1-t)*t*t+np.array(p3)*t**3
         n=normalized(np.broadcast_to([0,.27,-1],(num,3)).copy())
@@ -351,7 +352,37 @@ def fringe(m,rng):
         side=normalized(np.cross(np.gradient(shape,axis=0),[0,0,-1]))
         normal=normalized(np.cross(side,np.gradient(shape,axis=0)))
         positions=shape[None,:,:]+(4.14*q[:,None,0:1]*width*side[None,:,:]+2.1*q[:,None,1:2]*normal[None,:,:])*(1.-t[None,:,:]*.72)
-        positions+=q[:,None,2:5]*t[None,:,:]**2*1.89
-        radii=(.234+.32*s)[:,None]*np.array([[.522,.995,1,.87,.672,.435,0]])
+        positions+=q[:,None,2:5]*t[None,:,:]**2*2.15
+        radii=(.201+.286*s)[:,None]*np.array([[.522,.995,1,.77,.431,.204,0]])
         tint=np.array([45,33,33])[None,:]*(.73+.73*rng.random((num,1)))
-        strands(m,n,positions,[.71,.964,1.02,1.1,.94,.9,.81],tint,radii,roll=q[:,1]*.476)
+        strands(m,n,positions,[.71,.864,.912,.893,.91,.9,.81],tint,radii,occ=[.51,.729,.77,.828,.836,.83,.803],roll=q[:,1]*.476)
+def temple(m,a,tri,rng):
+    # Short, lower-contrast filaments cross the edge of the scalp at the root.
+    p=a[:,:3]
+    x,y,z=p.T
+    density=bell((hair_margin(p)-1.51)/5.91)*smooth(-11,-81,z)*smooth(108,144,y)
+    roots=rand_surface(a,tri,rng,density,1151)
+    p=roots[:,:3]
+    margin=hair_margin(p)
+    keep=(margin>-4.18)&(margin<5.13)
+    p,n=p[keep],roots[keep,3:6]
+    depth,T,top,front,part,color,root,side=scalp_field(p,n)
+    # Root direction has to point upward into the hair, even to the side
+    # of the part where long locks are combed diagonally down the temple.
+    up=np.array([0.,1.,0.])
+    up=normalized(up-n*np.sum(up*n,1)[:,None])
+    v=normalized(up*.894+T*.82)
+    num=len(p)
+    w=rng.random((7,num))
+    across=np.cross(v,n)
+    v=normalized(v+across*(w[1]-.5)[:,None]*.83)
+    h=(.385+w[3]*.71)[:,None]
+    length=(2.91+6.85*w[0])[:,None]
+    origin=p-.17*n
+    mid=p+v*length*.446+h*n
+    tip=p+v*length+n*(1.13*h+.491)
+    paths=np.stack((origin,mid,tip),axis=1)
+    shade=(.65+.54*w[4])[:,None]*np.array([[.91,.934,.957]])
+    tint=color*shade
+    radii=(.076+.124*w[5])[:,None]*np.array([[.288,1.,0.]])
+    strands(m,n,paths,[.883,.976,1.05],tint,radii,occ=[.62,.885,.975],roll=w[6]-.5)

@@ -1,3 +1,5 @@
+import {drawFacades} from './facades.js'
+import {drawComet,primeComet,cockpitLamps} from './comet.js'
 import {Portraits} from './portraits.js'
 import {wantsStrands} from '../assets/people-strands.js'
 import {outcrop,contactFrame} from '../world/grounding.js'
@@ -23,6 +25,7 @@ export class Models {
    this.r=renderer;this.world=stream;this.cache=new Map();this.rigs=new Map()
    this.temp=transform();this.child=transform();this.shades=new Map();this.personTmp={}
    this.used=0;this.props=new Props(this);this.portraits=new Portraits(this);this.stones=new WeakMap()
+   primeComet(this)
  }
  get(id,make){
   if(this.cache.has(id))return this.cache.get(id)
@@ -120,7 +123,10 @@ export class Models {
    if(fp){
      const shell=this.get('int'+key,m=>cockpit(m,key))
      b.instance(shell,root,MAIN,paint,accent)
-     if(key==='comet')this.props.cockpit(root,spec.driver,this.station)
+     if(key==='comet'){
+       this.props.cockpit(root,spec.driver,this.station)
+       cockpitLamps(this,car,root)
+     }
      const control=steeringAngles(key,car.steer||0)
      this.local(this.get('steer'+key,m=>steering(m,key)),root,...control,1,MAIN,paint,accent)
      driveHands(this,root,key,control,STYLES[driver?.style]||STYLES[0],driver?.accent)
@@ -135,21 +141,25 @@ export class Models {
    const opening=hinge?.door&&hinge.open>.001?hinge.side:0
    const seating=lod===0&&(driver||transfer||rider)&&doorSpec(key)
    const windowSide=seating?(hinge?.side||-1):0
-   const shellID='car'+key+lod+':'+opening+':'+windowSide
-   const mesh=rider?passengerShell(this,car,root,opening,windowSide):this.get(shellID,m=>vehicle(m,key,lod,opening,windowSide))
-   b.instance(mesh,root,flags,paint,accent,clamp(damage)*.89,brake,1,turn)
-   if(lod===0){
-     if(opening){
-       const door=this.get('panel'+key+opening+':'+car.kit,m=>driverDoor(m,key,opening,car.kit,true))
-       this.local(door,root,...hinge.door.pivot,0,hinge.door.angle*hinge.open,0,1,flags,paint,accent)
-     }
-     if(car.kit)this.local(this.get('kit'+key+car.kit+':'+opening,m=>accessory(m,key,car.kit,opening)),root,0,0,0,0,0,0,1,flags,paint,accent)
-     for(const [i,[ox,oy,oz,radius,,steer]] of spec.wheels.entries()){
-        this.local(this.get('tyre'+key+i,m=>wheel(m,key,i)),root,ox,oy+(car.suspension?.[i]||0),oz,-(car.odometer||0)/radius,steer?-(car.wheelAngle??(car.steer||0)*.46):0,0,1,flags,paint,accent)
-     }
-     if(spec.rotor){
-       this.local(this.get('rotor',m=>rotor(m)),root,...spec.rotor,0,car.rotor||0,0,1,flags)
-       this.local(this.get('tail',m=>rotor(m,true)),root,...spec.tail,(car.rotor||0)*2,0,0,1,flags)
+   const detailed=key==='comet'&&lod===0&&!rider&&cfg.detail>=1&&(priority||cfg.detail>=1.28||d<10)
+     &&drawComet(this,car,root,flags,opening,hinge,windowSide)
+   if(!detailed){
+     const shellID='car'+key+lod+':'+opening+':'+windowSide
+     const mesh=rider?passengerShell(this,car,root,opening,windowSide):this.get(shellID,m=>vehicle(m,key,lod,opening,windowSide))
+     b.instance(mesh,root,flags,paint,accent,clamp(damage)*.89,brake,1,turn)
+     if(lod===0){
+       if(opening){
+         const door=this.get('panel'+key+opening+':'+car.kit,m=>driverDoor(m,key,opening,car.kit,true))
+         this.local(door,root,...hinge.door.pivot,0,hinge.door.angle*hinge.open,0,1,flags,paint,accent)
+       }
+       if(car.kit)this.local(this.get('kit'+key+car.kit+':'+opening,m=>accessory(m,key,car.kit,opening)),root,0,0,0,0,0,0,1,flags,paint,accent)
+       for(const [i,[ox,oy,oz,radius,,steer]] of spec.wheels.entries()){
+          this.local(this.get('tyre'+key+i,m=>wheel(m,key,i)),root,ox,oy+(car.suspension?.[i]||0),oz,-(car.odometer||0)/radius,steer?-(car.wheelAngle??(car.steer||0)*.46):0,0,1,flags,paint,accent)
+       }
+       if(spec.rotor){
+         this.local(this.get('rotor',m=>rotor(m)),root,...spec.rotor,0,car.rotor||0,0,1,flags)
+         this.local(this.get('tail',m=>rotor(m,true)),root,...spec.tail,(car.rotor||0)*2,0,0,1,flags)
+       }
      }
    }
    if(seating&&driver&&!transfer){
@@ -164,7 +174,7 @@ export class Models {
      const h=car.ground??y,shadow=spec.kind==='heli'?clamp((30-y+h)/30)*.57:.85
      if(y-h<30)this.flat(x,h+.082,z,spec.width*1.79,spec.length*1.46,40,0x0b1021,shadow,dir,car.pitch||0)
    }
-   if((r.atmo.night>.24||brake||key==='patrol')&&d<120){
+   if(!detailed&&(r.atmo.night>.24||brake||key==='patrol')&&d<120){
      for(const s of [-1,1]){
        const rel=spec.kind==='moto'?.06:spec.width*.37
        const rear=apply(root,[s*rel,spec.height*.53,spec.length*.5+.04])
@@ -203,6 +213,7 @@ export class Models {
    const night=r.atmo.night
    let count=0
    const shadow=r.shadowFocus
+   if(quality>1.08)drawFacades(this)
    for(const tile of s.visibleTiles){
     for(let kind=0;kind<2;kind++){
      const plants=kind===0

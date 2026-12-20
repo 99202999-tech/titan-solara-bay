@@ -53,10 +53,12 @@ class Mesh:
         data=np.concatenate([m for m,t in self.parts])
         tri=np.concatenate([t for m,t in self.parts])
         assert tri.max()<len(data) and tri.min()>=0 and np.all(np.isfinite(data))
-        with path.open('wb') as out:
+        temp=path.with_suffix('.tmp')
+        with temp.open('wb') as out:
             out.write(struct.pack('<II',len(data),len(tri)))
             out.write(data.astype('<f4').tobytes())
             out.write(tri.astype('<u4').tobytes())
+        temp.replace(path)
         print(path.name,len(data),'vertices',len(tri),'triangles',path.stat().st_size,'bytes',flush=True)
 def add_face(m,p,n,uv,sample,tri):
     q=p[:,0:3].copy()
@@ -64,7 +66,9 @@ def add_face(m,p,n,uv,sample,tri):
     d[:,0:3]*=.883 if STYLE=='0' else .804 # the MPFB closure target overshoots a mature orbital opening
     d[:,3:6]*=.465
     d[:,6:9]*=.426
-    # Prevent a gap between the vermilion and chin in resting speech.
+    # Close the resting seam between the lips. Keep the fully open endpoint.
+    q-=.067*d[:,3:6]
+    d[:,3:6]*=1.067
     # Preserve the eyelid's outward rotation around the globe, including on closure.
     n0=make_normals(q,tri)
     near=np.abs(q[:,0])<52
@@ -75,7 +79,7 @@ def add_face(m,p,n,uv,sample,tri):
 def eye(m,sign):
     c=np.array([32.765*sign,82.64 if STYLE=='0' else 81.33,-78.38])
     r=[16.18,14.44,15.23]
-    a=m.bulb(c,r,EYE,sides=44,bands=30)
+    a=m.bulb(c,r,EYE,tint=(255,203,173) if STYLE=='0' else (255,255,255),sides=44,bands=30)
     a[:,12:15]=(a[:,:3]-c)/r
     a[:,15]=sign
 def jaw(a):
@@ -84,6 +88,8 @@ def jaw(a):
     a[:,19]=-x*.017
     a[:,20]=-.125*(9-y)+.149*(z+6)
     a[:,21]=.118*(63-y)+.004*(x*x)/4
+    a[:,:3]-=.067*a[:,19:22]
+    a[:,19:22]*=1.067
 def mouth(m):
     # Individually rounded incisors, canines and premolars follow a shallow arcade.
     for sign in (-1,1):
@@ -123,7 +129,7 @@ if __name__=='__main__':
     for sign in (-1,1):eye(m,sign)
     mouth(m)
     foundation(m)
-    from groom import beard,brows,lashes,scalp,frames,fringe
+    from groom import beard,brows,lashes,scalp,frames,fringe,temple
     rng=np.random.default_rng(625688)
     if STYLE=='12':beard(m,a,tri,rng)
     else:
@@ -133,6 +139,7 @@ if __name__=='__main__':
     brows(m,a,tri,rng)
     lashes(m,a,rng)
     scalp(m,a,tri,rng)
+    temple(m,a,tri,rng)
     if STYLE=='0':fringe(m,rng)
     frames(m)
     m.save(stage/'head.bin')

@@ -6,6 +6,9 @@ import {GLBackend} from './gl.js'
 import {GPUBackend} from './gpu.js'
 import {uniformSize,fields} from './shaders.js'
 import {makeTextures,Surfaces} from './textures.js'
+import {Canopy,leafResolution} from './canopy.js'
+import {GPUTime} from './timings.js'
+import {Photographs} from './photographs.js'
 import {lightAt} from './lighting.js'
 import {AutoScale,wantsMSAA,wantsFXAA} from '../core/config.js'
 function uniforms(){
@@ -29,7 +32,7 @@ export class Renderer {
      try{
        const adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'})
        if(!adapter)throw Error('No compatible WebGPU adapter')
-       const requiredFeatures=adapter.features.has('texture-compression-bc')?['texture-compression-bc']:[]
+       const requiredFeatures=['texture-compression-bc','timestamp-query'].filter(k=>adapter.features.has(k))
        const device=await adapter.requestDevice({requiredFeatures})
        backend=await new GPUBackend(canvas,adapter,device).init(textures,wantsMSAA(cfg.aa))
        device.lost.then(info=>{if(info.reason!=='destroyed')failure(info.message||'GPU connection lost')})
@@ -46,14 +49,20 @@ export class Renderer {
      backend=await new GLBackend(canvas).init(textures)
      canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();failure('Graphics context lost')})
    }
+   backend.trees=new Canopy(backend)
+   await backend.trees.update(512)
    return new Renderer(backend,cfg,hardware,warning)
  }
  constructor(backend,cfg,hw,warning){
    this.backend=backend;this.canvas=backend.canvas;this.cfg=cfg;this.hw=hw;this.warning=warning
    this.batch=new Batch()
+   backend.timer=new GPUTime(backend)
+   backend.trees.update(leafResolution(cfg.detail))
+   this.photos=new Photographs(backend)
+   this.photos.update(cfg.scans||0)
    this.surfaces=new Surfaces(backend)
    this.surfaces.update(cfg.textures||0)
-   this.auto=new AutoScale(cfg)
+   this.auto=new AutoScale(cfg,hw)
    this.u=uniforms();this.v=uniforms()
    this.view=mat4.create();this.proj=mat4.create()
    this.shadowView=mat4.create();this.shadowProjection=mat4.create()
@@ -82,7 +91,9 @@ export class Renderer {
  model(fn){
    const m=new Mesh()
    fn(m)
-   return this.backend.createMesh(m.freeze())
+   const mesh=this.backend.createMesh(m.freeze())
+   if(mesh&&m.leafMask)mesh.leafMask=true
+   return mesh
  }
  project(x,y,z,out={}){
    const m=this.u.vp
@@ -108,6 +119,8 @@ export class Renderer {
   return true
  }
  begin(cam,weather,elapsed,dt,lights={}){
+   this.backend.trees.update(leafResolution(this.cfg.detail))
+   this.photos.update(this.cfg.scans||0)
    this.surfaces.update(this.cfg.textures||0)
    this.auto.sample(dt)
    this.resize()
@@ -154,6 +167,7 @@ export class Renderer {
    u.params.set([cfg.draw,clamp(l.night*1.4+l.rain*.48),cfg.shadow>=2048?1:0,1])
    u.tone.set([cfg.brightness*.01,cfg.saturation*.01,cfg.vignette*.01,cfg.contrast*.01]);u.misc.set([near,lights.damage||0,0,0])
    u.envFx.set([cfg.ssr*.01,cfg.dof*.01,cfg.shafts*.01,this.backend.hdr?1:0])
+   u.scan.set([this.photos.size,this.photos.mask,cfg.detail,this.backend.trees.current])
    u.surface.set([this.surfaces.current,cfg.relief*.01,cfg.clouds,cfg.bounce*.01])
    if(close){
       u.tone[2]=Math.max(.25,u.tone[2])
@@ -170,8 +184,10 @@ export class Renderer {
  }
  end(){
    const b=this.backend
+   b.timer.start(this.cfg.meter===2||this.measuring)
    b.render(this.batch,{cast:!!this.cfg.shadow,main:this.u.data,mirror:this.mirror?this.v.data:null})
+   b.timer.finish()
    this.frames++
  }
- dispose(){this.surfaces.stop();this.backend.dispose()}
+ dispose(){this.backend.trees.dispose();this.backend.timer.dispose();this.photos.reset();this.surfaces.stop();this.backend.dispose()}
 }

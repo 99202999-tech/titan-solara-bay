@@ -8,7 +8,8 @@
 //   16–33  position deltas for blink, mouth, round, smile, brow and focus
 //   34–39  normal deltas for blink and mouth
 //
-// Material 0 skin (extra.x beard density), 1 eyes (extra.xyz globe direction,
+// Material 0 skin (extra.x beard density), 1 eyes (tint is the iris filter,
+// extra.xyz globe direction,
 // .w eye sign), 2 hair fibres and 8 scalp (extra.x AO, .yzw tangent),
 // 3 enamel (extra.x height, .y tooth order), 4 oral tissue, 5 frame metal,
 // 7 transparent lenses. Opaque triangles precede all lenses.
@@ -25,12 +26,12 @@ function check(valid){
 // Keep a hard upper bound on the inflated temporary buffer. A load that
 // fails validation can fall back to the procedural actor at the same pivot.
 async function unpack(input){
-  if(input.byteLength<4||input.byteLength>LIMIT)check(false)
+  check(input.byteLength>=4&&input.byteLength<=LIMIT)
   const first=new Uint8Array(input,0,2)
   if(first[0]!==31||first[1]!==139)return input
-  const reader=new Blob([input]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
   const size=new DataView(input).getUint32(input.byteLength-4,true)
   check(size>=HEAD_BYTES&&size<=LIMIT)
+  const reader=new Blob([input]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
   const data=new Uint8Array(size)
   let offset=0
   try{
@@ -58,26 +59,39 @@ export async function decodeFace(buffer){
   check(count>0&&count<=200000&&indexCount<=1000000&&solid>0&&solid<=indexCount)
   check(!(solid%3)&&!(indexCount%3)&&indexOffset+indexCount*4===packed.byteLength)
   const vertices=new Float32Array(count*STRIDE)
-  let offset=HEAD_BYTES
-  function fields(Type,column,n,factor){
-    const src=new Type(packed,offset,count*n)
-    let k=0
-    for(let i=column;i<column+n;i++){
-      const mul=typeof factor==='number'?factor:factor[i-column]
-      check(mul>0&&mul<=8)
-      for(let j=i;j<vertices.length;j+=STRIDE)vertices[j]=src[k++]*mul
+  const scales=new Float32Array(packed,16,24)
+  for(const s of scales)check(s>0&&s<=8)
+  // The compressed file groups channels by component. Populate complete
+  // GPU vertices in one pass so each destination cache line is hot once.
+  const xyz=new Int16Array(packed,HEAD_BYTES,count*3)
+  const uv=new Uint16Array(packed,HEAD_BYTES+count*6,count*2)
+  const norm=new Int8Array(packed,HEAD_BYTES+count*10,count*3)
+  const rgbm=new Uint8Array(packed,HEAD_BYTES+count*13,count*4)
+  const extra=new Int8Array(packed,HEAD_BYTES+count*17,count*4)
+  const blend=new Int8Array(packed,HEAD_BYTES+count*21,count*24)
+  const n2=count*2,n3=count*3
+  for(let i=0,j=0;i<count;i++,j+=STRIDE){
+    vertices[j]=xyz[i]/128
+    vertices[j+1]=xyz[i+count]/128
+    vertices[j+2]=xyz[i+n2]/128
+    vertices[j+3]=norm[i]/127
+    vertices[j+4]=norm[i+count]/127
+    vertices[j+5]=norm[i+n2]/127
+    vertices[j+6]=uv[i]/65535
+    vertices[j+7]=uv[i+count]/65535
+    vertices[j+8]=rgbm[i]/255
+    vertices[j+9]=rgbm[i+count]/255
+    vertices[j+10]=rgbm[i+n2]/255
+    const kind=rgbm[i+n3]
+    vertices[j+11]=kind
+    vertices[j+12]=extra[i]/127
+    vertices[j+13]=kind===3?Math.round(extra[i+count]*8/127):extra[i+count]/127
+    vertices[j+14]=extra[i+n2]/127
+    vertices[j+15]=extra[i+n3]/127
+    for(let k=0,b=i;k<24;k++,b+=count){
+      const offset=blend[b]
+      if(offset!==0)vertices[j+16+k]=offset*scales[k]
     }
-    offset+=src.byteLength
-  }
-  fields(Int16Array,0,3,1/128)
-  fields(Uint16Array,6,2,1/65535)
-  fields(Int8Array,3,3,1/127)
-  fields(Uint8Array,8,3,1/255)
-  fields(Uint8Array,11,1,1)
-  fields(Int8Array,12,4,1/127)
-  fields(Int8Array,16,24,new Float32Array(packed,16,24))
-  for(let i=0;i<vertices.length;i+=STRIDE)if(vertices[i+11]===3){
-    vertices[i+13]=Math.round(vertices[i+13]*8)
   }
   const deltas=new Int32Array(packed,indexOffset,indexCount)
   const indices=new Uint32Array(indexCount)

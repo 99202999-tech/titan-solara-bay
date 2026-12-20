@@ -11,10 +11,14 @@ window.initStreet=async(gpu,preset)=>{
  const issues=[]
  const r=await Renderer.create(document.getElementById('scene'),cfg,hw,msg=>{issues.push(msg);console.error(msg)})
  const rendererTime=performance.now()
+ await r.backend.trees.ready; if(r.backend.trees.error)throw Error(r.backend.trees.error)
+ await r.photos.ready; if(r.photos.problems.length)throw Error(r.photos.problems.join(", "))
  await r.surfaces.ready; if(r.surfaces.error)throw Error(r.surfaces.error)
  const s=new Stream(r)
  await s.boot()
  const models=new Models(r,s)
+ await Promise.all([...models.props.pending.values()])
+ if(cfg.detail>=1&&!models.props.loaded.has("comet-v1"))throw Error("C12 high detail model unavailable")
  const v={...start,y:5.09,key:'comet',paint:0xff3120}
  const sim={time:127,weather:{hour:17.52,rain:0,cloud:.1},vehicle:v,player:{style:0,dir:start.dir},vehicles:[v],people:[]}
  for(const p of s.plan.parking){

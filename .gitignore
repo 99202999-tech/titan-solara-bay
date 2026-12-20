@@ -11,3 +11,8 @@ playwright-report/
 __pycache__/
 *.pyc
 .garage-*/
+
+/tools/characters/tmp/
+/tools/characters/out/
+/tools/characters/refs/
+/tools/characters/public/

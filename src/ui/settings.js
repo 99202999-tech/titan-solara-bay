@@ -1,4 +1,4 @@
-import {PRESETS,DEFAULT_KEYS,KEY_NAMES,keyLabel,preferences,subtitleLanguage,applyPreset} from '../core/config.js'
+import {PRESETS,DEFAULT_KEYS,KEY_NAMES,keyLabel,preferences,subtitleLanguage,applyPreset,recommend,tuneLaptop} from '../core/config.js'
 import {normalize,loadProfile,storeProfile,fresh,defaultRules,weatherTypes,hasSave} from '../game/profile.js'
 import {icon} from './icons.js'
 import {by,txt,html,hide,esc,pad,key,btn,metric,row,tab,toggle,range,choose,optionValue,download,playTime,prettyClock,toast} from './elements.js'
@@ -32,9 +32,9 @@ function testReport(app){
    body+=`<div class="bench-result"><div class="p-h"><h3>Last run</h3><span>${new Date(r.timestamp).toLocaleString('en-US')}</span></div>
     <p>${esc(r.renderer)} · ${esc(r.device)} · ${esc(r.settings.preset)} · ${esc(r.viewport.join('×'))}</p>
     <div class="metrics">${metric('Average FPS',Number(f.meanFPS).toFixed(1))}${metric('1% low',Number(f.onePercentLow).toFixed(1))}${metric('P95 frame time',Number(f.p95ms).toFixed(1)+' ms')}${metric('Frames',Number(f.frames))}</div>
-    <div class="table-wrap"><table><thead><tr><th>Scene</th><th>FPS</th><th>P95</th><th>Render scale</th><th>Triangles¹</th></tr></thead><tbody>
-    ${r.scenes.map(s=>`<tr><td>${esc(s.name)}</td><td>${Number(s.meanFPS).toFixed(1)}</td><td>${Number(s.p95ms).toFixed(1)} ms</td><td>${Math.round(s.scaleMin*100)}–${Math.round(s.scaleMax*100)}%</td><td>${Math.round(s.finalFrame.triangles/1000)}k</td></tr>`).join('')}</tbody></table></div>
-    <p class="fine">¹ Triangle count for the last main frame of each scene. 95% of frames finished within the P95 time. The 1% low is the frame rate over the slowest 1% of frames. The first 1.4 seconds of each scene are excluded.</p></div>`
+    <div class="table-wrap"><table><thead><tr><th>Scene</th><th>FPS</th><th>P95</th><th>GPU median</th><th>Render scale</th><th>Triangles¹</th></tr></thead><tbody>
+    ${r.scenes.map(s=>`<tr><td>${esc(s.name)}</td><td>${Number(s.meanFPS).toFixed(1)}</td><td>${Number(s.p95ms).toFixed(1)} ms</td><td>${s.gpu?Number(s.gpu.p50ms).toFixed(2)+' ms':'—'}</td><td>${Math.round(s.scaleMin*100)}–${Math.round(s.scaleMax*100)}%</td><td>${Math.round(s.finalFrame.triangles/1000)}k</td></tr>`).join('')}</tbody></table></div>
+    <p class="fine">¹ Triangle count for the last main frame of each scene. 95% of frames finished within the P95 time. The 1% low is the frame rate over the slowest 1% of frames. The first 1.4 seconds of each scene are excluded. GPU times are sampled across render passes only when supported. FPS is measured in Chrome and excludes externally generated frames.</p></div>`
  }else body+=`<div class="note">${icon('monitor')}<div><b>No results on this device</b><p>Your results will appear here after the drive. They stay on this device.</p></div></div>`
  return body
 }
@@ -48,11 +48,13 @@ function settingsBody(p,which){
     <p>${deviceDescription(hw)}</p><small>${esc(app.r?.backend.deviceName||hw.gpu)}${hw.calibration?' · Startup test '+hw.calibration.preset+' · '+hw.calibration.size.join('×')+' · '+hw.calibration.ms.toFixed(1)+' ms ('+hw.calibration.count+' frames)':''}</small></div>
     ${section('Graphics preset')}
     <div id="quality-options" class="quality">${[...Object.keys(PRESETS),'Custom'].map(x=>tab('preset:'+x,x,c.preset===x)).join('')}</div>
+    ${!hw.mobile?`<div class="p-actions" id="laptop-modes">${btn('laptop:fast','1080p · 144 Hz','monitor','small') }${btn('laptop:max','Max quality','spark','small')}${btn('laptop:half','72 FPS cap','','small')}</div>
+    <p class="fine">High-performance laptop · WebGPU with WebGL 2 fallback. Max quality keeps full scale and uncaps FPS. The 72 FPS cap is optional for external 2× frame generation.${hw.refresh?' Chrome refresh estimate '+hw.refresh+' Hz.':''}</p>`:''}
     ${T('autoQuality','Automatic quality','Runs a quick test at startup and lowers quality if needed. Choosing a preset turns this off.')}
     ${O('backend','Renderer',['Auto','WebGPU','WebGL 2'],app.r?'Active · '+app.r.backend.name+'. Changes apply the next time you start a game.':'Auto selects a renderer for your device.')}
-    ${O('limit','FPS cap',[30,45,60,75,90,120,144,165,240,[0,'Unlimited']])}
+    ${O('limit','FPS cap',[30,45,60,72,75,90,120,144,165,240,[0,'Unlimited']])}
     ${T('dynamic','Dynamic resolution','Adjusts render resolution in demanding scenes.')}
-    ${O('goal','Target FPS',[30,45,60,75,90,120,144])}
+    ${O('goal','Target FPS',[30,45,60,72,75,90,120,144])}
     ${R('scale','Max render scale',40,100,5,'%','Up to 1920 × 1080 with the original aspect ratio.')}
     ${O('aa','Anti-aliasing',[['Off','Off'],['FXAA','FXAA'],['MSAA','MSAA 4×'],['MSAA+FXAA','MSAA 4× + FXAA'],['SSAA','SSAA up to 1.33×']])}
     ${O('meter','Performance overlay',[[0,'Off'],[1,'FPS'],[2,'Detailed']],'Cycle views in game with '+esc(keyLabel(c.bindings.perf))+'.')}
@@ -61,12 +63,13 @@ function settingsBody(p,which){
  if(which==='details')return `${section('World')}
     ${R('draw','Draw distance',600,3600,50,' m')}
     ${R('detail','Model detail',.45,2,.01,'×')}
+    ${O('scans','Scanned materials',[[0,'Off'],[512,'512 px · 2.9 MB'],[1024,'1K · 9 MB'],[2048,'2K · 27.7 MB']],'Roads, rock, sand, walls and clothing. Streams one level per selection.')}
     ${O('textures','Texture resolution',[[0,'Off'],[512,'512 px'],[1024,'1K'],[2048,'2K'],[4096,'4K']])}
     ${R('relief','Surface detail',0,140,1,'%')}
     ${R('traffic','Traffic',0,120,1,'')}
     ${R('people','Pedestrians',0,140)}
-    ${T('portraits','Detailed faces · experimental','Streams new facial animation on High and above. Available for select characters.')}
-    ${T('fineHair','Pier close-ups · experimental','Adds sculpted hair and finer facial hair in the pier conversation. Requires High or above, or Custom with model detail of at least 1.28×.')}
+    ${T('portraits','Detailed faces','Streams new facial animation on High and above. Available for select characters.')}
+    ${T('fineHair','Pier close-ups · experimental','Extra strands on classic models when detailed faces are off. Requires High or at least 1.28× model detail.')}
     ${section('Lighting and effects')}
     ${O('shadow','Dynamic shadows',[[0,'Off'],[512,'512 px'],[1024,'1024 px'],[2048,'2048 px'],[3072,'3072 px'],[4096,'4096 px']])}
     ${O('reflection','Water reflections',[[0,'Environment'],[.25,'Low'],[.35,'High'],[.52,'Ultra'],[.67,'Extreme'],[1,'Cinematic']])}
@@ -172,7 +175,7 @@ export function settingInput(p,el,commit){
     }
  }
  if(k==='autoQuality'&&c.autoQuality&&commit){
-    applyPreset(c,app.hw.preset);app.hw.calibration=null
+    recommend(c,app.hw);app.hw.calibration=null
     if(app.sim){app.r.auto.reset();app.stream.retarget(app.sim.focus.x,app.sim.focus.z);app.sim.population.refresh(true)}
     p.refresh()
  }
@@ -210,12 +213,20 @@ function setSlot(p,save){
 export function settingsAction(p,action,v){
  const app=p.app,c=app.cfg,sim=app.sim
  const preset=key=>{
-   applyPreset(c,key);c.autoQuality=action==='recommend';app.saveOptions();app.r?.auto.reset()
+   if(action==='recommend')recommend(c,app.hw)
+   else applyPreset(c,key)
+   c.autoQuality=action==='recommend';app.saveOptions();app.r?.auto.reset()
    if(sim){app.stream.retarget(sim.focus.x,sim.focus.z);sim.population.refresh(true)}
    p.refresh()
  }
  switch(action){
     case 's-tab':p.replace('settings',{tab:v});break
+    case 'laptop':
+       if(tuneLaptop(c,v)){
+         preset('Custom')
+         if(app.r&&app.requestedBackend!==c.backend)toast({text:'WebGPU will be requested next time you play.',icon:'monitor'})
+       }
+       break
     case 'preset':preset(v);break
     case 'recommend':preset(app.hw.preset);break
     case 'keys-reset':c.bindings={...DEFAULT_KEYS};app.saveOptions();p.refresh();break

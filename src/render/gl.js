@@ -183,9 +183,14 @@ export class GLBackend {
  drawPass(batch,flags,name){
   const gl=this.gl
   gl.useProgram(this.pipes[name])
+  let masked=false
   for(const g of batch.draws){
    if(!(g.flags&flags))continue
    const m=g.mesh
+   if(name==='shadow'&&!!m.leafMask!==masked){
+     masked=!!m.leafMask
+     gl.useProgram(this.pipes[masked?'palmShadow':'shadow'])
+   }
    gl.bindVertexArray(m.vao)
    if(m.start!==g.start){
     for(let i=4;i<10;i++){
@@ -218,6 +223,7 @@ export class GLBackend {
   gl.enable(gl.DEPTH_TEST)
   gl.depthMask(true)
   this.uniforms(frame.main)
+  this.texture(8,this.trees.maps[0]||this.sourceTex[0]);this.texture(9,this.trees.maps[1]||this.sourceTex[0])
   if(frame.cast){
     this.bind(this.shadow)
     this.drawPass(batch,CAST,'shadow')
@@ -225,6 +231,7 @@ export class GLBackend {
   }
   this.texture(0,this.sourceTex[0]);this.texture(1,this.sourceTex[1]);this.texture(2,this.shadow.depth)
   this.texture(4,this.materials[0]||this.sourceTex[0]);this.texture(5,this.materials[1]||this.sourceTex[0])
+  this.photos.bind(6)
   if(frame.mirror){
     this.texture(3,this.sourceTex[0])
     this.uniforms(frame.mirror)

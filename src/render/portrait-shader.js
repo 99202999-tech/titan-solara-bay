@@ -115,7 +115,7 @@ fn highlight(N:vec3f,V:vec3f,L:vec3f,rough:f32,index:f32)->f32{
   let F:f32=index+(1.0-index)*pow(1.0-vh,5.0);
   return 0.25*D*G*F*nl;
 }
-fn cornea(N:vec3f,V:vec3f,grain:vec4f,vis:f32,fill:vec3f,keyLight:vec3f,practical:vec3f)->vec3f{
+fn cornea(N:vec3f,V:vec3f,grain:vec4f,eyeTone:vec3f,vis:f32,fill:vec3f,keyLight:vec3f,practical:vec3f)->vec3f{
   let D:vec3f=normalize(vec3f(r.pupil.x-0.022*grain.w,r.pupil.y,-1.0));
   let T:vec3f=normalize(cross(D,vec3f(0.0,1.0,0.0)));
   let B:vec3f=cross(T,D);
@@ -129,7 +129,7 @@ fn cornea(N:vec3f,V:vec3f,grain:vec4f,vis:f32,fill:vec3f,keyLight:vec3f,practica
   var iris:vec3f=mix(vec3f(0.162,0.111,0.084),vec3f(0.342,0.316,0.219),sat(0.23+f))*limbal;
   iris=iris*(0.54+f*0.79-0.0291*xy.y);
   iris=iris+vec3f(0.143,0.064,0.023)*exp(-sq((radius-0.55-0.07*f)/0.109));
-  iris=mix(vec3f(0.032,0.025,0.023),iris,smoothstep(0.325+r.pupil.z,0.423+r.pupil.z,radius));
+  iris=mix(vec3f(0.032,0.025,0.023),iris*eyeTone,smoothstep(0.325+r.pupil.z,0.423+r.pupil.z,radius));
   let redness:f32=smoothstep(5.2,14.0,abs(xy.x));
   let vein:f32=smoothstep(0.89,0.96,pigment(vec2f(xy.x*0.72,xy.y*3.13+sin(1.37*xy.x))))*redness;
   let sclera:vec3f=mix(vec3f(0.708,0.713,0.668),vec3f(0.561,0.314,0.344),redness*0.65+vein*0.62);
@@ -170,7 +170,7 @@ const fragment=`
   let bounce:vec3f=mix(vec3f(0.48,0.34,0.25),vec3f(0.881,0.923,1.04),sat(0.54+N.y*0.48));
   let fill:vec3f=sky*bounce+lamp*0.25+vec3f(0.024,0.029,0.046);
   if(kind==1){
-    return vec4f(colourSpace(cornea(N,V,v.detail,vis,fill+lamp*1.21+vec3f(0.122,0.147,0.19),keyLight,K)),1.0);
+    return vec4f(colourSpace(cornea(N,V,v.detail,v.paint.rgb,vis,fill+lamp*1.21+vec3f(0.122,0.147,0.19),keyLight,K)),1.0);
   }
   let R:vec3f=reflect(-V,N);
   if(kind==7){
@@ -239,7 +239,7 @@ const fragment=`
       let fibres:vec2f=vec2f(dot(v.local,bitangent)*0.58,dot(v.local,tangent)*0.04);
       colour=colour*(0.838+0.331*pigment(fibres)+0.04*(pigment(3.43*fibres)-0.5));
     }
-    colour=colour+ao*(keyLight*silk*vis*0.072+(sky+lamp*0.74)*cool*0.066);
+    colour=colour+mix(0.32,1.0,smoothstep(0.114,0.68,v.paint.r))*ao*(keyLight*silk*vis*0.072+(sky+lamp*0.74)*cool*0.066);
   }
   return vec4f(colourSpace(colour),1.0);
 `

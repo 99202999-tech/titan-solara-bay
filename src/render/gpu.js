@@ -22,9 +22,10 @@ export class GPUBackend {
   const constants=this.constantLayout=d.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{type:'uniform'}}]})
   const makeLayout=(types,multi=false)=>d.createBindGroupLayout({entries:[
    {binding:0,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}},
-   ...types.map((sampleType,i)=>({binding:i+1,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType,multisampled:multi&&sampleType==='depth'}}))
+   ...types.map((sampleType,i)=>({binding:i+1,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:sampleType==='array'?'float':sampleType,viewDimension:sampleType==='array'?'2d-array':'2d',multisampled:multi&&sampleType==='depth'}}))
   ]})
-  const resources=this.resourceLayout=makeLayout(['float','float','depth','float','float','float'])
+  const resources=this.resourceLayout=makeLayout(['float','float','depth','float','float','float','array','array','float','float'])
+  this.palmLayout=makeLayout(['float'])
   const postTextures=this.postLayout=makeLayout(['float','depth'])
   this.msPostLayout=makeLayout(['float','depth'],true)
   const alloc=()=>{
@@ -46,14 +47,15 @@ export class GPUBackend {
   this.pipes={}
   await Promise.all(programs.map(async name=>{
     const shader=makeShader(name,true)
-    const shadow=name==='shadow',post=name==='post',screen=post||name==='sky'
-    const layout=d.createPipelineLayout({bindGroupLayouts:shadow?[constants]:[constants,post?postTextures:resources]})
+    const masked=name==='palmShadow',shadow=name==='shadow'||masked,post=name==='post',screen=post||name==='sky'
+    const layout=d.createPipelineLayout({bindGroupLayouts:masked?[constants,this.palmLayout]:shadow?[constants]:[constants,post?postTextures:resources]})
     const descriptor={
       label:name,layout,
       vertex:{module:d.createShaderModule({code:shader.vs}),entryPoint:'vs',buffers:screen?[]:layouts},
       primitive:{topology:'triangle-list',cullMode:'none'}
     }
     if(!post)descriptor.depthStencil={format:'depth24plus',depthWriteEnabled:name!=='blend'&&name!=='sky',depthCompare:'less-equal'}
+    if(masked)descriptor.fragment={module:d.createShaderModule({code:shader.fs}),entryPoint:'fs',targets:[]}
     if(!shadow){
       const target={format:this.format}
       if(name==='blend')target.blend={
@@ -163,6 +165,10 @@ export class GPUBackend {
   const group=(layout,entries)=>this.device.createBindGroup({layout,entries:[{binding:0,resource:this.sampler},...entries.map((resource,i)=>({binding:i+1,resource}))]})
   const shared=[this.noise.createView(),this.art.createView(),this.shadow.depth]
   const maps=this.materials.map(t=>t?.createView()||shared[0])
+  maps.push(...this.photos.arrays.map(a=>a.view))
+  const palm=this.trees.maps[0]?.createView()||shared[0]
+  this.alphaGroup=group(this.palmLayout,[palm])
+  maps.push(palm,this.trees.maps[1]?.createView()||shared[0])
   this.worldGroup=group(this.resourceLayout,[...shared,this.reflection.rgb,...maps])
   this.mirrorGroup=group(this.resourceLayout,[...shared,shared[0],...maps])
   this.postGroup=this.main.rgb?group(this.msaa?this.msPostLayout:this.postLayout,[this.main.rgb,this.main.depth]):null
@@ -172,6 +178,7 @@ export class GPUBackend {
   if(output)desc.colorAttachments.push({view:t?.multi||output,resolveTarget:t?.multi?output:undefined,
     loadOp:'clear',storeOp:t?.multi?'discard':'store',clearValue:{r:0.35,g:0.65,b:0.82,a:1}})
   if(t?.depth)desc.depthStencilAttachment={view:t.depth,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}
+  this.timer.pass(desc,!t||t===this.main&&!this.postGroup)
   this.isMulti=!!t?.multi
   return encoder.beginRenderPass(desc)
  }
@@ -183,9 +190,15 @@ export class GPUBackend {
  drawPass(pass,batch,flags,name){
   pass.setPipeline(this.pipe(name))
   pass.setVertexBuffer(1,this.instances)
+  let masked=false
   for(const g of batch.draws){
     if(!(g.flags&flags))continue
     const m=g.mesh
+    if(name==='shadow'&&!!m.leafMask!==masked){
+      masked=!!m.leafMask
+      pass.setPipeline(this.pipes[masked?'palmShadow':'shadow'])
+      if(masked)pass.setBindGroup(1,this.alphaGroup)
+    }
     pass.setVertexBuffer(0,m.vb)
     pass.setIndexBuffer(m.ib,m.type)
     pass.drawIndexed(m.count,g.count,0,0,g.start)
@@ -237,6 +250,7 @@ export class GPUBackend {
     this.screen(post,'post')
     post.end()
   }
+  this.timer.resolve(encoder)
   d.queue.submit([encoder.finish()])
  }
  dispose(){

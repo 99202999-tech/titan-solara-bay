@@ -24,3 +24,4 @@ for style in args.styles:
     run(sys.executable,'mesh.py')
     run(sys.executable,'pack.py',style,stage)
     run('node','test-pack.mjs',style,stage)
+    run('node','test-motion.mjs',style)

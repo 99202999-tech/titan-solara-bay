@@ -1,6 +1,6 @@
 import {openFilm,primeFilm} from './ui/film.js'
 import {Voice} from './game/voice.js'
-import {PRESETS,probe,preferences,storePreferences,keyLabel,applyPreset} from './core/config.js'
+import {PRESETS,probe,probeRefresh,preferences,storePreferences,keyLabel,applyPreset} from './core/config.js'
 import {clamp} from './core/math.js'
 import {Renderer} from './render/renderer.js'
 import {Models} from './render/models.js'
@@ -30,6 +30,7 @@ const dt=1/60
 class Titan {
  constructor(){
    this.hw=probe()
+   probeRefresh(this.hw)
    this.cfg=preferences(this.hw)
    this.hasSave=hasSave
    this.state='home'
@@ -378,7 +379,7 @@ class Titan {
     const median=samples.slice().sort((x,y)=>x-y)[samples.length>>1]
     hw.calibration={backend:r.backend.name,preset:cfg.preset,ms:median,count:samples.length,size:[r.w,r.h]}
     const names=Object.keys(PRESETS),rank=names.indexOf(cfg.preset)
-    const pressure=median*cfg.goal/1000
+    const pressure=median*Math.min(cfg.goal,hw.refresh||360,hw.fastRTX?72:360)/1000
     if(rank>0&&pressure>1.26){
       hw.preset=names[Math.max(0,rank-(pressure>2.32?2:1))]
       applyPreset(cfg,hw.preset)
@@ -500,6 +501,7 @@ class Titan {
     this.sound.pause(true)
     this.baseline={fromHome,sim:this.sim,camera:this.camera}
     this.camera=new Camera(this.cfg)
+    this.r.measuring=true
     this.benchmark=new Run(this)
     this.sim=this.benchmark.sim
     this.sim.drawExtras=(m,c)=>this.effects.draw(m,this.sim,c,this.currentDt)
@@ -513,6 +515,7 @@ class Titan {
        try{localStorage.setItem('titan.benchmark',JSON.stringify(this.report))}catch{}
     }
     this.sim=sim;this.camera=camera
+    this.r.measuring=false
     this.benchmark=this.baseline=null
     this.effects.reset()
     this.r.frames=0

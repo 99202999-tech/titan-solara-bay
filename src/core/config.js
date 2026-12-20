@@ -1,12 +1,12 @@
 import {clamp} from './math.js'
 export const PRESETS={
- Potato: {scale:60,dynamic:true,goal:30,limit:60,draw:650,detail:.5,traffic:9,people:10,shadow:0,reflection:0,ao:0,bloom:0,aa:'Off',blur:0,particles:18,textures:0,relief:0,clouds:0,ssr:0,shafts:0,dof:0,hdr:false,bounce:0},
- Low: {scale:85,dynamic:true,goal:30,limit:60,draw:1000,detail:.68,traffic:16,people:18,shadow:0,reflection:0,ao:0,bloom:0,aa:'Off',blur:0,particles:40,textures:512,relief:30,clouds:1,ssr:0,shafts:0,dof:0,hdr:false,bounce:35},
- Medium: {scale:100,dynamic:true,goal:45,limit:60,draw:1500,detail:1,traffic:30,people:32,shadow:1024,reflection:0,ao:0,bloom:20,aa:'FXAA',blur:0,particles:75,textures:1024,relief:56,clouds:1,ssr:0,shafts:0,dof:0,hdr:false,bounce:54},
- High: {scale:100,dynamic:true,goal:60,limit:120,draw:2100,detail:1.28,traffic:52,people:56,shadow:2048,reflection:.35,ao:46,bloom:43,aa:'FXAA',blur:7,particles:100,textures:2048,relief:84,clouds:2,ssr:0,shafts:27,dof:0,hdr:true,bounce:72},
- Ultra: {scale:100,dynamic:true,goal:60,limit:144,draw:2850,detail:1.56,traffic:72,people:80,shadow:3072,reflection:.52,ao:62,bloom:50,aa:'FXAA',blur:10,particles:125,textures:2048,relief:100,clouds:2,ssr:40,shafts:44,dof:0,hdr:true,bounce:85},
- Extreme: {scale:100,dynamic:true,goal:60,limit:144,draw:3300,detail:1.82,traffic:92,people:108,shadow:4096,reflection:.67,ao:72,bloom:56,aa:'MSAA',blur:13,particles:165,textures:4096,relief:113,clouds:3,ssr:67,shafts:58,dof:9,hdr:true,bounce:95},
- Cinematic: {scale:100,dynamic:false,goal:30,limit:60,draw:3600,detail:2,traffic:104,people:128,shadow:4096,reflection:1,ao:79,bloom:62,aa:'MSAA+FXAA',blur:15,particles:200,textures:4096,relief:124,clouds:3,ssr:85,shafts:72,dof:28,hdr:true,bounce:100}
+ Potato: {scale:60,dynamic:true,goal:30,limit:60,draw:650,detail:.5,traffic:9,people:10,shadow:0,reflection:0,ao:0,bloom:0,aa:'Off',blur:0,particles:18,textures:0,scans:0,relief:0,clouds:0,ssr:0,shafts:0,dof:0,hdr:false,bounce:0},
+ Low: {scale:85,dynamic:true,goal:30,limit:60,draw:1000,detail:.68,traffic:16,people:18,shadow:0,reflection:0,ao:0,bloom:0,aa:'Off',blur:0,particles:40,textures:512,scans:0,relief:30,clouds:1,ssr:0,shafts:0,dof:0,hdr:false,bounce:35},
+ Medium: {scale:100,dynamic:true,goal:45,limit:60,draw:1500,detail:1,traffic:30,people:32,shadow:1024,reflection:0,ao:0,bloom:20,aa:'FXAA',blur:0,particles:75,textures:1024,scans:512,relief:56,clouds:1,ssr:0,shafts:0,dof:0,hdr:false,bounce:54},
+ High: {scale:100,dynamic:true,goal:60,limit:120,draw:2100,detail:1.28,traffic:52,people:56,shadow:2048,reflection:.35,ao:46,bloom:43,aa:'FXAA',blur:7,particles:100,textures:2048,scans:1024,relief:84,clouds:2,ssr:0,shafts:27,dof:0,hdr:true,bounce:72},
+ Ultra: {scale:100,dynamic:true,goal:60,limit:144,draw:2850,detail:1.56,traffic:72,people:80,shadow:3072,reflection:.52,ao:62,bloom:50,aa:'FXAA',blur:10,particles:125,textures:2048,scans:1024,relief:100,clouds:2,ssr:40,shafts:44,dof:0,hdr:true,bounce:85},
+ Extreme: {scale:100,dynamic:true,goal:60,limit:144,draw:3300,detail:1.82,traffic:92,people:108,shadow:4096,reflection:.67,ao:72,bloom:56,aa:'MSAA',blur:13,particles:165,textures:4096,scans:2048,relief:113,clouds:3,ssr:67,shafts:58,dof:9,hdr:true,bounce:95},
+ Cinematic: {scale:100,dynamic:false,goal:30,limit:60,draw:3600,detail:2,traffic:104,people:128,shadow:4096,reflection:1,ao:79,bloom:62,aa:'MSAA+FXAA',blur:15,particles:200,textures:4096,scans:2048,relief:124,clouds:3,ssr:85,shafts:72,dof:28,hdr:true,bounce:100}
 }
 
 export const wantsMSAA=aa=>aa==='MSAA'||aa==='MSAA+FXAA'
@@ -25,6 +25,51 @@ export const KEY_NAMES={
 export function keyLabel(code) {
  return ({ShiftLeft:'Shift',ShiftRight:'R Shift',Space:'Space',ControlLeft:'Ctrl',ControlRight:'R Ctrl',Backquote:'`',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Comma:',',Period:'.',Slash:'/'})[code]||code?.replace(/^Key|^Digit/,'')||'–'
 }
+// Chrome may mask the adapter in privacy modes. The manual profiles below
+// remain available then. The browser never exposes exact available VRAM.
+export const isFastRTX=name=>/RTX\s*(?:[4-9]0[789]0)\b/i.test(name)
+export const laptopModes={
+  'fast':{...PRESETS.Ultra,preset:'Custom',backend:'WebGPU',goal:144,limit:144,dynamic:true,scale:100,
+    ssr:28,blur:4,shafts:36,portraits:true,autoQuality:false},
+  'half':{...PRESETS.Ultra,preset:'Custom',backend:'WebGPU',goal:72,limit:72,dynamic:true,scale:100,
+    ssr:50,blur:4,portraits:true,autoQuality:false},
+  'max':{...PRESETS.Cinematic,preset:'Custom',backend:'WebGPU',goal:60,limit:0,dynamic:false,
+    scale:100,aa:'MSAA+FXAA',portraits:true,autoQuality:false}
+}
+export function tuneLaptop(cfg,id){
+   if(!Object.hasOwn(laptopModes,id))return false
+   Object.assign(cfg,laptopModes[id])
+   return true
+}
+export function recommend(cfg,hw){
+   applyPreset(cfg,hw.preset)
+   if(hw.fastRTX&&hw.preset==='Ultra')cfg.goal=144
+}
+export function estimateRefresh(intervals){
+   const times=intervals.filter(ms=>ms>2&&ms<45).sort((a,b)=>a-b)
+   if(times.length<12)return null
+   const typical=times[Math.floor(times.length*.22)]
+   if(times.filter(t=>Math.abs(t-typical)<=typical*.075).length<times.length*.44)return null
+   const hz=1000/typical
+   const closest=[30,48,50,60,72,75,90,100,120,128,144,165,180,200,240,300,360].sort((a,b)=>Math.abs(a-hz)-Math.abs(b-hz))[0]
+   return Math.abs(closest-hz)<hz*.035?closest:Math.round(hz)
+}
+export function probeRefresh(hw){
+   if(!hw.webgpu||hw.soft||hw.mobile)return
+   const intervals=[]
+   let last=null
+   const frame=at=>{
+      if(document.hidden)return
+      if(last!==null)intervals.push(at-last)
+      last=at
+      if(intervals.length>=36){
+         hw.refresh=estimateRefresh(intervals)
+         return
+      }
+      requestAnimationFrame(frame)
+   }
+   requestAnimationFrame(frame)
+}
 export function probe(){
  const ctx=document.createElement('canvas').getContext('webgl2')
  const ext=ctx?.getExtension('WEBGL_debug_renderer_info')
@@ -37,14 +82,14 @@ export function probe(){
  const dedicated=/NVIDIA|GeForce|Radeon RX|RTX|Apple M|Arc A/i.test(gpu)
  const preset=soft?'Potato':mobile||cpu<=4||memory<4?'Low':heavy?'Ultra':dedicated?'High':/Intel\(R\) (HD|UHD)|Chrome OS/i.test(gpu)?'Low':'Medium'
  ctx?.getExtension('WEBGL_lose_context')?.loseContext()
- return {preset,cpu,memory,gpu,soft,webgl:!!ctx,webgpu:!!navigator.gpu,mobile}
+ return {preset,cpu,memory,gpu,soft,fastRTX:isFastRTX(gpu)&&!mobile,webgl:!!ctx,webgpu:!!navigator.gpu,mobile}
 }
 export const configKey='titan.solara.config.v1'
 export const subtitleLanguage=value=>value==='nl'?'nl':'en'
 export function preferences(hw,defaultsOnly=false){
  const initial={autoQuality:true,preset:hw.preset,...PRESETS[hw.preset],backend:'Auto',meter:0,volume:62,music:36,fx:75,mute:false,
    sensitivity:1,shake:32,invert:false,autoCam:true,fov:66,km:true,hud:true,guide:true,mini:true,subtitles:true,subtitleLanguage:'en',autoDialogue:true,compass:true,
-   fineHair:false,portraits:false,brightness:100,saturation:106,contrast:104,vignette:15,flashes:true,units:'km',reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+   fineHair:false,portraits:true,brightness:100,saturation:106,contrast:104,vignette:15,flashes:true,units:'km',reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
    bindings:{...DEFAULT_KEYS},autoSave:true,trafficAssist:true,steering:1,gamepad:true,touch:'Auto',mapRotate:true}
 
  try{
@@ -58,6 +103,7 @@ export function preferences(hw,defaultsOnly=false){
     }else if(typeof v!=='number'||Number.isFinite(c[k]))initial[k]=c[k]
   }
  }catch{}
+ if(initial.autoQuality&&hw.fastRTX&&initial.preset==='Ultra')initial.goal=144
  return initial
 }
 export function storePreferences(cfg){
@@ -68,7 +114,8 @@ export function applyPreset(cfg,preset){
  cfg.preset=preset
 }
 export class AutoScale {
- constructor(cfg){
+ constructor(cfg,hardware={}){
+  this.hardware=hardware
   this.cfg=cfg
   this.reset()
  }
@@ -84,7 +131,7 @@ export class AutoScale {
   if(this.cool>0)return
   this.frames++;this.total+=dt
   if(this.total>=1.15){
-   const ratio=this.frames/(this.total*Math.min(this.cfg.goal,this.cfg.limit||144))
+   const ratio=this.frames/(this.total*Math.min(this.cfg.goal,this.cfg.limit||360,this.hardware.refresh||360))
    const min=clamp(max*.55,.36,.67)
    if(ratio<.87){
     this.scale=clamp(this.scale-(ratio<.65?.1:.05),min,max)

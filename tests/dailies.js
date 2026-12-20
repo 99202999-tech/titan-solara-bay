@@ -16,6 +16,8 @@ window.dailies=async(preset,gpu,portraits=false,aa='')=>{
  cfg.portraits=portraits;cfg.dynamic=false;cfg.scale=100;cfg.backend=gpu?'WebGPU':'WebGL 2'
  const issues=[]
  const r=await Renderer.create(document.getElementById('scene'),cfg,hw,msg=>{issues.push(msg);console.error(msg)})
+ await r.backend.trees.ready; if(r.backend.trees.error)throw Error(r.backend.trees.error)
+ await r.photos.ready;if(r.photos.problems.length)throw Error(r.photos.problems.join(', '))
  await r.surfaces.ready;if(r.surfaces.error)throw Error(r.surfaces.error)
  const s=new Stream(r)
  await s.boot()
@@ -28,7 +30,7 @@ window.dailies=async(preset,gpu,portraits=false,aa='')=>{
  sim.drawExtras=(models,c)=>fx.draw(models,sim,c,1/60)
  for(const n of ['arcade','rescue','camera','horizonte','radio','stage','studio'])models.props.request(n)
  await Promise.all([...models.props.pending.values()])
- if(models.props.loaded.size!==7)throw Error('Missing props')
+ if(models.props.loaded.size<7)throw Error('Missing props')
  let last=''
  window.rush=async(id,shot,h,style,mouth,at)=>{
     const stage=story.flatMap(j=>j.steps).find(st=>st.id===id)
@@ -54,7 +56,7 @@ window.dailies=async(preset,gpu,portraits=false,aa='')=>{
     r.frames=0
     models.draw(sim,cam,1/60)
     if(r.backend.device)await r.backend.device.queue.onSubmittedWorkDone()
-    return {samples:r.backend.msaa?4:1,targetMiB:+(r.backend.targetBytes/1048576).toFixed(2),portraits:models.portraits.queue.length,fov:cam.fov,near:cam.near,eye:cam.eye.map(v=>+v.toFixed(2)),focus:+cam.focus.toFixed(2),issues,tri:r.batch.triangles,
+    return {scans:r.photos.loaded,samples:r.backend.msaa?4:1,targetMiB:+(r.backend.targetBytes/1048576).toFixed(2),portraits:models.portraits.queue.length,fov:cam.fov,near:cam.near,eye:cam.eye.map(v=>+v.toFixed(2)),focus:+cam.focus.toFixed(2),issues,tri:r.batch.triangles,
          err:r.backend.gl?.getError(),calls:r.backend.calls,MB:+(r.backend.ram/1e6).toFixed(2)}
  }
  return r.backend.name

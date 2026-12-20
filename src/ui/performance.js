@@ -17,7 +17,8 @@ export function summarize(durations){
 export function sample(r,world,sim){
  return {size:[r.w,r.h],scale:dec(r.auto.scale,2),triangles:Math.round(r.batch.triangles),instances:r.batch.length-1,drawCalls:r.backend.calls,
   chunks:world.active,detailed:world.upgrades.size,culling:world.occluded,pending:world.pending,
-  meshMiB:kb(r.backend.ram),renderTargetsMiB:kb(r.backend.targetBytes),heapMiB:performance.memory?kb(performance.memory.usedJSHeapSize):null,
+  gpuTimer:r.backend.timer?.kind||null,gpuMedianMs:r.backend.timer?.median()??null,
+  meshMiB:kb(r.backend.ram),sampleCount:r.backend.msaa?4:1,surfacesMiB:kb((r.photos?.bytes||0)+(r.surfaces?.bytes||0)+(r.backend.trees?.bytes||0)),scans:r.photos?.loaded||0,renderTargetsMiB:kb(r.backend.targetBytes),heapMiB:performance.memory?kb(performance.memory.usedJSHeapSize):null,
   vehicles:sim.vehicles.filter(v=>!v.hidden).length,people:sim.people.length}
 }
 export class Monitor {
@@ -63,11 +64,13 @@ export class Monitor {
    }
    const d=sample(r,stream,sim),s=summarize(this.buf)
    const v=`${r.w}×${r.h}  ·  ${Math.round(r.auto.scale*100)}%  ·  ${r.backend.bc?'BC1':'RGBA'}
-P95 ${s.p95ms} ms  ·  CPU ${dec(cpu)} ms
+P95 ${s.p95ms} ms · CPU ${dec(cpu)} ms
+GPU ${d.gpuMedianMs==null?'—':d.gpuMedianMs+' ms'} · Budget ${dec(goal,2)} ms
 ${d.drawCalls} calls · ${Math.round(d.triangles/1000)}k tris
 ${d.instances} instances · ${d.chunks} chunks
 ${d.culling} occluded · ${d.pending} queued
 Meshes ${d.meshMiB} · RT ${d.renderTargetsMiB} MiB
+Surfaces ${d.surfacesMiB} MiB · ${d.scans}/13 scans${d.sampleCount===4?' · 4× MSAA':''}
 ${d.heapMiB!=null?'JS '+d.heapMiB+' MiB · ':''}${d.vehicles} v · ${d.people} p`
    txt(pre,v)
  }
@@ -87,7 +90,7 @@ export class Run {
    this.sim=new Simulation(app.stream,app.cfg,fresh('sandbox'))
    this.sim.rules.freeze=true;this.sim.rules.police=false
    this.n=-1;this.rows=[];this.all=[];this.details=[];this.settings={}
-   for(const option of ['preset','scale','goal','dynamic','limit','draw','detail','shadow','reflection','ao','bloom','aa','blur','particles','traffic','people','textures','relief','clouds','ssr','shafts','dof','hdr','bounce'])this.settings[option]=app.cfg[option]
+   for(const option of ['preset','scale','goal','dynamic','limit','draw','detail','shadow','reflection','ao','bloom','aa','blur','particles','traffic','people','textures','scans','portraits','fineHair','relief','clouds','ssr','shafts','dof','hdr','bounce'])this.settings[option]=app.cfg[option]
    this.duration=8
    this.priming=1.4
    this.advance(app)
@@ -96,6 +99,8 @@ export class Run {
    this.n++;this.current=benchmarkScenes[this.n]
    if(!this.current)return
    const c=this.current,s=this.sim
+   app.r.backend.timer?.reset()
+   this.gpuSerial=app.r.backend.timer?.serial;this.gpu=[]
    this.elapsed=0;this.samples=[];this.minScale=Infinity;this.maxScale=0;this.submit=[]
    this.first=true
    s.moveTo(c.key,{...c,y:c.height})
@@ -108,6 +113,10 @@ export class Run {
  tick(app,dt,cpu){
    if(this.first){this.first=false;return false}
    if(this.elapsed>=this.priming){
+      const timer=app.r.backend.timer
+      if(timer&&timer.serial!==this.gpuSerial&&timer.latest!=null){
+        this.gpuSerial=timer.serial;this.gpu.push(timer.latest)
+      }
       this.samples.push(dt*1000);this.all.push(dt*1000);this.submit.push(cpu)
       this.minScale=Math.min(this.minScale,app.r.auto.scale)
       this.maxScale=Math.max(this.maxScale,app.r.auto.scale)
@@ -115,7 +124,8 @@ export class Run {
    this.elapsed+=dt
    by('bench-progress').style.width=100*clamp((this.n+this.elapsed/this.duration)/benchmarkScenes.length)+'%'
    if(this.elapsed>=this.duration&&this.samples.length){
-     this.rows.push({name:this.current.title,...summarize(this.samples),scaleMin:dec(this.minScale,2),scaleMax:dec(this.maxScale,2),
+     const timings=summarize(this.gpu)
+     this.rows.push({name:this.current.title,gpu:this.gpu.length?{samples:timings.frames,p50ms:timings.p50ms,p95ms:timings.p95ms}:null,...summarize(this.samples),scaleMin:dec(this.minScale,2),scaleMax:dec(this.maxScale,2),
          submitMeanMs:dec(this.submit.reduce((a,b)=>a+b,0)/this.submit.length,2),finalFrame:sample(app.r,app.stream,this.sim)})
      this.advance(app)
      if(!this.current)return true
