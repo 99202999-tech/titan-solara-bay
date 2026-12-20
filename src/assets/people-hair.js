@@ -1,5 +1,6 @@
 // Separate silhouettes around a shared scalp. Locks are swept ellipses with
 // a wide root and a tapered tip, including at the nape, facing the game camera.
+import {finishing,gleam} from './people-groom.js'
 import {TAU,unit,shade,mixColor} from '../core/math.js'
 import {sides,ink,dot,loft,surface,sweep,smooth} from './people-form.js'
 
@@ -10,11 +11,11 @@ const {cos,sin,abs}=Math
 // instead of crossing the interior of a lock.
 function highlights(m,s,rows,color,step=2){
   const n=rows.length-1,count=rows[0].length
-  const silver=s.role==='casual'&&!s.female||s.role==='office'&&s.female
+  const silver=s.slot===12||s.slot===14
   for(let j=0;j<count-1;j+=step){
     const value=sin(14.86*j+.14*count)
-    const glint=silver&&j%6===1?mixColor(color,0xf3ddd2,.54):
-      shade(color,value>0?1.19+.23*value:.83+.074*value)
+    const glint=silver&&j%6===2?mixColor(color,0xfff0df,.61):
+      value>-.21?gleam(s,color,.25+.237*value):shade(color,.74+.164*value)
     const strand=[]
     for(let i=0;i<=n;i++){
       const point=rows[i][j],next=rows[i][j+1]
@@ -23,12 +24,12 @@ function highlights(m,s,rows,color,step=2){
       const gx=b[0]-a[0],gy=b[1]-a[1],gz=b[2]-a[2]
       const normal=unit([gy*z-gz*y,gz*x-gx*z,gx*y-gy*x])
       const w=sin(Math.PI*(i+.61)/(n+1.22))**.59
-      const size=Math.hypot(x,y,z),half=Math.min(.211,(1.11+.42*value)/(size||1))*w
+      const size=Math.hypot(x,y,z),half=Math.min(.227,(.81+.35*value)/(size||1))*w
       const t=.51+.234*sin(4.11*i/n+8.84*j)
       const band=[t-half,t+half].map((u,v)=>{
-        const lift=.71+.58*v*w
+        const lift=.91+.51*v*w
         return [point[0]+x*u+normal[0]*lift,point[1]+y*u+normal[1]*lift,
-          point[2]+z*u+normal[2]*lift,mixColor(color,glint,.33+.63*w)]
+          point[2]+z*u+normal[2]*lift,mixColor(color,glint,.22+.714*w)]
       })
       strand.push(band)
     }
@@ -44,7 +45,7 @@ function groom(m,s,coarse,loop=false,cap=0){
   for(let i=0;i<rows.length;i++){
     for(let j=0;j<rows[i].length;j++){
       const p=rows[i][j]
-      const ripple=.042*sin(j*4.728+i*.35)+.051*cos(j*1.661-.12*i)
+      const ripple=.068*sin(j*4.728+i*.296)+.084*cos(j*1.661-.084*i)
       p[3]=shade(p[3]??s.hair,1+ripple)
       if(loop&&s.slot===10){
         const distance=(rows[i].length-j-4.3-i*.13)/1.22
@@ -317,5 +318,8 @@ export function haircut(m,s,tail=m,slot=-1){
   else if(s.cut==='fade')crop(m,s)
   else if(s.cut==='bob')bob(m,s)
   else cap(m,s)
-  if(s.film)trimHair(m,s)
+  if(s.film){
+    trimHair(m,s)
+    finishing(m,s)
+  }
 }

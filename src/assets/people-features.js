@@ -42,10 +42,10 @@ const measurements=[
 export function features(style,s){
   const [age,width,jaw,cheek,nose,breadth,spacing,tilt,open,iris,mouth,lip,smile]=measurements[style]||measurements[0]
   const older=clamp((age-30)/26),f=s.female
-  const eye=open*.862
-  const half=(f?15.93:15.65)+(spacing-32)*.12
+  const eye=open*(f?1.029:1.021)
+  const half=(f?16.42:16.07)+(spacing-32)*.133
   const eyeY=84.7-.81*older
-  const eyeDepth=88.83+.18*cheek
+  const eyeDepth=89.06+.18*cheek
   const slope=.21
   const edge=sqrt(20*20-half*half)
   const lidAngle=Math.atan2(eye,sqrt(400-eye*eye)-edge+1.18)+
@@ -57,11 +57,11 @@ export function features(style,s){
     const orbit=center.map((v,i)=>v-edge*front[i])
     return {d,axis,up,front,center,orbit}
   })
-  const mouthY=21.3-1.7*older
+  const mouthY=21.6-1.7*older
   const corner=95.91-.37*(mouth-24)
   return {style,age,width,jaw,cheek,nose,breadth,spacing,tilt,eye,iris,mouth,lip,smile,
     older,f,half,eyes,eyeY,eyeDepth,edge,lidAngle,mouthY,corner,
-    hinge:[0,mouthY+smile,-corner],lowerHinge:[0,mouthY+smile-3.61,-corner]}
+    hinge:[0,mouthY+smile,-corner],lowerHinge:[0,mouthY+smile-3.61,3.7-corner]}
 }
 
 // Height, half width, depths from midline to temple and rear projection.
@@ -148,10 +148,10 @@ export function skinSurface(m,s,p){
     // Malar fat pads, brow ridges, recessed sockets, chin and smile folds.
     z+=p.cheek*bell(u-46,16)*bell(y-64,11)
     z+=1.38*bell(u-30,15)*bell(y-103,6)
-    z-=.25*bell(u-p.spacing,13)*bell(y-p.eyeY,7.8)
-    z+=4.41*bell(u-p.spacing,14.4)*bell(y-75,8.51)
+    z-=.96*bell(u-p.spacing,13)*bell(y-p.eyeY,7.9)
+    z+=3.72*bell(u-p.spacing,14.4)*bell(y-74,8.3)
     z+=1.3*bell(u-12,9)*bell(y+4,10)
-    z-=3.3*bell(u,p.mouth*.89)*bell(y-p.mouthY,8.5)
+    z-=4.18*bell(u,p.mouth*.92)*bell(y-p.mouthY+.73,8.6)
     z+=.91*bell(u,17)*bell(y-13,5.11)
     z-=(.048+p.older*.72)*bell(u-25+(y-31)*.67,3.19)*bell(y-31,16)
     z-=(.097+p.older*.51)*bell(u-34,12)*bell(y-72-.007*(u-31)**2,2.2)
@@ -166,7 +166,8 @@ export function skinSurface(m,s,p){
     c=blend(c,0xd36556,.12*bell(a,13)*bell(y-52,6))
     c=blend(c,0x572a31,.148*bell(u-p.spacing,19)*bell(y-p.eyeY,10))
     c=blend(c,0x74312e,.195*bell(a-12,3.6)*bell(y-47,4))
-    c=blend(c,0x52242b,.066*bell(u,14)*bell(y-10,4))
+    c=blend(c,0x52242b,.089*bell(u,15)*bell(y-11,4))
+    c=blend(c,0x922926,.142*bell(u-p.mouth+2.3,4)*bell(y-p.mouthY-1,4.7))
     const fold=bell(u-25+(y-31)*.67,2.4)*bell(y-31,16)
     c=blend(c,0x633026,fold*(.021+.102*p.older))
     if(beard||stubble){

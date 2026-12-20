@@ -276,6 +276,14 @@ test('Dialogue close-ups use bounded meshes and physically occlude both pupils d
       assert.ok(!pupilCovered(parts,portrait,side))
       assert.ok(pupilCovered(parts,closed,side))
     }
+    for(const target of [[-1.11,1.56,-.92],[.21,1.12,-.83],[1.3,1.87,-1.27]]){
+      const shut=aimGaze(style,pose(style,-1,'listen',phase),target)
+      const open=aimGaze(style,pose(style,-1,'listen',phase+1.12),target)
+      for(const side of ['L','R']){
+        assert.ok(pupilCovered(parts,shut,side))
+        assert.ok(!pupilCovered(parts,open,side))
+      }
+    }
   }
 })
 

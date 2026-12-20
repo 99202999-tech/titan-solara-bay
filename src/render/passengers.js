@@ -41,13 +41,13 @@ function bench(m,key){
   const cloth=cab?0x78483b:0x323846,piping=cab?0x985e43:0x545e6d,base=0x20232b
   m.box(0,rim-.068,z+.261,1.596,.088,.546,base,11)
   m.box(0,h-.06,z-.226,1.48,.142,.466,cloth,11)
-  m.box(0,h+.191,z,1.478,.498,.144,base,11,.166)
+  m.box(0,h+.205,z,1.478,.508,.144,base,11,.166)
   for(const s of [-1,1]){
     m.box(s*.808,h+.069,z-.18,.119,.586,z-.06,base,11)
     m.box(s*.749,h+.228,z-.207,.073,.064,.454,cloth,11)
     for(const k of [.056,.245,.482,.638]){
       const x=s*k
-      m.ellipsoid([x,h+.214,z-.052],[.133,.26,.092],8,5,cloth,11,.166)
+      m.ellipsoid([x,h+.214,z-.052],[.132,.217,.092],8,5,cloth,11,.166)
       m.tube([x,h+.018,z-.177],[x,h+.401,z-.103],.006,5,piping,11)
     }
     const x=s*.417
@@ -75,11 +75,22 @@ export function passengerShell(models,car,root,opening,windowSide){
 
 // Lap-and-shoulder webbing from the outside shoulder to the centre buckle.
 // Modelled in the seated rig's frame so the belt follows braking and cornering.
-function belt(m,side=1){
-  const path=[[.256,.59,.133],[.177,.564,-.073],[.123,.514,-.137],
-    [.017,.385,-.155],[-.115,.21,-.135],[-.191,.11,-.099],[-.209,.067,.017]]
-  const edge=(i,s)=>[side*(path[i][0]+s*.017),path[i][1]-s*.013,path[i][2]]
-  for(let i=1;i<path.length;i++)m.quad(edge(i-1,-1),edge(i-1,1),edge(i,1),edge(i,-1),0x242530,MAT.CLOTH)
+function belt(m,side=1,vest=false){
+  const extra=vest?.017:0
+  const path=[[.256,.59,.133],[.175,.557,-.046],[.129,.49,-.099-extra],
+    [.072,.435,-.131-extra],[.017,.385,-.135-extra],[-.045,.313,-.108-extra],
+    [-.088,.26,-.095-extra],[-.132,.21,-.072-extra],[-.168,.135,-.029],[-.209,.067,.017]]
+  // Give the webbing actual thickness when seen edge-on from the cockpit.
+  const edge=(i,s,back=0)=>{
+    const [x,y,z]=path[i]
+    return [side*(x+s*.017),y-s*.013,z+x*s*.067+back]
+  }
+  for(let i=1;i<path.length;i++){
+    m.quad(edge(i-1,-1),edge(i-1,1),edge(i,1),edge(i,-1),0x242530,MAT.CLOTH)
+    for(const s of [-1,1]){
+      m.quad(edge(i-1,s),edge(i,s),edge(i,s,.005),edge(i-1,s,.005),0x141721,MAT.CLOTH)
+    }
+  }
   m.box(-.209*side,.067,.026,.057,.089,.059,0x151721,MAT.RUBBER)
   m.box(-.209*side,.113,.025,.039,.014,.037,0xb73b29)
 }
@@ -117,7 +128,8 @@ export function drawPassenger(models,rider,cam){
   if(d>85||a.action==='sit'&&d>21||!models.r.visible(a.x,a.y+.6,a.z,1.45))return
   if(a.action==='sit'){
     models.person(a,true,rider.mount)
-    models.r.batch.instance(models.get('lap-belt',belt),rider.mount,MAIN)
+    const strap=models.get(rider.electrician?'vest-belt':'lap-belt',m=>belt(m,1,rider.electrician))
+    models.r.batch.instance(strap,rider.mount,MAIN)
     if(cam.first&&rider.driver){
       const car=rider.car
       models.r.batch.instance(models.get('rear:'+car.key,m=>bench(m,car.key)),car.model,MAIN)

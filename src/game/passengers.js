@@ -33,7 +33,8 @@ function passenger(sim,q){
   const {job}=q,isa=job.id==='story-9',electrician=job.id==='story-4'
   const stop=job.steps.findLastIndex(s=>s.type==='stop'),a=job.steps[0],b=job.steps[stop]
   const style=isa?crew.skye.style:electrician?7:fares[Math.floor(hash(a.x,b.z,a.z+b.x)*fares.length)]
-  const from=isa?at(sim,10.5,a.z):electrician?at(sim,-847.6,467.54):curb(sim,a)
+  // Hotel Mirage stands on the north-east corner of the intersection.
+  const from=isa?at(sim,10.5,a.z):electrician?at(sim,-832.4,467.54):curb(sim,a)
   const beacon=job.steps.at(-1)
   const to=isa?at(sim,beacon.x,beacon.z):curb(sim,b)
   const actor={...from,style,accent:electrician?0x32b7a2:undefined,dir:heading(from,a),phase:0}
@@ -192,7 +193,7 @@ export function tickPassengers(sim,dt){
   let r=sim.passenger
   // A finished fare gets a short farewell even after the reward card closes.
   if(r&&r.trip!==q&&(q||sim.save.stats.taxis<=r.serial||r.age>16))r=null
-  if(!r&&(!q||!supported(q.job.id))||sim.jobs.stage?.who==='skye'){sim.passenger=null;return}
+  if((!r&&(!q||!supported(q.job.id)))||sim.jobs.stage?.who==='skye'){sim.passenger=null;return}
   if(!r)r=sim.passenger=passenger(sim,q)
   const {step,job}=r.trip
   const goal=!step?'pickup':step<=r.stop?'seat':'drop',leaving=goal==='drop'

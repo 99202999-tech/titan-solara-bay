@@ -67,6 +67,7 @@ for(const [id,hz] of [['work-0',30],['story-4',60],['story-9',30]]){
     const sim=begin(id),r=sim.passenger,v=sim.vehicle,shape=VEHICLES[v.key]
     onVerge(sim,r.from);onVerge(sim,r.to)
     if(id==='story-9')assert.equal(r.actor.style,crew.skye.style)
+    if(id==='story-4')assert.ok(r.from.x> -840&&r.from.z<480,'The electrician waits on the Hotel Mirage corner')
     park(sim)
     const seen=new Set()
     const sample=()=>{
@@ -143,6 +144,22 @@ test('A rider waits for crossing traffic and resumes walking without a teleport'
   }
   assert.ok(waited&&entered)
   inSeat(sim)
+})
+
+test('A loan car and its passenger survive a story checkpoint without unlocking the car',()=>{
+  const sim=game('story',empty)
+  sim.save.story=4
+  assert.ok(sim.jobs.start('story-4'))
+  step(sim,.04)
+  park(sim,-832.4,471.5,-Math.PI/2)
+  step(sim,.76)
+  sim.vehicle.damage=.14;sim.jobs.hit(.14)
+  const loaded=game(normalize(JSON.parse(JSON.stringify(sim.snapshot())),'story'),empty)
+  assert.equal(loaded.vehicle.owner,'loan')
+  assert.equal(loaded.vehicle.damage,.14)
+  assert.equal(loaded.save.garage.cab,undefined)
+  assert.ok(loaded.passenger.electrician)
+  inSeat(loaded)
 })
 
 test('A damaged cab carries the same passenger through a moving save, an F exit, a parked save and re-entry',()=>{

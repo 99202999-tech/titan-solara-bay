@@ -2459,7 +2459,7 @@ function carCabin(m,key) {
     bezel(m,mx,my,mz+.049,.184,big?.154:.101,.03,TRIM,10,.011,-s*.241);
     bezel(m,mx,my,mz+.055,.165,big?.133:.082,.023,0x6a8299,3,0,-s*.241);
     ray(m,[s*width,lip,z-.706],[mx,my-.036,mz],.024,TRIM,10);
-    seat(m,[-s*x,eye-.588,z+.12],sport,classic);
+    seat(m,s>0&&(key==='cab'||key==='dune')?doorSpec(key,1).seat:[-s*x,eye-.588,z+.12],sport,classic);
   }
   // Rear-view mirror and bracket. No HUD numbers are baked into the model.
   const mx=x+.293;
