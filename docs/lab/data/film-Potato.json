@@ -1,0 +1,60 @@
+{
+  "preset": "Potato",
+  "gpu": false,
+  "width": 960,
+  "height": 540,
+  "notes": [
+    {
+      "step": 2,
+      "choice": "rafa",
+      "clips": 11
+    }
+  ],
+  "response": [
+    [
+      "pier-01.ogg",
+      200
+    ],
+    [
+      "pier-02.ogg",
+      200
+    ],
+    [
+      "pier-03.ogg",
+      200
+    ],
+    [
+      "pier-04.ogg",
+      200
+    ],
+    [
+      "pier-05.ogg",
+      200
+    ],
+    [
+      "negen.ogg",
+      200
+    ],
+    [
+      "pier-answer.ogg",
+      200
+    ],
+    [
+      "pier-09.ogg",
+      200
+    ],
+    [
+      "pier-10.ogg",
+      200
+    ],
+    [
+      "pier-12.ogg",
+      200
+    ],
+    [
+      "pier-13.ogg",
+      200
+    ]
+  ],
+  "errors": []
+}

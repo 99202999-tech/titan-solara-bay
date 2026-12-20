@@ -1,0 +1,24 @@
+{
+  "width": 1024,
+  "height": 576,
+  "preset": "Potato",
+  "gpu": false,
+  "warnings": [
+    "[.WebGL-0x3bd401795c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x3bd401795c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x3bd401795c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x3bd401795c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "errors": [],
+  "scenes": 12,
+  "played": [
+    "pier",
+    "live"
+  ],
+  "saved": {
+    "trust": "rafa",
+    "chair": "invite",
+    "isa": "witness",
+    "ending": "studio"
+  }
+}

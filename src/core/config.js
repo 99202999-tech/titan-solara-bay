@@ -94,7 +94,15 @@ export function preferences(hw,defaultsOnly=false){
 
  try{
   const c=!defaultsOnly&&JSON.parse(localStorage.getItem(configKey))
-  if(c&&!Object.hasOwn(c,'probe')&&PRESETS[c.preset])initial.probe=PRESETS[c.preset].probe
+  // Earlier profiles predate environment probes and scanned surfaces.
+  // Choose new defaults from the saved preset, not the current adapter:
+  // a manual Low profile on a fast laptop must stay inexpensive.
+  if(c&&typeof c==='object'){
+    const previous=Object.hasOwn(PRESETS,c.preset)?PRESETS[c.preset]:null
+    for(const k of ['probe','scans']){
+      if(!Object.hasOwn(c,k))initial[k]=previous?.[k]??0
+    }
+  }
   if(c&&typeof c==='object')for(const [k,v] of Object.entries(initial)){
     if(typeof c[k]!==typeof v)continue
     if(k==='subtitleLanguage'){
@@ -122,18 +130,28 @@ export class AutoScale {
  }
  reset(){
    this.scale=this.cfg.scale*.01
-   this.total=0;this.frames=0;this.up=0;this.cool=1
+   this.total=0;this.frames=0;this.up=0;this.cool=1;this.slow=0
  }
  sample(dt){
   const max=this.cfg.scale*.01
   if(!this.cfg.dynamic){this.scale=max;return}
-  if(dt>0.85||dt<=0)return
+  if(!Number.isFinite(dt)||dt<=0||dt>=30){this.slow=0;return}
+  // Ignore single shader/streaming stalls. A continuously overloaded
+  // graphics driver can take longer than the ordinary sampling window
+  // to draw one frame. It still needs to be able to lower the resolution.
+  const min=Math.min(max,clamp(max*.55,.36,.67))
+  this.slow=dt>.115?this.slow+1:0
+  if(this.slow>=4&&this.scale>min){
+    this.scale=Math.max(min,this.scale*.76)
+    this.up=0;this.frames=0;this.total=0;this.slow=0;this.cool=.4
+    return
+  }
+  if(dt>0.85)return
   this.cool-=dt
   if(this.cool>0)return
   this.frames++;this.total+=dt
   if(this.total>=1.15){
    const ratio=this.frames/(this.total*Math.min(this.cfg.goal,this.cfg.limit||360,this.hardware.refresh||360))
-   const min=clamp(max*.55,.36,.67)
    if(ratio<.87){
     this.scale=clamp(this.scale-(ratio<.65?.1:.05),min,max)
     this.up=0;this.cool=.45

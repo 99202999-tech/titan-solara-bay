@@ -1,0 +1,36 @@
+{
+  "log": {
+    "stamps": {
+      "stamps": 11,
+      "photo": false,
+      "complete": false,
+      "track": true
+    },
+    "photo": {
+      "stamps": 63,
+      "photo": true,
+      "complete": false,
+      "track": true
+    },
+    "result": {
+      "stamps": 63,
+      "photo": true,
+      "complete": true,
+      "track": false
+    }
+  },
+  "errors": [],
+  "warnings": [
+    "[.WebGL-0x154c01adec00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x154c01adec00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x154c01adec00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x154c01adec00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "voices": [
+    "/cues/pier/turn-1.ogg",
+    "/cues/pier/turn-7.ogg",
+    "/cues/pier/turn-8.ogg",
+    "/cues/pier/turn-9.ogg",
+    "/cues/pier/turn-10.ogg"
+  ]
+}

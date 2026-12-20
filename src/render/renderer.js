@@ -189,7 +189,9 @@ export class Renderer {
  end(){
    const b=this.backend
    b.timer.start(this.cfg.meter===2||this.measuring)
-   b.render(this.batch,{faces:this.probe.faces,cast:!!this.cfg.shadow,main:this.u.data,mirror:this.mirror?this.v.data:null})
+   const cfg=this.cfg
+   const compact=cfg.detail<.8&&!cfg.hdr&&!cfg.shadow&&!cfg.probe&&!cfg.reflection&&!cfg.ssr&&!cfg.scans&&!wantsMSAA(cfg.aa)
+   b.render(this.batch,{compact,faces:this.probe.faces,cast:!!this.cfg.shadow,main:this.u.data,mirror:this.mirror?this.v.data:null})
    b.timer.finish()
    this.frames++
  }

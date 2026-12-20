@@ -45,44 +45,46 @@ footer{padding:32px 0 55px;border-top:1px solid #fff3}
 <header><div>TITAN <em>Solara Bay</em></div><a class="cta" href="../">Speel in Chrome ↗</a></header>
 <section>
 <small>01 &nbsp; / &nbsp; Grafische vergelijking</small>
-<h1>Solara in nieuw licht</h1>
-<p>Sleep over het beeld om twee versies van dezelfde 3D-scène te vergelijken. Chrome heeft beide opnamen op <b>1920 × 1080</b> gerenderd met WebGL 2 en het profiel High. De positie, het tijdstip en de kijkrichting zijn gelijk. De beelden zijn voor deze pagina als WebP opgeslagen.</p>
+<h1>Een gezicht voor Solara</h1>
+<p>Sleep over het beeld om de eerdere en latere ontwikkelversie te vergelijken. Chrome tekende beide opnamen in 3D met WebGPU op <b>1920 × 1080</b> met het profiel High. De test gebruikt vaste camerastanden en gesimuleerde tijdstippen, zodat je de nieuwe materialen en Blender-modellen kunt bekijken zonder de camera te verplaatsen.</p>
 <nav id="tabs" aria-label="Locaties"></nav>
-<figure id="compare"><img id="after" alt="Nieuwe versie"><img id="before" alt="Eerdere versie"><span>Voor</span><span>Na</span><i>↔</i><input id="slider" aria-label="Aandeel van de eerdere opname" type="range" min="0" max="100" value="39"></figure>
+<figure id="compare"><img id="after" alt="Nieuwe versie"><img id="before" alt="Eerdere versie"><span>Voor</span><span>Na</span><i>↔</i><input id="slider" aria-label="Aandeel van de eerdere opname" type="range" min="0" max="100" step="1" value="39"></figure>
 <div class="row"><b id="legend"></b><div><a id="rawBefore" target="_blank" rel="noopener">Voor ↗</a><a id="rawAfter" target="_blank" rel="noopener">Na ↗</a></div></div>
-<p>De referentie komt uit de eerdere speelbare ontwikkelversie. Bij een camerawissel kon die nog bewegingsonscherpte van de vorige scène tonen. Dat zie je vooral bij de nachtbeelden. De nieuwe versie wist de bewegingshistorie bij een sprong. De vaste testcamera gebruikt een vereenvoudigde populatie en toont geen HUD of dynamische deeltjes.</p>
+<p>De vergelijkingen tonen verschillende momenten in de ontwikkeling. De personages zijn in beide versies al geanimeerd. De latere opnamen gebruiken in Blender afgewerkte gezichten en kleding. De stadsbeelden laten onder meer gevels, wegdek en bomen zien. De scènes zijn vooraf geladen voor de opname. Tijdens vrij rijden worden de onderdelen onderweg opgehaald.</p>
 </section>
 <section>
 <small>02 &nbsp; / &nbsp; Prestaties</small><h2>Vijf scènes in Chrome</h2>
-<p>Een rondrit van ongeveer 40 seconden voert langs boulevard, brug, avondspits in de regen, bergpas en baai. De eerste 1,4 seconde per scène telt niet mee. De test gebruikt de echte tijd tussen animatieframes. Het gemiddelde is het aantal gemeten frames gedeeld door de gemeten tijd. P95 toont de beeldtijd waar 95% van de frames onder of op zat.</p>
-<aside><strong>Gemeten met softwareweergave.</strong> Google Chrome for Testing 159 op Linux met SwiftShader en een cloudcomputer met vier CPU-kernen als limiet. WebGPU draait hier ook op de CPU. Er liepen tijdens delen van de test ook andere controles op deze computer. De uitkomsten voorspellen de prestaties van je eigen GPU niet. De dynamische schaal verlaagt het interne aantal pixels tijdens zware scènes.</aside>
-<div class="table"><table><thead><tr><th>Profiel</th><th>Engine</th><th>Venster</th><th>Schaal</th><th>Frames</th><th>Gem. FPS</th><th>P95</th><th>Data</th></tr></thead><tbody id="results"></tbody></table></div>
-<p>Een eerdere ontwikkelrun op een venster van 1280 × 720 mat 11,77 FPS met Potato en 6,35 FPS met Low. De tabel toont de nieuwe metingen met de productiebuild. De schaal is het werkelijk waargenomen bereik in de meetperioden. Bij weinig frames is de uitkomst extra gevoelig voor uitschieters. De High-meting op WebGPU telt slechts vijf frames op volledige resolutie, één per scène. Deze run laat vooral de grens van softwareweergave zien. Op softwareweergave kan een trage scène veel langer dan acht seconden duren. De JSON bevat de afzonderlijke scènes, resoluties, objectaantallen en tijdmetingen. De GPU- en geheugentellers in het spel zijn deels schattingen.</p>
-<div class="grid"><article><h3>Chromebook · 8 GB</h3><p>Begin met Low, WebGL 2 en een doel van 30 FPS. Gebruik Potato als de frametijden te hoog blijven. Er is geen Chromebook-meting uitgevoerd.</p></article>
-<article><h3>GeForce RTX 4070 Laptop</h3><p>Probeer High of Ultra via WebGPU. Meet eerst met een doel van 60 FPS en verhoog daarna de limiet tot 144. Extreme en Cinematic vragen veel meer geheugen en rekentijd. Deze laptop is niet getest.</p></article>
-<article><h3>Zelf meten</h3><p>Open Instellingen → Prestaties → Start prestatietest. De rit gebruikt tijdelijke spelgegevens en bewaart lokaal een exporteerbaar resultaat. Wissel tijdens het spelen met de toets &#96; tussen FPS, detailweergave en uit.</p></article></div>
+<p>Een rondrit van ongeveer 40 seconden voert langs boulevard, brug, avondspits in de regen, bergpas en baai. De test reserveert 1,4 seconde opwarmtijd per scène en meet de tijd tussen de animation callbacks van Chrome, inclusief vertraging door de renderer. De P95 geeft de tijd waarbinnen 95% van de gemeten frames klaar was.</p>
+<aside><strong>Gemeten met softwareweergave.</strong> Google Chrome for Testing 159 op Linux met SwiftShader en een cloudcomputer met een limiet van vier CPU-kernen. Ook WebGPU draait hier op de CPU. De Chromebook en de RTX 4070 Laptop zijn niet gemeten.</aside>
+<div class="table"><table><thead><tr><th>Profiel</th><th>Wijziging</th><th>Engine</th><th>Venster</th><th>Schaal</th><th>Frames</th><th>Gem. FPS</th><th>P95</th><th>Data</th></tr></thead><tbody id="results"></tbody></table></div>
+<p>De kolom <b>Wijziging</b> vergelijkt per profiel één rit vóór en één rit na de lichtere belichting en de correctie van de dynamische resolutie. De schaal toont welk deel van de breedte en hoogte de 3D-renderer gebruikte. De beeldkwaliteit verandert dus mee. Andere processen en het inladen van de wereld hebben invloed op de timing. Het aantal metingen is te klein voor een betrouwbare voorspelling van de prestaties op andere computers.</p>
+<div class="grid"><article><h3>Chromebook · 8 GB</h3><p>Begin met Low, WebGL 2 en een doel van 30 FPS. Gebruik Potato als de frametijden te hoog blijven. Houd de dynamische resolutie ingeschakeld.</p></article>
+<article><h3>GeForce RTX 4070 Laptop</h3><p>Probeer Ultra via WebGPU. Meet met een doel van 60 FPS en probeer vervolgens 1080p · 144 Hz. Extreme en Cinematic vragen veel meer geheugen en rekentijd.</p></article>
+<article><h3>Zelf meten</h3><p>Open Settings → Benchmark → Run benchmark. De rit gebruikt tijdelijke spelgegevens en bewaart lokaal een exporteerbaar resultaat. Wissel tijdens het spelen met de toets &#96; tussen FPS, detailweergave en uit.</p></article></div>
 </section>
 <section>
-<small>03 &nbsp; / &nbsp; Spel en wereld</small><h2>Van de pier tot de bergpas</h2>
-<p>20 gebieden en 101,58 km wegennet, inclusief tunnel, brug en industrie. Van 1.183 gebouwen hebben er 13 een speelbaar interieur. De wereld wordt per tegel van 120 meter verfijnd. De plaatsing van gebouwen en vegetatie is reproduceerbaar.</p>
+<small>03 &nbsp; / &nbsp; Spel en wereld</small><h2>De verdwenen uitzending</h2>
+<p>Rafa wacht op de pier met een bandopname uit 1969. Volg de route en stap bij hem uit met <b>F</b>. Loop naar hem toe en druk op <b>E</b>. De spraak is Engels. Druk tijdens het gesprek op <b>C</b> voor Engelse of Nederlandse ondertitels of om de tekst uit te zetten. Je kunt je keuze ook vastleggen in Settings → Audio.</p>
 <div class="grid" id="gallery"></div>
-<p>Het opdrachtenboek bevat 19 verhaalmissies, 32 races op de weg, onverhard, op het water en in de lucht, 12 uitdagingen, 6 wisselende opdrachten en 18 fotolocaties. Daarbuiten zijn er 64 cassettes, 16 snelheidsmetingen en 22 prestaties. De totale speeltijd is niet gemeten.</p>
-<p>Spelvoortgang wordt lokaal in je browser opgeslagen. Gebruik <b>Instellingen → Opslag</b> om je verhaal of sandbox naar een ander apparaat over te brengen. Bewaar foto's apart. De back-up van het project bevat de spelcode en assets. Je persoonlijke voortgang blijft op je eigen apparaat.</p>
+<p>De game heeft 19 verhaalmissies, 32 races op de weg, onverhard, op het water en in de lucht, 12 uitdagingen, 6 wisselende opdrachten en 18 fotolocaties. Ga voor <b>The Seventh Face</b> te voet langs de zes kraampjes van South Pier. Vraag naar Hal en maak een foto met het reuzenrad op de achtergrond. De totale speeltijd is niet gemeten.</p>
+<p>Je voortgang staat lokaal in je browser. Met <b>Settings → Saves</b> kun je je verhaal of sandbox overzetten naar een ander apparaat. Bewaar foto's apart. De projectback-up bewaart de spelcode en de modellen. Je eigen voortgang blijft op je apparaat.</p>
 </section>
-<section><small>04 &nbsp; / &nbsp; Verificatie</small><h2>Getest en afgebakend</h2>
+<section>
+<small>04 &nbsp; / &nbsp; Verificatie</small><h2>Tests en grenzen</h2>
 <ul>
-<li><strong>93 geslaagde tests</strong> in de uitgebreide Node.js-testrun. De automatische bestuurder behaalt de gouden tijd in 32 races met stuurinput op 30 simulatiestappen per seconde en zonder willekeurig omgevingsverkeer. Bij de 19 verhaalscripts plaatst een test de speler bij de doelen en controleert onder meer voorwaarden, uitbetaling en opslag. Dat is geen doorlopende menselijke speelsessie. <a href="tests.txt">Volledig log ↗</a></li>
-<li>Google Chrome heeft de vijf shaderprogramma’s op WebGPU en WebGL 2 gecompileerd. Voor alle zeven vaste profielen zijn echte 3D-scènes op WebGL 2 getekend. Er zijn ook WebGPU-opnamen op High en Extreme. De 1080p-controle op High omvatte 15 locaties en camerastanden.</li>
-<li>De browsertests controleren onder meer de kaart, de speelhal, het hoofdmenu, de radio, het opslaan van instellingen en het opnieuw openen van de garage. De effectentest bevat 11.520 simulatiestappen en controleert onder meer opspattend water, bandensporen en beschutting tegen regen.</li>
-<li>In Sandbox → Pauze → Samen rijden kunnen twee spelers een directe WebRTC-verbinding maken met privé uitgewisselde codes. De overdracht van posities en voertuigen is tussen twee lokale Chrome-pagina’s getest. Verkeer en missies draaien per speler. Werking over internet is niet gegarandeerd.</li>
+<li>De uitgebreide ontwikkeltest leverde <strong>TESTCOUNT geslaagde tests</strong> in Node.js op. De automatische bestuurder gebruikt stuurinput zonder willekeurig omgevingsverkeer. Bij de verhaalscripts plaatst een test de speler bij de doelen en controleert daar voorwaarden, uitbetaling en opslag. <a href="tests.txt">Volledig logboek ↗</a></li>
+<li>In de simulatiestressproef werden STRESS_ticks stappen en STRESS_crashes botsingen verwerkt. De hoogste aantallen tegelijk waren STRESS_maxTraffic voertuigen en STRESS_maxPopulation personen. De mediane rekentijd per gemeten stap was STRESS_medianMs ms. De P95 bedroeg STRESS_p95Ms ms. Deze meting is zonder tekenen van het beeld en tijdens gedeeld CPU-gebruik gedaan.</li>
+<li>Chrome compileerde de negen hoofdprogramma’s voor WebGPU en WebGL 2. De diepteproef vergeleek 810 samples. Er zijn aparte controles voor het wisselen van antialiasing en spiegeling op <a href="readout-gpu.json">WebGPU</a> en <a href="readout-gl.json">WebGL 2</a>.</li>
+<li>De browsertests gebruikten onder meer een eerder opslagpunt op de pier. Bekijk de resultaten voor <a href="film-Potato.json">Rafa en de taalkeuze</a>, <a href="pier-Potato-resume.json">hervatten na een antwoord</a>, <a href="replay-Potato.json">scènes terugkijken</a>, <a href="seventh-Potato.json">fotograferen en het reuzenrad</a> en <a href="studio.json">de Unity-bandrecorder</a>.</li>
+<li>In Sandbox kun je twee spelers via WebRTC koppelen met privé uitgewisselde codes. De verbinding ondersteunt samen rondrijden. Er is geen centrale spelserver of relay. Sommige netwerken blokkeren de directe verbinding.</li>
 </ul>
 <div id="validation"></div>
-<p><strong>Technische grenzen.</strong> De renderer ondersteunt onder meer HDR-buffers waar beschikbaar, dynamische schaduwen, spiegeling op water, schermruimtereflecties op natte wegen vanaf Ultra, omgevingsschaduw, volumetrische wolken, lichtstralen en scherptediepte. Indirect licht en glasreflecties zijn benaderingen. Reliëf gebruikt normal mapping en parallax. De hoogste twee profielen laden twee atlaskaarten van 4096² met elk vier materiaalvlakken. Het 3D-beeld blijft begrensd tot 1920 × 1080. Geen path tracing of temporele upscaling.</p>
+<p><strong>Technische grenzen.</strong> De renderer ondersteunt onder meer HDR-buffers, dynamische schaduwen, spiegeling op water en nabije objecten, schermruimtereflecties op natte wegen, diepteonscherpte en atmosferische verstrooiing. Resolutie en beeldsnelheid hangen af van de hardware. De maximale 3D-resolutie is 1920 × 1080 met behoud van beeldverhouding. Het spel biedt geen path tracing, DLSS of ingebouwde framegeneratie.</p>
 </section>
-<footer><a href="../">← Terug naar TITAN</a><a href="../downloads/">Download broncode ↗</a></footer>
+<footer><a href="../">← Terug naar TITAN</a><a href="../atelier/">3D-collectie ↗</a><a href="../downloads/">Download broncode ↗</a></footer>
 <script>
 const $=id=>document.getElementById(id)
-const scenes=[['spawn','Boulevard','Zonlicht, schaduw en reliëf in asfalt en straattegels'],['night','Neon','Gevelverlichting, ruiten en zicht in de regen'],['downtown','Centrum','Kozijnen, luifels en de verlichting tussen gebouwen'],['sea','Baai','Spiegeling, wolken en atmosferisch licht'],['forest','Bergpas','Berm, begroeiing en markering bij de splitsing'],['bridge','Brug','Water, staalkabels en licht boven de horizon']]
+const scenes=[["pier.face","Alex","De chauffeur bij de pier, met een nieuw gezicht en een gedragen jack"],["pier.close","Rafa","Baard, bril, medaillon en linnen overhemd van Rafa"],["spawn","Boulevard","Een nieuwe carrosserie, breder bladerdek en gescand asfalt"],["gold","Vista","Hotelbalkons, verf en details langs de rijbaan"],["forest","Bergpas","Steenlagen en reliëf in de bodem"],["night","Avondspits","Winkels, kozijnen en reflecties op het natte wegdek"]]
 for(const [id,title,note] of scenes){
  const b=document.createElement('button');b.textContent=title
  b.onclick=()=>{
@@ -95,12 +97,12 @@ for(const [id,title,note] of scenes){
 }
 $('tabs').firstChild.click()
 $('slider').oninput=e=>$('compare').style.setProperty('--split',e.target.value+'%')
-for(const [id,label] of [['fx-Medium-storm','Onweer vanuit de cockpit'],['fx-Medium-wake','Kielzog in de baai'],['fx-Medium-heli','Opstijgen bij Aeropuerto Vega'],['fx-Medium-swimmer','Zwemmen aan de kust'],['ui-map','Kaart van Solara'],['ui-garage','Corsa Garage'],['ui-jobs','Opdrachtenboek'],['ui-sandbox','Sandboxinstellingen'],['ui-arcade','Speelhal']]){
+for(const [id,label] of [["car","De Comet C12"],["dash","Dashboard met spiegels"],["lucero","Een rit in Lucero"],["wheel","Zonsondergang op de pier"],["hotel","Hotel Vista"],["afterdark","De boulevard bij avond"],["cast","De eerste ontmoeting"],["archive","Het eerste bewijsstuk"],["beach","Langs de kust"]]){
  let a=document.createElement('a');a.href=id+'.webp';a.target='_blank';a.rel='noopener';a.innerHTML=`<img src="${a.href}" alt="${label}" loading="lazy"><span>${label} ↗</span>`;$('gallery').appendChild(a)
 }
 const number=v=>v.toLocaleString('nl-NL',{maximumFractionDigits:2})
 for(const data of MEASUREMENTS){
  const r=data.all,lo=Math.min(...data.scenes.map(s=>s.scaleMin)),hi=Math.max(...data.scenes.map(s=>s.scaleMax))
- $('results').insertAdjacentHTML('beforeend',`<tr><td>${data.settings.preset}</td><td>${data.renderer}</td><td>${data.viewport.join('×')}</td><td>${Math.round(100*lo)}–${Math.round(100*hi)}%</td><td>${r.frames}</td><td class="fps">${number(r.meanFPS)}</td><td>${number(r.p95ms)} ms</td><td><a href="${data.filename}">JSON</a></td></tr>`)
+ $('results').insertAdjacentHTML('beforeend',`<tr><td>${data.settings.preset}</td><td>${data.revision}</td><td>${data.renderer}</td><td>${data.viewport.join('×')}</td><td>${Math.round(100*lo)}–${Math.round(100*hi)}%</td><td>${r.frames}</td><td class="fps">${number(r.meanFPS)}</td><td>${number(r.p95ms)} ms</td><td><a href="${data.filename}">JSON</a></td></tr>`)
 }
 </script></body></html>

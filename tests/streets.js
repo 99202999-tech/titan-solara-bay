@@ -34,7 +34,7 @@ window.initStreet=async(gpu,preset,aa)=>{
  for(let i=0;i<18;i++)sim.people.push({x:206+i*4.77,z:i%2?705.6:735,y:i%2?5.21:5.12,action:'walk',dir:i%3?Math.PI*.5:-Math.PI*.5,phase:i,style:5+i%9,speed:1.55})
  const initial=performance.now(),defaultProbe=cfg.probe
  document.getElementById('home').hidden=true
- window.show=async({x=start.x,z=start.z,angle=-90,h=17.52,alt=0,rain=0,fov=64,key='comet',fp=false,patrol=0,probe,studio=false,back=6.9,lucero,ride=false,angleAt=0}={})=>{
+ window.show=async({x=start.x,z=start.z,angle=-90,h=17.52,alt=0,rain=0,fov=64,key='comet',fp=false,patrol=0,probe,studio=false,back=6.9,lucero,pier,ride=false,angleAt=0}={})=>{
    cfg.probe=probe??defaultProbe
    sim.vehicles=sim.vehicles.filter(car=>!car.staged)
    sim.weather={hour:h,rain,cloud:.04+rain*.7,mist:0}
@@ -66,6 +66,16 @@ window.initStreet=async(gpu,preset,aa)=>{
         cam=wheelCamera(q,d,-.116,1)
       }else cam={eye:lucero,target:[-360,29,899],fov,near:.06}
       x=-360;z=899
+   }
+   if(pier){
+      if(cfg.detail>=.92){
+         const assets=['lucero','pier','market']
+         for(const id of assets)models.props.request(id)
+         await Promise.all([...models.props.pending.values()])
+         for(const id of assets)if(!models.props.loaded.has(id))throw Error('Missing '+id)
+      }
+      cam={eye:pier.slice(0,3),target:pier.slice(3),fov,near:.06}
+      x=pier[0];z=pier[2]
    }
    await s.warm(x,z,{timeout:60000,settle:true})
    r.frames=0

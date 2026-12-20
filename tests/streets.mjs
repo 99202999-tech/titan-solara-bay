@@ -8,6 +8,12 @@ try{
   await go();await page.addScriptTag({content:code})
   console.log(await page.evaluate(([gpu,preset,aa])=>window.initStreet(gpu,preset,aa),[gpu,preset,process.env.AA]))
   const shots={
+    tickets:{pier:[-352.021,5.219,844.904,-346.416,5.51,838.84],h:17.713,fov:54},
+    citrus:{pier:[-367.974,4.891,796.799,-373.626,5.341,802.748],h:14.24,fov:54},
+    counter:{pier:[-370.75,4.734,802.43,-373.905,4.71,800.932],h:9.48,fov:39},
+    piernight:{pier:[-355.02,4.739,829.97,-345.84,5.3,841.68],h:18.85,fov:57},
+    welcome:{pier:[-357.54,4.751,771.84,-359.88,7.3,802.29],h:16.732,fov:49},
+    lucerolive:{pier:[-350.439,4.946,849.82,-358.538,20.87,899.34],h:18.376,fov:49},
     lumina:{lucero:[-301,11,865],fov:48,h:17.2},sunwheel:{lucero:[-306,15,881],fov:53,h:18.58},
     fair:{lucero:[-422,26,942],fov:44,h:10.7},ride:{ride:'inside',angleAt:Math.PI,angle:-46,h:17.24},
     boarding:{ride:'inside',angleAt:.074,angle:-5,h:13},

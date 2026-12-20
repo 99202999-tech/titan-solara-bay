@@ -1,3 +1,4 @@
+import {compactLighting,compactCanopy} from './compact.js'
 import {varnish} from './varnish.js'
 import {timber} from './timber.js'
 import {probeRead,mirrorGlass,capture} from './probe-shader.js'
@@ -518,7 +519,7 @@ const resources = {
   ],
   post:[['baseTex','sceneRead','color'],['zBuffer','depthRead','depth']]
 }
-export const programs=['shadow','palmShadow','capture','world','sky','blend','post']
+export const programs=['shadow','palmShadow','capture','world','compact','leaves','sky','blend','post']
 const types={vec2f:'vec2',vec3f:'vec3',vec4f:'vec4',mat4x4f:'mat4',i32:'int',u32:'uint',f32:'float'}
 const table=(obj,fn)=>Object.entries(obj).map(([k,v],i)=>fn(k,v,i)).join('\n')
 const textureHelper=(gpu,post)=>resourcesCode(gpu,post)+(post?(gpu?'\nfn wetRead(st:vec2f) -> f32 {return textureSampleLevel(baseTex,bilinear,vec2f(st.x,1.0-st.y),0.0).a;}':'\nfloat wetRead(vec2 st){return texture(baseTex,st).a;}'):'')
@@ -551,8 +552,8 @@ export function makeShader(name,gpu,msaa=false) {
  const cube=name==='capture',masked=name==='palmShadow',shadow=name==='shadow'||masked,post=name==='post',screen=post||name==='sky'
  const vary=masked?{mask:'vec3f'}:shadow?{}:screen?screenOut:outputs
  const vert=masked?shadowVert+'v.mask=vec3f(a.tex,0.0); if(code==34){v.mask.z=1.0;}':shadow?shadowVert:screen?screenVert:vertex+(cube&&gpu?'v.clip.y=-v.clip.y;':'')
- const lib=(name==='world'?foliageSample(gpu)+'\n':'')+utilities+(name==='sky'||name==='world'||name==='blend'?atmosphere:'')+(name==='world'?surfaceLib:name==='blend'?reflectionProbe:'')
- const frag=cube?capture:name==='sky'?skyFrag:post?postFrag:name==='blend'?transparentFrag:sceneFrag
+ const lib=name==='compact'?utilities+atmosphere+surfaceLib.slice(surfaceLib.indexOf('fn roadLight')):name==='leaves'?utilities+palmDecode:(name==='world'?foliageSample(gpu)+'\n':'')+utilities+(name==='sky'||name==='world'||name==='blend'?atmosphere:'')+(name==='world'?surfaceLib:name==='blend'?reflectionProbe:'')
+ const frag=name==='compact'?compactLighting:name==='leaves'?compactCanopy:cube?capture:name==='sky'?skyFrag:post?postFrag:name==='blend'?transparentFrag:sceneFrag
  if(gpu){
    const header='diagnostic(off, derivative_uniformity);\nstruct Global {\n'+table(fields,(k,t)=>k+':'+t+',')+'\n}\n@group(0) @binding(0) var<uniform> u: Global;\n'
    const input=screen?'':'struct Vert {\n'+table(attributes,(k,a,i)=>'@location('+i+') '+k+':'+a[0]+',')+'\n}\n'

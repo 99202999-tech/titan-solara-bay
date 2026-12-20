@@ -1,0 +1,43 @@
+{
+  "width": 1280,
+  "height": 720,
+  "primary": {
+    "elapsed": 6739,
+    "engine": "UNITY • HR-9"
+  },
+  "reward": 525,
+  "completed": [
+    "practice0",
+    "practice1",
+    "practice2"
+  ],
+  "lite": {
+    "elapsed": 8290,
+    "engine": "WEBGL 2 • HR-9"
+  },
+  "errors": [],
+  "warnings": [
+    "[.WebGL-0x14ac017ba400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x14ac017ba400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x14ac017ba400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x14ac017ba400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "requests": [
+    "/studio/player.html",
+    "/studio/player.js",
+    "/studio/runtime/build.json",
+    "/studio/runtime/loader-js-1e89e01da51c-0.bin",
+    "/studio/runtime/wasm-68d3f3d3096f-0.bin",
+    "/studio/runtime/framework-js-0460fedcb74a-0.bin",
+    "/studio/runtime/data-1974c5165bae-0.bin",
+    "/studio/runtime/wasm-68d3f3d3096f-1.bin",
+    "/studio/player.html",
+    "/studio/player.js",
+    "/studio/runtime/build.json",
+    "/studio/runtime/loader-js-1e89e01da51c-0.bin",
+    "/studio/runtime/wasm-68d3f3d3096f-0.bin",
+    "/studio/runtime/framework-js-0460fedcb74a-0.bin",
+    "/studio/runtime/data-1974c5165bae-0.bin",
+    "/studio/runtime/wasm-68d3f3d3096f-1.bin"
+  ]
+}

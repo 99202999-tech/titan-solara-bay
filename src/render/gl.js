@@ -213,6 +213,10 @@ export class GLBackend {
   for(const g of batch.draws){
    if(!(g.flags&flags))continue
    const m=g.mesh
+   if(name==='compact'&&!!m.leafMask!==masked){
+     masked=!!m.leafMask
+     gl.useProgram(this.pipes[masked?'leaves':'compact'])
+   }
    if(name==='shadow'&&!!m.leafMask!==masked){
      masked=!!m.leafMask
      gl.useProgram(this.pipes[masked?'palmShadow':'shadow'])
@@ -283,7 +287,7 @@ export class GLBackend {
   }
   this.texture(3,this.reflection.rgb)
   this.bind(this.multisampled||this.main)
-  this.drawPass(batch,MAIN,'world');this.portraits?.draw(null,'solid');this.screen('sky')
+  this.drawPass(batch,MAIN,frame.compact?'compact':'world');this.portraits?.draw(null,'solid');this.screen('sky')
   gl.enable(gl.BLEND);gl.depthMask(false)
   this.portraits?.draw(null,'glass');this.drawPass(batch,BLEND,'blend')
   gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST)

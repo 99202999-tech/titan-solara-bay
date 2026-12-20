@@ -196,6 +196,7 @@ export function drawPierKiosk(m,o,flags,d){
        r.u.practical.set([o.x+1.034*Math.sin(yaw),o.y+2.086,o.z,warm])
        if(r.mirror)r.v?.practical?.set(r.u.practical)
     }
+    if(!r.cfg.shadow&&d<29)m.flat(o.x,o.y+.025,o.z,5.92,4.38,40,0x211c29,.37*(1-ease(22,29,d)),o.rot)
     seller(m,o,stall,d,set)
     if(d<23&&r.atmo.night>.24)
        m.glow(o.x+1.238*Math.sin(yaw),o.y+2.151,o.z,1.661,chalk,.246*r.atmo.night)

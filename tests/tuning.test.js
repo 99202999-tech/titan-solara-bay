@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {PRESETS,AutoScale,estimateRefresh,tuneLaptop,isFastRTX,wantsMSAA,wantsFXAA,recommend} from '../src/core/config.js'
+import {PRESETS,AutoScale,estimateRefresh,tuneLaptop,isFastRTX,wantsMSAA,wantsFXAA,recommend,preferences} from '../src/core/config.js'
 import {photoBytes,photoNames,photoOrder} from '../src/render/photographs.js'
 import {leafResolution} from '../src/render/canopy.js'
 import {GPUTime} from '../src/render/timings.js'
@@ -77,5 +77,48 @@ test('GPU timer keeps old readings out of new scenes and reports missing measure
   timer.report(8.799,1)
   assert.equal(timer.median(),8.8)
   timer.dispose()
+})
+
+
+test('Dynamic rendering scales through sustained multi-second stalls, leaving isolated spikes alone',()=>{
+ const cfg={...PRESETS.Low}
+ const a=new AutoScale(cfg),base=a.scale
+ for(const span of [4,1/60,.97,1/60,30,.12,.17,.98,0,NaN,-.1])a.sample(span)
+ assert.equal(a.scale,base)
+ for(let i=0;i<16;i++)a.sample(1.7)
+ assert.ok(a.scale>=.36&&a.scale<=base*.56)
+ for(let i=0;i<12000;i++)a.sample(.016)
+ assert.equal(a.scale,base)
+ const b=new AutoScale({...cfg,dynamic:false})
+ for(let i=0;i<20;i++)b.sample(1.7)
+ assert.equal(b.scale,base)
+})
+
+
+test('Upgrading an earlier save keeps the chosen preset even on another class of device',()=>{
+ const mm=Object.getOwnPropertyDescriptor(globalThis,'matchMedia')
+ const ls=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+ let previous={}
+ try{
+    Object.defineProperty(globalThis,'matchMedia',{configurable:true,value:()=>({matches:false})})
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify(previous)}})
+    for(const preset of ['Low','High','Cinematic','Custom']){
+       previous={preset,autoQuality:false,autoSave:false,volume:9,subtitles:false}
+       for(const adapter of ['Potato','Ultra']){
+          const cfg=preferences({preset:adapter})
+          assert.equal(cfg.probe,PRESETS[preset]?.probe??0)
+          assert.equal(cfg.scans,PRESETS[preset]?.scans??0)
+          assert.equal(cfg.subtitles,false)
+          assert.equal(cfg.autoSave,false)
+          assert.equal(cfg.volume,9)
+       }
+    }
+    previous={preset:'Custom',probe:192,scans:512}
+    assert.equal(preferences({preset:'Low'}).probe,192)
+    assert.equal(preferences({preset:'Low'}).scans,512)
+ }finally{
+   if(mm)Object.defineProperty(globalThis,'matchMedia',mm);else delete globalThis.matchMedia
+   if(ls)Object.defineProperty(globalThis,'localStorage',ls);else delete globalThis.localStorage
+ }
 })
 

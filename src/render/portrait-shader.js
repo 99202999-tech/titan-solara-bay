@@ -23,6 +23,7 @@ const transform=`
   v.uv=a.tex;
   v.paint=a.color;
   v.detail=a.extra;
+  if(a.color.a==9.0){v.local=a.position;}
   if(a.color.a==2.0 || a.color.a==8.0){
     v.detail=vec4f(a.extra.x,(r.model*vec4f(a.extra.yzw,0.0)).xyz);
   }
@@ -209,6 +210,22 @@ const fragment=`
     rough=0.421;index=0.023;thin=0.17;
   }else if(kind==5){
     metal=0.858;rough=0.293;index=0.54;
+  }else if(kind==9 && v.detail.x>0.0){
+    // Headwear authored in Blender. Sample the twill in bind-space
+    // millimetres and fade the threads below pixel size to avoid shimmer.
+    rough=clamp(v.detail.x,0.30,0.89);
+    metal=sat(v.detail.y);
+    index=0.035+0.02*v.detail.z;
+    if(v.detail.w>0.01){
+      let cloth:vec2f=v.local.xy+v.local.z*vec2f(0.633,-0.419);
+      let footprint:vec2f=fwidth(cloth);
+      let fibres:f32=v.detail.w*(1.0-smoothstep(0.36,1.3,max(footprint.x,footprint.y)));
+      let twill:f32=sin(3.47*cloth.x+1.79*cloth.y)*sin(2.84*cloth.y-1.42*cloth.x);
+      let fleck:f32=pigment(cloth*.63)-.5;
+      base=base*(1.0+fibres*(.038*twill+.089*fleck));
+      rough=rough+fibres*fleck*.041;
+      wrap=wrap+v.detail.w*.033;
+    }
   }else if(hair){
     rough=0.68;index=0.022;wrap=0.268;
     ao=v.detail.x;

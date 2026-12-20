@@ -66,7 +66,7 @@ export class GPUBackend {
     }
     this.descriptors[name]=descriptor
     this.pipes[name]=await d.createRenderPipelineAsync(descriptor)
-    if(!shadow&&!post&&name!=='capture'){
+    if(!shadow&&!post&&!['capture','compact','leaves'].includes(name)){
       descriptor.fragment.targets[0].format='rgba16float'
       this.hdrPipes[name]=await d.createRenderPipelineAsync(descriptor)
     }
@@ -206,6 +206,10 @@ export class GPUBackend {
   for(const g of batch.draws){
     if(!(g.flags&flags))continue
     const m=g.mesh
+    if(name==='compact'&&!!m.leafMask!==masked){
+      masked=!!m.leafMask
+      pass.setPipeline(this.pipes[masked?'leaves':'compact'])
+    }
     if(name==='shadow'&&!!m.leafMask!==masked){
       masked=!!m.leafMask
       pass.setPipeline(this.pipes[masked?'palmShadow':'shadow'])
@@ -259,7 +263,7 @@ export class GPUBackend {
   const screen=this.context.getCurrentTexture().createView()
   const main=this.start(encoder,this.main,this.main.rgb||screen)
   main.setBindGroup(0,this.normal.bind);main.setBindGroup(1,this.worldGroup)
-  this.drawPass(main,batch,MAIN,'world')
+  this.drawPass(main,batch,MAIN,frame.compact?'compact':'world')
   this.portraits?.draw(main,'solid')
   this.screen(main,'sky')
   this.portraits?.draw(main,'glass')

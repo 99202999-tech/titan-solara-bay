@@ -51,6 +51,7 @@ step=2740000
 # unrelated Blender masters. The central directory is the final chunk.
 def family(name):
     if name.endswith('.blend'):return name
+    if name.startswith('docs/lab/pictures/'):return 'still-images'
     if name.startswith('public/cast/'):return '/'.join(name.split('/')[:3])
     if name.startswith('public/surfaces/photo/'):return 'photographs'
     if name.startswith('public/surfaces/palm-'):return 'leaves'

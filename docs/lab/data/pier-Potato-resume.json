@@ -1,0 +1,117 @@
+{
+  "preset": "Potato",
+  "width": 960,
+  "height": 540,
+  "gpu": false,
+  "portraits": false,
+  "reply": "trust",
+  "after": {
+    "id": "story-0",
+    "edition": 2,
+    "step": 2,
+    "time": 18,
+    "progress": 0,
+    "badge": 0,
+    "damage": 0
+  },
+  "reloaded": {
+    "id": "story-0",
+    "edition": 2,
+    "step": 2,
+    "time": 19.98333333333322,
+    "progress": 0,
+    "badge": 0,
+    "damage": 0
+  },
+  "cash": 1800,
+  "xp": 0,
+  "shots": [
+    "pier-Potato-reply",
+    "pier-Potato-control",
+    "pier-Potato-resume"
+  ],
+  "requests": [
+    [
+      "/cues/tick.ogg",
+      200
+    ],
+    [
+      "/cues/confirm.ogg",
+      200
+    ],
+    [
+      "/models/horizonte.glb",
+      200
+    ],
+    [
+      "/cues/dialogue/pier-01.ogg",
+      200
+    ],
+    [
+      "/cues/dialogue/pier-02.ogg",
+      200
+    ],
+    [
+      "/cues/dialogue/pier-03.ogg",
+      200
+    ],
+    [
+      "/cues/dialogue/pier-04.ogg",
+      200
+    ],
+    [
+      "/cues/dialogue/pier-12.ogg",
+      200
+    ],
+    [
+      "/cues/dialogue/pier-13.ogg",
+      200
+    ],
+    [
+      "/cues/tick.ogg",
+      200
+    ],
+    [
+      "/cues/confirm.ogg",
+      200
+    ],
+    [
+      "/models/horizonte.glb",
+      200
+    ],
+    [
+      "/cues/dialogue/pier-01.ogg",
+      200
+    ],
+    [
+      "/cues/dialogue/pier-12.ogg",
+      200
+    ],
+    [
+      "/cues/dialogue/pier-13.ogg",
+      200
+    ],
+    [
+      "/cues/checkpoint.ogg",
+      200
+    ],
+    [
+      "/cues/tick.ogg",
+      200
+    ],
+    [
+      "/cues/confirm.ogg",
+      200
+    ],
+    [
+      "/models/horizonte.glb",
+      200
+    ],
+    [
+      "/cues/back.ogg",
+      200
+    ]
+  ],
+  "errors": [],
+  "warnings": []
+}
