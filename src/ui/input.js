@@ -30,6 +30,7 @@ export class Controls {
      const hide=document.hidden
      if(hide)this.blurred()
      app.sound.hidden(hide)
+     app.voice?.hidden(hide)
    })
    window.addEventListener('blur',()=>this.blurred())
    window.addEventListener('pagehide',()=>app.persist())
@@ -67,6 +68,7 @@ export class Controls {
  }
  blurred(){
     this.clear()
+    this.app.film?.toggle(true)
     if(this.app.canDrive&&!this.app.benchmark)this.app.menu('pause')
     if(this.app.benchmark&&document.hidden)this.app.stopBenchmark(true)
     this.app.persist()

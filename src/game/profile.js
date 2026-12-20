@@ -1,9 +1,10 @@
+import {cleanChoices} from './cinema.js'
 import {clamp} from '../core/math.js'
 import {start} from '../world/geo.js'
 import {GARAGE,stock} from './vehicles.js'
 export const version=3
 export const storageBase='titan.solara.v3.'
-export const weatherTypes={clear:'Helder',partly:'Licht bewolkt',overcast:'Bewolkt',rain:'Regen',mist:'Mist',storm:'Onweer'}
+export const weatherTypes={clear:'Clear',partly:'Partly cloudy',overcast:'Overcast',rain:'Rain',mist:'Fog',storm:'Thunderstorm'}
 export const defaultRules=()=>({
  police:true,damage:1,traffic:1,people:1,flow:1,gravity:1,daySpeed:1,weather:'auto',
  unlimited:false,fastTravel:false,speed:1,freeze:false,freeCars:false
@@ -13,7 +14,7 @@ export function fresh(mode='story'){
  const garage={comet:stock('comet')}
  if(sandbox)for(const key of Object.keys(GARAGE))garage[key]=stock(key)
  return {version,mode,seconds:0,stamp:Date.now(),money:sandbox?999999:1800,xp:0,
-   garage,active:'comet',style:0,styleColors:{},wardrobe:[0],story:0,ending:'',jobs:{},tasks:{},found:[],visited:['playa'],cards:[],
+   garage,active:'comet',style:0,styleColors:{},wardrobe:[0],story:0,ending:'',choices:{},jobs:{},tasks:{},found:[],visited:['playa'],cards:[],
    achievements:[],params:{...defaultRules(),...(sandbox?{damage:.25,fastTravel:true,freeCars:true,unlimited:true}:{})},
    stats:{driven:0,walked:0,swum:0,flown:0,sailed:0,races:0,bestSpeed:0,drift:0,jumps:0,airtime:0,deliveries:0,taxis:0,
           photos:0,caught:0,escapes:0,maxHeat:0,earned:0,crashes:0,repairs:0,activities:0,beacons:0,arcade:0},
@@ -29,13 +30,14 @@ function spot(x){
  return {x:clamp(x.x,-3690,3690),z:clamp(x.z,-3690,3690),y:finite(x.y,5,-10,675),dir:finite(x.dir,0,-1e5,1e5)}
 }
 export function normalize(data,mode){
- if(!data||typeof data!=='object'||data.version!==version||data.mode!==mode||!data.spawn)throw Error('Dit bestand bevat geen geldige TITAN-opslag voor deze modus.')
+ if(!data||typeof data!=='object'||data.version!==version||data.mode!==mode||!data.spawn)throw Error('This is not a valid TITAN save for the selected mode.')
  const s=fresh(mode)
  for(const k of ['seconds','money','xp','stamp','story','generation','day','combo'])s[k]=finite(data[k],s[k])
  s.style=int(data.style,0,0,3)
  s.active=Object.hasOwn(GARAGE,data.active)?data.active:'comet'
  s.radio=int(data.radio,0,-1,4)
  s.intro=!!data.intro
+ s.choices=cleanChoices(data.choices)
  s.ending=['open','studio'].includes(data.ending)?data.ending:''
  for(const k of keys(s.stats))s.stats[k]=finite(data.stats?.[k])
  for(const k of keys(s.perks))s.perks[k]=!!data.perks?.[k]
@@ -91,7 +93,14 @@ export function normalize(data,mode){
  s.waypoint=spot(data.waypoint)
  if(data.trip&&typeof data.trip.id==='string'&&/^[a-z0-9-]{1,40}$/.test(data.trip.id)){
    const t=data.trip
-   s.trip={id:t.id,step:int(t.step,0,0,1000),time:finite(t.time),progress:finite(t.progress),badge:finite(t.badge),damage:finite(t.damage)}
+   // The original third slot kept a zero-based stage, not a waypoint id.
+   // Preserve destinations for saves made before the pier & studio additions.
+   let step=int(t.step,0,0,1000)
+   if(!t.edition&&step>0){
+     if(t.id==='story-0')step++
+     if(t.id==='story-1')step+=2
+   }
+   s.trip={id:t.id,edition:2,step,time:finite(t.time),progress:finite(t.progress),badge:finite(t.badge),damage:finite(t.damage)}
  }
  if(data.ghosts&&typeof data.ghosts==='object'){
    for(const [id,points] of Object.entries(data.ghosts).slice(0,24)){

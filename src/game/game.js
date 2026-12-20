@@ -38,7 +38,7 @@ export class Simulation {
    if(!this.jobs.restore(save.trip)&&!save.intro){
      this.save.intro=true
      if(!this.sandbox)this.jobs.start('story-0')
-     else this.notify('Sandbox · alle voertuigen beschikbaar','aqua','cube')
+     else this.notify('Sandbox · all vehicles unlocked','aqua','cube')
      this.tutorial=20
    }
    this.population.refresh(true)
@@ -48,7 +48,7 @@ export class Simulation {
  get kind(){return this.vehicle?.kind||'foot'}
  get objective(){
    const s=this.save.waypoint
-   if(s)return {...s,type:'marker',title:'Eigen bestemming',radius:8,y:this.floorAt(s.x,s.z)}
+   if(s)return {...s,type:'marker',title:'Waypoint',radius:8,y:this.floorAt(s.x,s.z)}
    return this.jobs.marker
  }
  get driving(){return !!this.vehicle}
@@ -66,7 +66,7 @@ export class Simulation {
    return this.terrain.ground(x,z,road?.y??Infinity,road)
  }
  notify(text,tone='paper',icon='credits'){this.emit('toast',{text,tone,icon})}
- radio(voice,text,duration=7){this.emit('dialogue',{voice,text,duration})}
+ radio(voice,text,duration=7,nl=null,clip=null){this.emit('dialogue',{voice,text,duration,nl,clip})}
  resetActors(){
    for(const p of this.plan.parking){
      let y=p.key==='jet'?0:this.floorAt(p.x,p.z)
@@ -142,9 +142,9 @@ export class Simulation {
    const owned=this.save.garage[key]
    if(!owned)return false
    if(this.jobs.active&&this.jobs.task.key&&key!==this.jobs.task.key){
-     this.notify('Rond de opdracht eerst af of stop hem.','gold','flag');return false
+     this.notify('Finish or cancel the current mission first.','gold','flag');return false
    }
-   if(this.wanted.level&&!this.sandbox){this.notify('Schud eerst de politie af.','red','shield');return false}
+   if(this.wanted.level&&!this.sandbox){this.notify('Lose the police first.','red','shield');return false}
    const o=this.focus,kind=VEHICLES[key].kind
    let dest
    if(kind==='boat'){
@@ -154,7 +154,7 @@ export class Simulation {
    }else if(this.sandbox&&this.terrain.at(o.x,o.z)>0&&!this.walls.circle(o.x,o.z,o.y,2,2.5)){
      dest={x:o.x,z:o.z,dir:o.dir}
    }else dest=this.safeRoad(o)
-   if(this.inRace){this.notify('Wisselen kan na de finish.','gold','flag');return false}
+   if(this.inRace){this.notify('Switch vehicles after the finish.','gold','flag');return false}
    this.moveTo(key,dest,{call:distance(o,dest)<70})
    this.saveNow();return true
  }
@@ -165,7 +165,7 @@ export class Simulation {
     return {...p,y:r.y,dir}
  }
  travel(place){
-   if(!this.canTravel){this.notify('Rond de opdracht of achtervolging eerst af.','gold','pin');return false}
+   if(!this.canTravel){this.notify('Finish the mission or lose the police first.','gold','pin');return false}
    if(!this.rules.fastTravel&&!this.save.unlockedFast.includes(place.id))return false
    this.moveTo(['heli','boat'].includes(this.kind)?'comet':this.vehicle?.key||'comet',place,{loan:true})
    this.notify(place.name,'aqua','pin')
@@ -202,14 +202,14 @@ export class Simulation {
       this.vehicle.damage=.57
       const bill=Math.min(this.save.money,this.save.perks.shield?75:150)
       if(!this.sandbox)this.save.money-=bill
-      this.notify('Noodreparatie · '+money(this.sandbox?0:bill),'gold','tools')
-   }else if(!force)this.notify(reset?'Terug bij de poort · +4 s':'Weer onderweg','aqua','pin')
+      this.notify('Emergency repairs · '+money(this.sandbox?0:bill),'gold','tools')
+   }else if(!force)this.notify(reset?'Back at the gate · +4 s':'Back on the road','aqua','pin')
    this.emit('warp',{x:this.focus.x,z:this.focus.z,dir:this.focus.dir})
    this.gpsTimer=0
  }
  sunken(v){
    this.impact=.38
-   this.notify('Voertuig te water · bergingsdienst onderweg','gold','tools')
+   this.notify('Vehicle submerged · recovery on the way','gold','tools')
    this.recover(true)
  }
  hit(v,force,kind,lost){
@@ -219,7 +219,7 @@ export class Simulation {
    if(force>6.8)this.save.stats.crashes++
    this.jobs.hit(lost)
    if(!this.inRace&&!this.jobs.task?.heat&&['traffic','law','public'].includes(kind)&&force>(kind==='law'?1.5:9))this.wanted.add(kind==='law'?1.35:.7,'Aanrijding')
-   if(v.damage>=1)this.notify('Motor beschadigd · herstel bij een garage','red','tools')
+   if(v.damage>=1)this.notify('Engine damaged · visit a garage for repairs','red','tools')
  }
  land(v,airtime){
    const range=v.airDistance||airtime*Math.abs(v.speed)
@@ -228,7 +228,7 @@ export class Simulation {
      this.emit('sfx','land');this.save.stats.jumps++
      this.save.stats.airtime=Math.max(this.save.stats.airtime,airtime)
      this.jobs.land(range)
-     if(range>9)this.notify('Sprong · '+fmtDistance(range),'gold','spark')
+     if(range>9)this.notify('Jump · '+fmtDistance(range),'gold','spark')
    }
  }
  setWaypoint(x,z){
@@ -240,7 +240,7 @@ export class Simulation {
    if(!t){this.route.length=0;this.routeLeft=0;return}
    if(this.save.waypoint&&d2(this.save.waypoint,o)<14*14){
       this.save.waypoint=null;this.emit('sfx','checkpoint')
-      this.notify('Bestemming bereikt','aqua','pin')
+      this.notify('Destination reached','aqua','pin')
       this.gpsTimer=0;return
    }
    if(t.x!==this.lastTargetX||t.z!==this.lastTargetZ)this.gpsTimer=0
@@ -284,7 +284,7 @@ export class Simulation {
    const where=this.explore.prompt
    if(where){
      if(where.type==='wheel'){
-       if(this.vehicle){this.notify('Stap uit bij de ingang van het reuzenrad.');return}
+       if(this.vehicle){this.notify('Get out by the Ferris wheel entrance.');return}
        this.ride={start:this.time,phase:-PI*.5}
        this.emit('sfx','confirm')
      }else this.emit('open',where.type)
@@ -297,11 +297,11 @@ export class Simulation {
    const before=rankFor(this.save.xp)
    this.save.money+=value;this.save.xp+=xp;this.save.stats.earned+=value
    const after=rankFor(this.save.xp)
-   if(after>before)this.notify('Niveau '+after+' bereikt','gold','trophy')
+   if(after>before)this.notify('Level '+after+' reached','gold','trophy')
    if(toast)this.notify('+'+money(value),'aqua','money')
  }
  pay(cost){
-    if(!this.sandbox&&this.save.money<cost){this.notify('Onvoldoende geld · '+money(cost-this.save.money)+' tekort','red','money');return false}
+    if(!this.sandbox&&this.save.money<cost){this.notify('Insufficient funds · '+money(cost-this.save.money)+' short','red','money');return false}
     if(!this.sandbox)this.save.money-=cost
     this.emit('sfx','cash');return true
  }
@@ -309,7 +309,7 @@ export class Simulation {
    const model=GARAGE[key]
    if(!model||this.save.garage[key]||!this.pay(model.price))return false
    this.save.garage[key]=stock(key);this.saveNow()
-   this.notify(VEHICLES[key].name+' toegevoegd aan de garage','aqua','garage')
+   this.notify(VEHICLES[key].name+' added to your garage','aqua','garage')
    return true
  }
  modify(key,field,value){
@@ -373,6 +373,12 @@ export class Simulation {
    if(input.horn&&this.vehicle&&this.horn<=0){this.emit('sfx','horn');this.horn=.64}
    this.weather.update(this,dt)
    if(this.jobs.ready)input=restingInput
+   // The starter route brakes for the first stop. Do not lurch forward while
+   // the same accelerator press is held through the prompt to get out.
+   if(this.holdAtPier){
+     if(this.jobs.stage?.id!=='pier'||!this.vehicle||input.gas<=0||input.jump||input.sprint||Math.abs(input.turn)>.12)this.holdAtPier=false
+     else input={...restingInput,jump:true}
+   }
    if(this.stopping){
      const v=this.vehicle
      if(v!==this.stopping)this.stopping=null

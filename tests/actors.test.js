@@ -146,6 +146,12 @@ test('Beach storytelling, both swim challenges and the sprint finish using movem
     for(let i=0;i<120*30&&sim.jobs.live;i++){
       input.yaw=heading(sim.focus,sim.jobs.stage)
       sim.update(input,1/30)
+      if(sim.jobs.live?.inside&&sim.jobs.stage?.type==='scene'){
+        assert.equal(sim.jobs.stage.who,'ines')
+        assert.equal(sim.jobs.action(),true)
+        assert.equal(sim.events.at(-1).type,'scene')
+        sim.jobs.next()
+      }
     }
     assert.equal(sim.jobs.result?.job.id,id)
     assert.ok(!sim.jobs.result.failed,id)

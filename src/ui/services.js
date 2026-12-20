@@ -3,8 +3,8 @@ import {VEHICLES} from '../assets/vehicles.js'
 import {STYLES} from '../assets/people.js'
 import {GARAGE,COLORS} from '../game/vehicles.js'
 import {perks,rankFor} from '../game/explore.js'
-import {tracks} from '../game/audio.js'
-import {money,fmtTime} from '../game/catalog.js'
+import {radioView as radio} from './brisa.js'
+import {money} from '../game/catalog.js'
 import {serviceAreas,landings,placeName} from '../world/geo.js'
 import {by,txt,html,hide,esc,pad,key,btn,metric,row,tab,toggle,range,choose,optionValue,download,playTime,prettyClock,toast,speed,speedUnit,hex} from './elements.js'
 import {icon} from './icons.js'
@@ -54,15 +54,6 @@ function shop(p){
     <p class="fine">Your new color appears on your character in the world. Portraits keep their original colors.</p>
    </div></div>`
  return p.layout('Shop','',`<div class="p-scroll profile" data-scroll="shop">${body}</div>`,'shop',btn('resume','Resume','play','primary'))
-}
-function radio(p){
- const sim=p.app.sim,s=sim.save
- return p.layout('Radio','',`<div class="p-scroll profile">
-   <div class="stations">${tracks.map(({artist,station,title,bpm,duration},i)=>`<button data-act="station:${i}" class="station c${i} ${s.radio===i?'on':''}">
-      <div class="label">${s.radio===i?icon('volume'):'FM'} ${[89.2,101.5,94.3,96.8,98.1][i]}</div><div class="vinyl"></div><strong>${station}</strong><b>${title}</b><small>${artist} · ${fmtTime(duration)}</small></button>`).join('')}</div>
-   <div class="p-actions">${btn('station:-1','Radio off','muted',s.radio<0?'primary':'')}${btn('audio','Audio settings','settings')}${btn('studio','Tape deck','radio','primary')}</div>
-   <p class="fine">Every track was written for Solara Bay. Press ${key('radio',sim.cfg)} to switch stations on the road.</p></div>`,
-   'radio',btn('resume','Resume','play','primary'))
 }
 function cafe(p){
  const sim=p.app.sim,n=sim.explore.prompt?.label||'Café Mar'
@@ -136,7 +127,8 @@ export function serviceAction(p,a,v,n){
    case 'travel':if(sim.travel(landings.find(place=>place.id===v)))app.resume();break
    case 'deliver':if(sim.selectVehicle(v))app.resume();break
    case 'studio':app.resume();app.event('studio',{practice:true});break
-   case 'station':app.station(Number(v));sim.saveNow();p.refresh();break
+   case 'station':p.brisa?.station(Number(v));break
+   case 'brisa':p.brisa?.action(v);break
    case 'meal':if(sim.pay(Number(v))){
       sim.player.stamina=1;sim.player.tired=false
       if(v==='45')sim.player.sprintMeal=180

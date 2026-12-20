@@ -1,0 +1,81 @@
+// Exercise a production build solely through the visible FM controls.
+import {testBrowser} from './browser.mjs'
+import assert from 'node:assert/strict'
+const {page,go,snap,errors,close}=await testBrowser({
+  width:1280,height:720,gpu:!!process.env.GPU,url:process.env.TITAN_PUBLIC||'https://titan.test/'
+})
+const act=id=>page.click('[data-act="'+id+'"]')
+const press=k=>page.keyboard.press(k)
+const canvas=page.locator('.br-booth canvas')
+const on=id=>page.waitForSelector('[data-act="station:'+id+'"][aria-pressed=true]')
+const ready=()=>page.waitForSelector('.br-wait[hidden]',{state:'attached',timeout:45000})
+const loaded=()=>page.waitForSelector('.br-booth canvas[aria-busy=false]')
+try{
+  await go()
+  await page.click('[data-menu=play]')
+  await page.waitForSelector('#hud:not([hidden])',{timeout:125000})
+  await press('Tab')
+  await act('go:radio')
+  await ready()
+  assert.equal(await page.locator('.br-preset').count(),5)
+  assert.ok(await page.locator('[data-act=studio]').isVisible())
+  await page.waitForFunction(()=>+document.querySelector('.br-seek input').value>0)
+  await snap('radio')
+  const box=await canvas.boundingBox()
+  const xy=(u,v)=>[box.x+box.width*u,box.y+box.height*v]
+  // Left knob, then the printed 101.5 MHz position on the scale.
+  const before=await page.locator('.br-volume input').inputValue()
+  await page.mouse.move(...xy(.18,.51))
+  await page.mouse.down()
+  await page.mouse.move(...xy(.28,.51),{steps:2})
+  await page.mouse.up()
+  assert.notEqual(await page.locator('.br-volume input').inputValue(),before)
+  await page.mouse.click(...xy(.55,.38))
+  await on(1)
+  await press('2')
+  await on(2)
+  await act('station:4')
+  await on(4)
+  // Insert the physical cassette. At track end it should play the next
+  // song, whereas the receiver loops the current station in FM mode.
+  await page.mouse.click(...xy(.65,.77))
+  await page.waitForSelector('.br-loaded')
+  await loaded()
+  await snap('radio-tape')
+  await page.waitForSelector('.br-seek input:enabled')
+  await page.locator('.br-seek input').press('End')
+  await on(1)
+  await act('brisa:toggle')
+  assert.equal(await page.locator('.br-track b').innerText().then(s=>s.toLowerCase()),'paused')
+  await act('brisa:toggle')
+  await on(1)
+  await act('brisa:load')
+  await loaded()
+  await act('station:-1')
+  assert.equal(await page.locator('.br-preset.on').count(),0)
+  await act('station:3')
+  await on(3)
+  const old=await canvas.elementHandle()
+  await act('audio')
+  await page.waitForSelector('.view-settings')
+  assert.equal(await old.evaluate(el=>el.isConnected),false)
+  await press('Escape')
+  await ready()
+  await on(3)
+  for(const [width,height] of [[390,844],[844,390]]){
+    await page.setViewportSize({width,height})
+    await page.waitForTimeout(300)
+    const overflow=await page.locator('.brisa button:visible').evaluateAll(nodes=>nodes.filter(el=>{
+      const b=el.getBoundingClientRect()
+      return b.left<0||b.top<0||b.right>innerWidth||b.bottom>innerHeight
+    }).map(el=>el.dataset.act))
+    assert.deepEqual(overflow,[])
+    await snap('radio-'+width)
+  }
+  assert.equal(await canvas.evaluate(c=>c.getContext('webgl2').getError()),0)
+  await act('resume')
+  await page.waitForSelector('#hud:not([hidden])')
+  assert.equal(await canvas.count(),0)
+  assert.deepEqual(errors,[])
+  console.log('BRISA 87 passed: tuning, volume, mixtape playback, settings, responsive layout and return to driving.')
+}finally{await close()}

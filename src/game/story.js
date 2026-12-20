@@ -57,7 +57,7 @@ export const story=[
   [foot(420,321,'Walk into the station'),
    meet('studio',428.25,313.25,'mira','Meet Mira in the studio',-.7),
    studio(0,429.8,308.7,'Examine the reel on the FARO'),
-   foot(420,535,'Find the receiver by the fountain'),tune(420,533,'Tune in to the pirate station')],
+   foot(420,532,'Find the receiver by the fountain'),tune(420,533,'Tune in to the pirate station')],
   '“Kill all the lights” runs straight into the next morning’s weather. The diagonal join is too clean for a tear. Someone shortened the night.'],
  ['Into the Light','alba','I’ve got a picture of the quay. Harbor police number on the back. Never had the nerve to call.',
   'Photograph the wheel from the beach, then compare the angle with Alba’s negative at Café Mar.',920,
@@ -160,3 +160,15 @@ export const story=[
  id:'story-'+index,category:'story',chapter:Math.min(3,Math.floor(index/5)),index,title,voice,brief,nl:nl[index],description,reward,steps,ending,...options
 }))
 
+
+// Independent mission objects prevent a replay or a second profile from
+// changing another player's checkpoints. Both leads rejoin at Avenida Alta.
+export function routeFor(job,choices){
+ if(job.id!=='story-3'||choices.lead!=='teo')return job
+ const steps=job.steps.slice()
+ steps.splice(1,3,
+     gate(958,240,'Turn east to the blue switchboard',20),
+     gate(960,120,'Follow the cable north',20),
+     gate(240,118,'Follow the overhead wire west',20))
+ return {...job,steps,description:'Follow the service cable east to the blue switchboard. Turn back west toward Avenida Alta.'}
+}

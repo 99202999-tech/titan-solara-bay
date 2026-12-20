@@ -23,19 +23,20 @@ export const STYLES=[
   courier('Nova',  0x0cacac,0x9a5945,0x231b2b,'tail',true, 0x242639,0xffefd7,0xff773f,0x552c4b),
   courier('Rio',   0x563a9e,0x713d31,0x141726,'fade',false,0x131e33,0xf6bd45,0xf25a50,0x8a443e),
   courier('Ayla',  0xf7ebd2,0xe3a17b,0x893930,'bob',true, 0x2d3e61,0xe93951,0xef8833,0x332f5e),
-  passer('patrol','Patrouille',0x2c4979,0xa5654a,0x261d25,'cap',false,0x182b48,0xffcc66,0x8aace0,0x232844),
-  passer('tourist','Strandgast',0xff9767,0xe0a47c,0x583339,'cap',false,0x355975,0x237172,0xffdbc1),
-  passer('runner','Hardloper',0x40b8a4,0x7d4638,0x191728,'tail',true,0x21223d,0xeee7d4,0xe84b60,0x3f274c),
-  passer('office','Forens',0x477091,0xd78e61,0x252031,'sweep',false,0x2c374d,cream,0xe26345),
-  passer('worker','Havenwerker',0xe97623,0x804d3f,0x2a1c24,'helmet',false,0x2b3850,0xffcd6e,0xe6eac0),
+  passer('patrol','Patrol officer',0x2c4979,0xa5654a,0x261d25,'cap',false,0x182b48,0xffcc66,0x8aace0,0x232844),
+  passer('tourist','Beachgoer',0xff9767,0xe0a47c,0x583339,'cap',false,0x355975,0x237172,0xffdbc1),
+  passer('runner','Jogger',0x40b8a4,0x7d4638,0x191728,'tail',true,0x21223d,0xeee7d4,0xe84b60,0x3f274c),
+  passer('office','Commuter',0x477091,0xd78e61,0x252031,'sweep',false,0x2c374d,cream,0xe26345),
+  passer('worker','Dockworker',0xe97623,0x804d3f,0x2a1c24,'helmet',false,0x2b3850,0xffcd6e,0xe6eac0),
   passer('tourist','Surfer',0x4787cf,0xbd7159,0xd68b51,'bob',true,0xeee4cb,0xeabe78,0xff8865,0x2e344b),
-  passer('runner','Atleet',0xf3da54,0x9b6246,0x26202e,'fade',false,0x272d43,0x3f4355,0xde4a4b),
-  passer('office','Reiziger',0x9c3e62,0x904c40,0x181625,'bob',true,0x303047,0xfae8c6,0xe3bb8c),
-  passer('casual','Wandelaar',0xecd297,0xb27558,0xdbc2ac,'sweep',false,0x44404b,0x863b45,0x8ca895,0x353048),
+  passer('runner','Athlete',0xf3da54,0x9b6246,0x26202e,'fade',false,0x272d43,0x3f4355,0xde4a4b),
+  passer('office','Traveler',0x9c3e62,0x904c40,0x181625,'bob',true,0x303047,0xfae8c6,0xe3bb8c),
+  passer('casual','Walker',0xecd297,0xb27558,0xdbc2ac,'sweep',false,0x44404b,0x863b45,0x8ca895,0x353048),
   passer('casual','Student',0xc54972,0xcc8f74,0x4c2634,'tail',true,0x44597e,cream,0xf87959),
-  passer('office','Radiopionier',0x316c77,0xbe785e,0xbb9774,'bob',true,0x293d54,0xffe6c6,0xdc804b),
+  passer('office','Radio pioneer',0x316c77,0xbe785e,0xbb9774,'bob',true,0x293d54,0xffe6c6,0xdc804b),
 ]
 
+const slot=id=>Number.isInteger(+id)&&id>=0&&id<STYLES.length?+id:0
 const width=s=>s.female ? .169 : .188
 const label=d=>d===1?'R':'L'
 
@@ -126,6 +127,7 @@ function distant(m,s){
 // LOD 0/1/2 are used on the street. LOD -1 is reserved for dialogue
 // close-ups and the portrait studio. It is generated only when requested.
 export function person(m,style=0,lod=0){
+  if(lod===-1)style=slot(style)
   const s=STYLES[style]||STYLES[0],parts=[]
   function add(id){
     const mesh=m.child()
@@ -582,6 +584,8 @@ function hairMotion(out,head,action,phase){
  * matrices each frame. Standing origin = ground; swim/tread = waterline;
  * sit/moto = centre of hips. The bike seat is [0, .87, .22] in vehicle space.
  * LOD -1 also animates eyelids, gaze, brows and lips in head space.
+ * During talk the optional mouth value (0 closed, 1 open) follows a recorded
+ * voice envelope. Omitting it uses the standard phase-driven articulation.
  * Social gestures: wave, cheer, clap, salute, look, dance, rest, talk, listen.
  * reach is a 0..1 extension. enterCar/exitCar use 0..1 progress, speed
  * selects left (-1) or right (+1), and sitCar is their seated endpoint.
@@ -589,11 +593,12 @@ function hairMotion(out,head,action,phase){
  * Supply the current height of that origin above the road as hipHeight to
  * place the heels above the pavement and inside a low sports footwell.
  */
-export function pose(style=0,lod=0,action='idle',phase=0,speed=0,out={},hipHeight){
+export function pose(style=0,lod=0,action='idle',phase=0,speed=0,out={},hipHeight,mouth){
+  if(lod===-1)style=slot(style)
   movement(style,lod===-1?0:lod,action,phase,speed,out,hipHeight)
   if(lod===-1){
     const s=STYLES[style]||STYLES[0]
-    expression(out,s,style,action,phase)
+    expression(out,s,style,action,phase,mouth)
     if(s.cut==='tail')hairMotion(out,out.head,action,phase)
   }else if(lod===0){
     const s=STYLES[style]||STYLES[0]

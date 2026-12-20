@@ -19,13 +19,13 @@ test('All 19 story scripts advance, pay out and reload at checkpoints (position 
      const type=target.type
      if(type==='evade'){sim.wanted.clear();jobs.live.time+=1.1}
      else {
-       const key=['foot','swim','choice'].includes(type)?null:(j.key||null)
+       const key=['foot','swim','scene','studio','choice'].includes(type)?null:(j.key||null)
        sim.moveTo(key||(['gate','stop'].includes(type)?'comet':null),target,{loan:true})
      }
      if(type==='land')sim.vehicle.ground=sim.vehicle.y
      jobs.update(.02,{})
      if(type==='stop'||type==='land')jobs.update(.84,{})
-     if(['tune','photo','choice'].includes(type)){
+     if(['tune','photo','scene','studio','choice'].includes(type)){
        assert.equal(jobs.action(),true,label)
        const end=sim.events.at(-1)
        assert.equal(end.type,type==='tune'?'minigame':type)

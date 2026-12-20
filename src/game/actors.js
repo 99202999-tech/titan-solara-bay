@@ -5,6 +5,7 @@ import {paint} from '../world/plan.js'
 import {spawnVehicle} from './vehicles.js'
 import {MAX,cityWidth} from '../world/geo.js'
 import {isTunnel} from '../world/terrain.js'
+import {approachTo,stopLine,leaveCrossing,mustWait} from './traffic.js'
 
 export function newPlayer(style=0){
   return {x:0,y:0,z:0,vx:0,vy:0,vz:0,dir:0,speed:0,phase:0,action:'idle',style,
@@ -147,11 +148,11 @@ function roadAhead(sim,p,min,max,behind=false,rng=sim.rng){
 }
 // A short-lived proximity list keeps each driver's and walker's steering loop
 // local. The lookup distance includes room for movement between sensor ticks.
-function nearby(items,actor,radius,out){
+function nearby(items,actor,radius,out,height=4){
  out.length=0
  for(const o of items){
    if(o===actor||o.hidden||Math.abs(o.x-actor.x)>radius||Math.abs(o.z-actor.z)>radius)continue
-   if(Math.abs(o.y-actor.y)<4&&d2(o,actor)<radius*radius)out.push(o)
+   if(Math.abs(o.y-actor.y)<height&&d2(o,actor)<radius*radius)out.push(o)
  }
 }
 // Keep the outer westbound lane free during the guided drive. The initial
@@ -167,7 +168,7 @@ const gestures=['look','wave','idle','rest']
 export class Population {
  constructor(sim){
    this.sim=sim;this.freeCars=[];this.freePeople=[];this.lastSpawn=-1
-   this.driverID=0;this.walkerID=0;this.slots=new Map()
+   this.driverID=0;this.walkerID=0
    // Changing pedestrian quality should not reroll traffic or the weather.
    this.motor=random(.361+.023*sim.save.day)
    this.foot=random(.875+.014*sim.save.day)
@@ -245,13 +246,16 @@ export class Population {
    if(d2(p,center)<min*min*.59||sim.vehicles.some(v=>!v.hidden&&d2(v,p)<9*9)||
       sim.walls.circle(p.x,p.z,p.y,1.6,2,false))return false
    const key=rng.pick(trafficModels)
+   const route=approachTo(e,sign),front=VEHICLES[key].length*.5
+   const gate=route?stopLine(route,e.len*(sign>0?1-t:t),front):Infinity
+   if(gate<3||sim.people.some(o=>!o.hidden&&d2(o,p)<(front+1.5)**2&&Math.abs(o.y-p.y)<2))return false
    const fresh=spawnVehicle(key,p,'traffic')
    const actor=this.freeCars.pop()
    const v=actor?Object.assign(actor,fresh):fresh
-   const speed=Math.min(rng(5,12),e.speed*.72)*sim.rules.flow
+   const speed=Math.min(Math.min(rng(5,12),e.speed*.72)*sim.rules.flow,Math.sqrt(16*gate))
    Object.assign(v,{e,sign,outer,t,stunned:0,uid:++this.driverID,pace:rng(.68,1.1),
       paint:key==='cab'?0xffbb29:rng.pick(paint),speed,driver:key==='moto'?{style:rng.int(5,13),phase:0}:null,
-      plan:null,curve:null,returnWhenFar:false,sense:0,cars:[],walkers:[],bypass:0,offset:0,shift:0,decision:0,committed:false})
+      plan:null,curve:null,returnWhenFar:false,sense:0,cars:[],walkers:[],bypass:0,offset:0,shift:0,decision:0,passage:null})
    v.vx=speed*Math.sin(v.dir);v.vz=-speed*Math.cos(v.dir)
    sim.vehicles.push(v)
    return true
@@ -304,7 +308,13 @@ export class Population {
  planTurn(v){
    const {sim,motor:rng}=this
    const {e,sign}=v,node=sign>0?e.b:e.a
-   const choices=node.links.filter(o=>o.e!==e&&o.e.type!=='circuit'&&throughStreet(o.to,o.e))
+   let choices=node.links.filter(o=>o.e!==e&&o.e.type!=='circuit'&&throughStreet(o.to,o.e))
+   if(e.grid&&e.half>=8.5&&choices.length>1){
+      // Use the arrows on the lane. An outer-lane driver should never cut
+      // left across the path of a through vehicle in the inside lane.
+      const lane=choices.filter(o=>(o.e.tz*e.tx-o.e.tx*e.tz)*o.sign*sign*(v.outer?1:-1)>-.36)
+      if(lane.length)choices=lane
+   }
    const straight=choices.find(o=>o.sign*sign*(o.e.tx*e.tx+o.e.tz*e.tz)>.87)
    const keep=straight&&(firstTrip(sim)&&boulevard(e)||rng()<.66)
    const next=keep?straight:choices.length?rng.pick(choices):{e,sign:-sign}
@@ -318,7 +328,7 @@ export class Population {
    const dest=v.plan||this.planTurn(v)
    v.e=dest.e;v.sign=dest.sign;v.plan=null
    v.t=v.sign===1?over/v.e.len:1-over/v.e.len
-   v.committed=false
+   if(dest.turn&&v.e.half>=8.5)v.outer=dest.turn>0
    if(v.e.half<8.5||firstTrip(this.sim)&&boulevard(v.e)&&v.sign<0)v.outer=false
  }
  // Join the incoming and outgoing *lanes*, not the street centrelines.
@@ -339,8 +349,6 @@ export class Population {
  }
  turnPosition(v,move){
    const c=v.curve,u=c.t,s=1-u
-   const slot=this.slots.get(c.node.id)
-   if(slot?.uid===v.uid)slot.until=this.sim.time+1.12
    const tangentX=s*s*(c.ax-c.x)+2*s*u*(c.bx-c.ax)+u*u*(c.ex-c.bx)
    const tangentZ=s*s*(c.az-c.z)+2*s*u*(c.bz-c.az)+u*u*(c.ez-c.bz)
    const t=c.t=clamp(u+move/Math.max(1,3*Math.hypot(tangentX,tangentZ)))
@@ -379,7 +387,7 @@ export class Population {
    const sim=this.sim
    if((v.sense-=dt)>0)return
    v.sense=.13+(v.uid%5)*.016
-   nearby(sim.vehicles,v,64,v.cars)
+   nearby(sim.vehicles,v,Math.max(76,v.speed*2+14),v.cars,9.5)
    nearby(sim.people,v,41,v.walkers)
  }
  followingSpeed(v,speed){
@@ -442,7 +450,7 @@ export class Population {
      if(v.stunned<=0){
        const r=sim.roads.nearest(v.x,v.z,35)
        if(r){v.e=r.e;v.t=r.t;v.sign=Math.cos(v.dir-r.dir)>=0?1:-1}
-       v.curve=v.plan=null;v.turn=v.offset=v.bypass=0;v.committed=false;v.sense=0
+       v.curve=v.plan=null;v.turn=v.offset=v.bypass=0;v.passage=null;v.sense=0
      }
      return
    }
@@ -456,45 +464,19 @@ export class Population {
    if(!v.curve){
      if(intro&&boulevard(e)&&sign<0)v.outer=false
      if(!v.plan&&remain<Math.max(29,.72*speed+.055*speed*speed))this.planTurn(v)
-     const front=VEHICLES[v.key].length*.5
-     const gate=remain-Math.min(e.len-.72,node.half+5.3+front)
-     // On curved roads one sampled segment may be shorter than a braking
-     // distance. Read the next junction before committing to that segment.
-     if(v.plan&&!node.junction){
-       const after=v.plan.sign>0?v.plan.e.b:v.plan.e.a
-       if(after.junction){
-         const before=remain+v.plan.e.len-after.half-5.3-front
-         speed=Math.min(speed,Math.sqrt(33+16*Math.max(0,before)))
+     leaveCrossing(v)
+     const route=approachTo(e,sign)
+     if(route){
+       const gate=stopLine(route,remain,VEHICLES[v.key].length*.5)
+       const protect=intro&&route.node.z===720&&e.grid&&e.tz!==0
+       const approachSpeed=route.entry===e&&route.node.signal?15.6:11.4
+       speed=Math.min(speed,Math.sqrt(approachSpeed**2+14*Math.max(0,gate)))
+       if(mustWait(sim,v,route,gate,protect)){
+         limit=Math.max(0,gate)
+         speed=Math.min(speed,Math.max(0,(gate-.27)*1.72),Math.sqrt(16*Math.max(0,gate-.28)))
        }
      }
-     const protect=intro&&node.z===720&&e.grid&&e.tz!==0
-     let stop=protect
-     if(node.signal&&gate>0&&!v.committed){
-       const red=sim.roads.isRed(node,v.dir,sim.time)
-       const late=sim.roads.isRed(node,v.dir,sim.time+.92)
-       if(red&&v.speed*v.speed>2*13.8*gate&&gate<6)v.committed=true
-       else if(red||late&&gate<1.35*v.speed)stop=true
-     }
-     let yieldSlot=false
-     if(node.signal&&v.turn<0&&!stop&&gate>0){
-       // Left turns yield to approaching traffic on the same green phase.
-       yieldSlot=v.cars.some(o=>o.owner==='traffic'&&!o.hidden&&!o.turn&&o.speed>1.3&&
-         (o.sign>0?o.e.b:o.e.a)===node&&Math.cos(o.dir-v.dir)<-.84&&
-         d2(o,node)<(node.half+o.speed*1.95)**2)
-     }
-     if(node.junction&&!node.signal&&!stop&&remain<node.half+19){
-       // Keep a reservation until the first turning vehicle exits. Opposing
-       // cars can go straight together but cannot turn across one another.
-       const slot=this.slots.get(node.id)
-       if(!slot||slot.until<sim.time){
-         this.slots.set(node.id,{uid:v.uid,dir:v.dir,turn:v.turn,until:sim.time+1.35})
-       }else if(slot.uid===v.uid)slot.until=sim.time+1.35
-       else if(v.turn||slot.turn||Math.abs(Math.cos(v.dir-slot.dir))<.8)yieldSlot=true
-     }
-     if(yieldSlot||stop&&gate>=-.1){
-       limit=Math.max(0,gate)
-       speed=Math.min(speed,Math.max(0,(gate-.27)*1.72),Math.sqrt(16*Math.max(0,gate-.28)))
-     }else if(v.plan?.turn){
+     if(v.plan?.turn){
        const target=v.turn>0?6.6:8.1
        speed=Math.min(speed,Math.sqrt(target*target+12*Math.max(0,remain-v.plan.depth-1)))
      }else if(node.junction&&remain<17)speed=Math.min(speed,14.4)
@@ -751,7 +733,7 @@ export class Population {
    if(car?.owner==='borrowed'&&car.cars){
      // Taking over a stopped car detaches AI steering and cached neighbours.
      car.cars=car.walkers=car.plan=car.curve=null
-     car.turn=0
+     car.turn=0;car.passage=null
    }
    for(const v of this.sim.vehicles)if(v.owner==='traffic')this.driveAI(v,dt)
    for(const p of this.sim.people)this.walkAI(p,dt)

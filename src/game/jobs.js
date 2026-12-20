@@ -1,5 +1,5 @@
 import {catalog,generateWork,asPoint,fmtTime,money,sections} from './catalog.js'
-import {story,crew} from './story.js'
+import {story,crew,routeFor} from './story.js'
 import {clamp,lerp,angle,heading,distance,d2,PI,localPoint} from '../core/math.js'
 import {spawnVehicle,stock} from './vehicles.js'
 import {VEHICLES} from '../assets/vehicles.js'
@@ -11,7 +11,7 @@ const racePosition=(path,distanceTravelled,start=0)=>{
  const t=clamp((distanceTravelled-a.d)/Math.max(.00001,b.d-a.d))
  return {x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),y:lerp(a.y,b.y,t)+.12,dir:heading(a,b),index}
 }
-export const medals=['','Brons','Zilver','Goud']
+export const medals=['','Bronze','Silver','Gold']
 export const progressFor=(job,time)=>job.gold?(time<=job.gold?3:time<=job.gold*1.35?2:1):0
 export class Jobs {
  constructor(sim){
@@ -40,11 +40,12 @@ export class Jobs {
  serialize(){
    if(!this.active)return null
    const {job,step,time,progress,badge,damage}=this.live
-   return {id:job.id,step,time,progress,badge,damage}
+   return {id:job.id,edition:2,step,time,progress,badge,damage}
  }
  start(id,restore=false,trip=null){
-    const sim=this.sim,job=this.find(id)
-    if(!this.allowed(job))return false
+    const sim=this.sim,definition=this.find(id)
+    if(!this.allowed(definition))return false
+    const job=routeFor(definition,sim.save.choices)
     this.clean()
     this.result=null;this.hint=''
     const reset={step:0,time:0,progress:0,badge:0,damage:0}
@@ -61,10 +62,10 @@ export class Jobs {
       sim.save.waypoint=null
       this.live.initial=sim.vehicle?.damage||0
     }
-    if(job.heat&&this.stage.type!=='stop')sim.wanted.add(job.heat,'Alarm in Solara',true)
+    if(job.heat&&!['stop','scene','studio','choice'].includes(this.stage.type))sim.wanted.add(job.heat,'Alarm in Solara',true)
     if(job.rivals)this.beginRivals()
     if(job.race)this.newGhost()
-    if(!restore)sim.radio(job.voice,job.brief||job.description,8.5)
+    if(!restore)sim.radio(job.voice,job.brief||job.description,8.5,job.nl,job.category==='story'?'call-'+job.index:null)
     sim.emit('job',job)
     sim.saveNow()
     return true
@@ -147,7 +148,7 @@ export class Jobs {
      this.result={failed:true,job:data.job,reason,time:data.time}
      this.sim.emit('sfx','fail')
      this.sim.emit('result',this.result)
-   }else if(!silent)this.sim.notify('Opdracht gestopt','gold','flag')
+   }else if(!silent)this.sim.notify('Mission canceled','gold','flag')
    this.sim.saveNow()
  }
  complete(){
@@ -194,10 +195,11 @@ export class Jobs {
  next(){
   const q=this.live,stage=this.stage,sim=this.sim
   if(!q)return
-  if(stage.line)sim.radio(q.job.voice,stage.line,7)
+  if(stage.line)sim.radio(q.job.voice,stage.line,7,stage.nl,q.job.category==='story'?'call-'+q.job.index+'-'+q.step:null)
+  if(q.job.id==='story-0'&&q.step===0&&sim.cfg.trafficAssist&&sim.vehicle)sim.holdAtPier=true
   if(stage.type==='photo')sim.save.stats.photos++
   if(++q.step>=q.job.steps.length){this.complete();return}
-  q.hold=0;q.progress=0;q.entered=false;q.distance=Infinity
+  q.hold=0;q.progress=0;q.entered=false;q.distance=Infinity;q.inside=false;this.hint=''
   sim.emit('sfx','checkpoint')
   sim.emit('checkpoint',q.step)
   if(!q.job.race)sim.saveNow()
@@ -239,8 +241,9 @@ export class Jobs {
    if(s.type==='tune'){
      sim.emit('minigame',{game:'tune',job:this.task.id});return true
    }
-   if(s.type==='choice'){
-     sim.emit('choice',this.task.id);return true
+   if(s.type==='scene'||s.type==='choice'||s.type==='studio'){
+     if(sim.vehicle||sim.transfer||sim.player.swimming||Math.abs(sim.player.y-sim.floorAt(s.x,s.z))>1.8)return false
+     sim.emit(s.type,s);return true
    }
    if(s.type==='photo'){
      sim.emit('photo',true);return true
@@ -260,14 +263,18 @@ export class Jobs {
      if(marker!==Math.ceil(q.countdown))sim.emit('sfx',q.countdown?'tick':'confirm')
      return
    }
-   q.time+=dt
-   if(job.limit&&q.time>job.limit){this.stop('De tijd is om.');return}
-   if(job.fragile&&q.damage>job.fragile){this.stop('De lading is te zwaar beschadigd.');return}
+   const conversation=['scene','studio','choice'].includes(st.type)
+   // Deliver the parts before the deadline. Repairs and conversations afterwards
+   // are untimed, including a player who reads with subtitles.
+   q.timed=!!job.limit&&!conversation
+   if(!conversation)q.time+=dt
+   if(q.timed&&q.time>job.limit){this.stop('Out of time.');return}
+   if(job.fragile&&q.damage>job.fragile){this.stop('The cargo is too badly damaged.');return}
    q.distance=Number.isFinite(st.x)?distance(st,o):0
    q.inside=q.distance<(st.radius||0)
    if(job.race){this.ghostTick();this.updateRivals(dt)}
-   if(job.key&&!(st.type==='foot'||st.type==='swim'||st.type==='choice')&&v?.key!==job.key&&st.type!=='evade'){
-     this.hint='Stap in de '+VEHICLES[job.key].name
+   if(job.key&&!conversation&&!(st.type==='foot'||st.type==='swim')&&v?.key!==job.key&&st.type!=='evade'){
+     this.hint='Get in the '+VEHICLES[job.key].name
      q.inside=false
      return
    }
@@ -276,30 +283,35 @@ export class Jobs {
    switch(st.type){
      case 'gate':
        done=!!v&&q.inside&&Math.abs(sim.floorAt(st.x,st.z)-o.y)<10
-       if(!v&&q.inside)this.hint='Stap in een voertuig'
+       if(!v&&q.inside)this.hint='Get in a vehicle'
        break
      case 'buoy':done=v?.kind==='boat'&&q.inside;break
      case 'ring':
        q.distance=Math.hypot(q.distance,st.y-o.y)
        q.inside=q.distance<st.radius
        done=v?.kind==='heli'&&q.inside
-       if(!done&&Math.hypot(st.x-o.x,st.z-o.z)<st.radius*2)this.hint=st.y>o.y?'Stijg naar de ring':'Daal naar de ring'
+       if(!done&&Math.hypot(st.x-o.x,st.z-o.z)<st.radius*2)this.hint=st.y>o.y?'Climb to the ring':'Descend to the ring'
        break
      case 'land':
        if(q.inside){
         const land=v?.kind==='heli'&&v.y-v.ground<1&&speed<2.8
         q.hold=land?q.hold+dt:0;done=q.hold>.8
-        if(!land)this.hint='Rem af en daal tot op het platform'
+        if(!land)this.hint='Slow down and touch down on the pad'
        }
        break
      case 'stop':
-       if(q.inside&&speed>4)this.hint='Rem af in de cirkel'
+       if(q.inside&&speed>4)this.hint='Slow down inside the circle'
        q.hold=q.inside&&speed<4?q.hold+dt:0
        done=q.hold>.61
        break
-     case 'foot':done=!v&&q.inside;if(v&&q.distance<40)this.hint='Stap uit en ga te voet verder';break
-     case 'photo':if(q.inside)this.hint='Open de camera voor de foto';break
-     case 'tune':case 'choice':break
+     case 'foot':done=!v&&q.inside;if(v&&q.distance<40)this.hint='Get out and continue on foot';break
+     case 'photo':if(q.inside)this.hint='Open the camera to take a photo';break
+     case 'scene':case 'choice':case 'studio':
+       if(v||sim.transfer||sim.player.swimming||Math.abs(o.y-sim.floorAt(st.x,st.z))>1.8)q.inside=false
+       if(v&&q.distance<62)this.hint='Get out and continue on foot'
+       else if(!v&&q.distance<28&&!q.inside)this.hint=st.type==='studio'?'Walk up to the tape deck':'Walk up to '+crew[st.who].name
+       break
+     case 'tune':break
      case 'swim':case 'swimmer':done=!v&&o.swimming&&q.inside;break
      case 'runner':done=!v&&q.inside;break
      case 'evade':done=!sim.wanted.level&&q.time>1;break

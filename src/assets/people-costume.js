@@ -167,6 +167,22 @@ function civilian(m,s,at,film){
   }
 }
 
+// Round the shoulder without moving the original stripes and seams.
+// Extra sections inherit the fabric on the upper edge of each interval.
+function rounded(sections,from=-Infinity){
+  const curve=smooth(sections.map(([y,w,r,z=0,c,k,x=0])=>[y,w,r,z,x]),false,5)
+  const out=[]
+  for(let i=0;i<sections.length;i++){
+    const row=sections[i]
+    if(i>0&&row[0]>from){
+      const [y,w,r,z,x]=curve[i*2-1]
+      out.push([y,w,r,z,row[4],row[5],x,((row[7]??1)+(sections[i-1][7]??1))*.5])
+    }
+    out.push(row)
+  }
+  return out
+}
+
 // Keep the level of each pattern section fixed. All sewn-on panels can
 // then reuse the deformed cloth, including the small folds near the underarm.
 function drape(p,u,v){
@@ -208,11 +224,18 @@ export function jacket(m,s,slot=-1){
   // Shorter patterns omit the extra ribbing sections at the waist.
   if(!h)sections.splice(2,2)
   if(!trim)sections.splice(sections.findIndex(row=>row[0]===461),1)
-  const rows=loft(m,film?smooth(shell,true,2):shell,sections,white,dye,2,film?drape:null)
+  const fitRows=film?rounded(sections,529):sections
+  const rows=loft(m,film?smooth(shell,true,2):shell,fitRows,white,dye,2,film?drape:null)
   const at=tailor(rows)
   const r=f?53:59
   loft(m,film?24:12,[[536,r+16,r+13,6],[586,r+3,r+5,1],[630,r-4,r-3,-8,undefined,0,0,.88],
-    [667,r,r+2,-12,undefined,0,0,.76],[704,r+1,r+6,-9,undefined,0,0,.72]],s.skin,0,0)
+    [667,r,r+2,-12,undefined,0,0,.76],[704,r+1,r+6,-9,undefined,0,0,.72]],
+    s.skin,0,0,film?(p,x,z)=>{
+      const h=(p[1]-598)*.01
+      const tendon=Math.exp(-((abs(x)-.29-.53*h)**2)*26)
+      if(z<0)p[2]-=tendon*3.47
+      p[3]=shade(s.skin,.938+.067*tendon-.038*h)
+    }:null)
   if(h)sportsJacket(m,s,at,sections,film)
   else civilian(m,s,at,film)
   if(film)accessories(m,s,slot,at,panel)
@@ -260,7 +283,7 @@ export function upperArm(m,s,d,film=false){
     sections[4][4]=s.trim;sections[4][5]=cloth
     sections[5][4]=white;sections[5][5]=dye
   }
-  loft(m,film?16:8,sections,c,k,3)
+  loft(m,film?16:8,film?rounded(sections):sections,c,k,3)
 }
 
 export function lowerArm(m,s,d){

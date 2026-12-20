@@ -124,7 +124,7 @@ export class Renderer {
    this.forward=vec3.normalize([],vec3.subtract([],target,eye))
    this.right=[this.view[0],this.view[4],this.view[8]]
    this.up=[this.view[1],this.view[5],this.view[9]]
-   const range=cfg.shadow>=2048?87:55
+   const range=cam.film?cam.film.shot===`wheel`?42:9:cfg.shadow>=2048?87:55
    this.shadowRange=range
    const focus=vec3.scaleAndAdd([],eye,this.forward,range*.32)
    if(cam.ground!==undefined)focus[1]=cam.ground

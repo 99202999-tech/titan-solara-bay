@@ -1,33 +1,40 @@
 // Parameters for the dialogue close-up, aligned to the wardrobe slots.
 // Geometry is evaluated in millimetres. No meshes or textures are retained
 // here: only the compact measurements needed by both portrait and animation.
-import {clamp,lerp,shade,mixColor,unit} from '../core/math.js'
+import {clamp,lerp,shade,unit} from '../core/math.js'
 import {surface,sides,dot,sweep,tri} from './people-form.js'
 
 const {abs,sin,cos,sqrt,max,min,exp,PI}=Math
 const TAU=2*PI
 const line=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1),i))
-const bell=(n,w)=>exp(-(n*n)/(w*w))
-const blend=(a,b,t)=>mixColor(a,b,clamp(t))
+// Do the many small skin-tone blends on packed sRGB values. Pigments
+// below half a channel step have no effect after quantisation.
+const bell=(n,w)=>n*n>11*w*w?0:exp(-(n*n)/(w*w))
+function blend(a,b,t){
+  if(t<.00195)return a
+  if(t>.99805)return b
+  return (Math.round(lerp(a>>16,b>>16,t))<<16)|
+    (Math.round(lerp((a>>8)&255,(b>>8)&255,t))<<8)|Math.round(lerp(a&255,b&255,t))
+}
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 
 // Age, cranial width, jaw width, cheek projection, nose projection and
 // breadth, eye spacing, canthal tilt, aperture, iris, lip width and fullness,
 // expression at rest. Related characters share eye and nose measurements.
 const measurements=[
-  [26,1.00,1.03,1.1,1.07,.94,32.4,1.10,5.25,0x98633b,24.4,.95,2.1],
-  [25,.948,.93,2.3,.88,1.09,33.2,1.84,5.90,0x845133,26.1,1.22,2.3],
+  [26,.985,.99,1.1,1.07,.94,32.4,1.10,5.25,0x98633b,24.4,.95,2.1],
+  [25,.955,.92,2.5,.88,1.09,33.2,1.84,5.90,0x845133,26.1,1.22,2.3],
   [29,1.029,1.11,1.8,.89,1.26,34.2,.83,5.16,0x845134,27.7,1.20,1.6],
-  [24,.945,.88,1.3,.91,.92,32.7,1.17,6.03,0x418582,24.2,1.05,3.0],
+  [24,.927,.871,1.13,.91,.92,32.7,1.17,6.03,0x418582,24.2,1.05,3.0],
   [37,1.011,1.12,1.6,1.09,1.07,32,.85,4.87,0x804d2b,25.9,.97,.2],
   [32,.99,.97,1.1,1.06,1.02,31.7,.67,5.13,0x638d76,24.9,.96,2.7],
   [32,.963,.98,1.6,.96,1.15,32.9,1.19,5.54,0x714734,25.5,1.18,1.3],
-  [38,.994,1.025,1.3,1.14,.91,31.9,.77,5.06,0x5c7768,23.7,.89,1.5],
+  [38,.987,1.053,1.25,1.19,.91,31.9,.77,5.06,0x5c7768,23.7,.89,1.5],
   [39,1.061,1.12,1.7,1.01,1.21,34.1,.64,4.98,0x7d492f,26.8,1.14,.5],
   [27,.961,.913,1.8,.94,.97,32.5,1.36,5.99,0x508386,25.6,1.07,3.1],
-  [28,1.00,.97,2.3,.97,1.11,32.7,1.34,4.99,0x986736,26.4,1.03,2.25],
-  [45,.952,1.01,2.1,1.06,1.04,33.5,1.18,5.24,0x825638,26.1,1.10,1.3],
-  [57,1.013,1.07,1.2,1.18,1.13,32.2,.34,4.67,0x73684e,25.7,.91,2.3],
+  [28,.997,.948,2.4,.97,1.11,32.7,1.34,4.99,0x986736,26.4,1.03,2.25],
+  [45,.977,1.043,2.38,1.12,1.04,33.5,1.18,5.24,0x825638,26.1,1.10,1.3],
+  [57,1.023,1.078,1.09,1.18,1.13,32.2,.34,4.67,0x73684e,25.7,.91,2.3],
   [22,.947,.917,1.52,.88,.92,31.7,1.32,6.04,0x795335,24.3,1.17,2.85],
   [55,.969,.974,1.52,.99,.99,32.5,1.31,5.52,0x578281,25.6,.96,2.16]
 ]
@@ -46,12 +53,15 @@ export function features(style,s){
   const eyes=sides.map(d=>{
     const axis=unit([1,d*tilt/half,d*slope])
     const up=unit([-axis[1],axis[0],0]),front=cross(up,axis)
-    return {d,axis,up,front,center:[d*spacing,eyeY,-eyeDepth]}
+    const center=[d*spacing,eyeY,-eyeDepth]
+    const orbit=center.map((v,i)=>v-edge*front[i])
+    return {d,axis,up,front,center,orbit}
   })
   const mouthY=21.3-1.7*older
   const corner=95.91-.37*(mouth-24)
   return {style,age,width,jaw,cheek,nose,breadth,spacing,tilt,eye,iris,mouth,lip,smile,
-    older,f,half,eyes,eyeY,eyeDepth,edge,lidAngle,mouthY,corner,hinge:[0,mouthY+smile,-corner]}
+    older,f,half,eyes,eyeY,eyeDepth,edge,lidAngle,mouthY,corner,
+    hinge:[0,mouthY+smile,-corner],lowerHinge:[0,mouthY+smile-3.61,-corner]}
 }
 
 // Height, half width, depths from midline to temple and rear projection.
@@ -122,6 +132,9 @@ export function skinSurface(m,s,p){
     cache.set(y,row)
     return row
   }
+  const stubble=p.style===0||p.style===2||p.style===4||p.style===7
+  const beard=p.style===12||p.style===8
+  const whiskers=(x,y)=>clamp((9+max(0,x-13)*.77+max(0,x-46)*.51-y)/(beard?9.8:23))
   const depth=(x,y,row=shape(y))=>{
     const u=abs(x),a=u/p.breadth
     let z=profile(row,u/row[1])
@@ -142,11 +155,10 @@ export function skinSurface(m,s,p){
     z+=.91*bell(u,17)*bell(y-13,5.11)
     z-=(.048+p.older*.72)*bell(u-25+(y-31)*.67,3.19)*bell(y-31,16)
     z-=(.097+p.older*.51)*bell(u-34,12)*bell(y-72-.007*(u-31)**2,2.2)
+    if(beard)z+=whiskers(u,y)*(2.06+.21*sin(u*.79+.17*y)+.11*cos(u*1.72-.11*y))
     return z
   }
   const at=(x,y,pad=0)=>[x,y,-depth(x,y)-pad]
-  const stubble=p.style===0||p.style===2||p.style===4||p.style===7
-  const beard=p.style===12||p.style===8
   const hair=p.style===12?shade(s.hair,.97):shade(s.hair,1.19)
   const colorAt=(x,y)=>{
     const u=abs(x),a=u/p.breadth
@@ -158,20 +170,24 @@ export function skinSurface(m,s,p){
     const fold=bell(u-25+(y-31)*.67,2.4)*bell(y-31,16)
     c=blend(c,0x633026,fold*(.021+.102*p.older))
     if(beard||stubble){
-      const line=10+max(0,u-14)*.79+max(0,u-48)*.35
-      const strength=clamp((line-y)/(beard?8.7:23))
-      c=blend(c,beard?hair:0x281a28,(beard?.91:p.style===7?.24:.334)*strength)
+      const strength=whiskers(u,y)
+      const grain=.031*sin(u*1.34+.48*y)+.018*cos(u*2.05-.13*y)
+      const coverage=beard?.885:p.style===7?.224:p.style===0?.354:.311
+      c=blend(c,beard?hair:0x281a28,(coverage+grain)*strength)
     }
     const softness=.0085*sin(.94*x+.67*y)*sin(.43*y-.71*x)
     return shade(c,1+softness-.06*bell(u-48,34)*bell(y-32,31))
   }
   const rows=heights.map(y=>{
-    const row=shape(y),w=row[1],points=[]
-    for(let i=1-halfSection.length;i<halfSection.length;i++){
-      const u=halfSection[abs(i)],x=Math.sign(i)*u*w
-      const z=depth(x,y,row)
-      const ao=1-.19*clamp((-y-2)/23)-.081*u-.082*bell(abs(x)-p.spacing,13)*bell(y-87,8)
-      points.push([x,y,-z,colorAt(x,y),ao])
+    // Evaluate the expensive radial fields once per pair of stations.
+    // Freckles, marks, eyebrows and salon details remain asymmetric.
+    const row=shape(y),w=row[1],mid=halfSection.length-1,points=new Array(mid*2+1)
+    const ambient=1-.19*clamp((-y-2)/23),socket=.082*bell(y-87,8)
+    for(let i=0;i<=mid;i++){
+      const u=halfSection[i],x=u*w,z=depth(x,y,row),tone=colorAt(x,y)
+      const ao=ambient-.081*u-socket*bell(x-p.spacing,13)
+      points[mid+i]=[x,y,-z,tone,ao]
+      if(i)points[mid-i]=[-x,y,-z,tone,ao]
     }
     for(let i=1;i<10;i++){
       const t=PI*i/10

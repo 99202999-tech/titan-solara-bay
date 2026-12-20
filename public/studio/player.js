@@ -36,28 +36,28 @@ window.addEventListener('message',e=>{
 window.addEventListener('pagehide',stop,{once:true})
 async function start(){
  const response=await fetch('./runtime/build.json',{signal:controller.signal})
- if(!response.ok)throw Error('Studio ontbreekt')
+ if(!response.ok)throw Error('Studio files missing')
  const {files,version}=await response.json()
  const total=Object.values(files).reduce((a,b)=>a+b.bytes,0)
  let n=0
  async function asset(key,type){
    const f=files[key],parts=[]
    for(const name of f.parts){
-     if(!/^[a-z0-9-]+\.bin$/.test(name))throw Error('Ongeldige pakketnaam')
+     if(!/^[a-z0-9-]+\.bin$/.test(name))throw Error('Invalid asset name')
      const r=await fetch('./runtime/'+name,{signal:controller.signal})
-     if(!r.ok)throw Error('Laden van de studio onderbroken')
+     if(!r.ok)throw Error('Studio download interrupted')
      const b=await r.arrayBuffer()
      parts.push(b);n+=b.byteLength;tell('progress',{value:n/total*.64})
    }
    const stream=new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))
    const data=await new Response(stream).arrayBuffer()
-   if(data.byteLength!==f.raw||f.raw>85000000)throw Error('Onvolledig pakket')
+   if(data.byteLength!==f.raw||f.raw>85000000)throw Error('Incomplete studio asset')
    if(crypto.subtle){
      const hash=await crypto.subtle.digest('SHA-256',data)
      const hex=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
-     if(hex!==f.sha256)throw Error('Onverwachte versie van het pakket')
+     if(hex!==f.sha256)throw Error('Incorrect studio asset version')
    }
-   if(closed)throw Error('Gesloten')
+   if(closed)throw Error('Closed')
    const url=URL.createObjectURL(new Blob([data],{type}));urls.push(url)
    return url
  }

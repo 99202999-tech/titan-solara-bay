@@ -107,18 +107,36 @@ function contacts(x,y,i,depth,nx,ny,nz){
     if(!dist)continue
     sum+=max(0,(nx*a[2]+ny*a[3]+nz*dz)/dist-.055)*max(0,1-dist/.055)
   }
-  return max(.54,1-sum*.088)
+  return max(.59,1-sum*.073)
 }
 
-function shadows(x,y,z,shade,d){
+// A small contact-hardening area light. Estimate the blocker distance
+// near each receiver and expand the sample disk with that distance. This
+// gives the glasses, visor and hair a penumbra rather than stamping hard
+// lines across the face. Correct for receiver slope in the light's frame.
+const area=Array.from({length:20},(_,radius)=>Array.from({length:17},(_,j)=>{
+  const t=2.39996*j,r=radius*sqrt(j/16)
+  const x=round(cos(t)*r),y=round(sin(t)*r)
+  return [x+y*lightSize,x,y]
+}))
+function shadows(x,y,z,shade,d,nx,ny,nz){
   const u=round(lightSize*.5+lightScale*(lightX[0]*x+lightX[1]*y+lightX[2]*z))
   const v=round(lightSize*.5-lightScale*(lightY[0]*x+lightY[1]*y+lightY[2]*z))
-  const p=key[0]*x+key[1]*y+key[2]*z+.00093+.00163*sqrt(max(0,1-d*d))/max(.05,d)
+  const center=v*lightSize+u
+  const p=key[0]*x+key[1]*y+key[2]*z+.00088+.00097*sqrt(max(0,1-d*d))/max(.05,d)
+  const gradient=1/(lightScale*max(.36,d))
+  const dx=-gradient*(nx*lightX[0]+ny*lightX[1]+nz*lightX[2])
+  const dy=gradient*(nx*lightY[0]+ny*lightY[1]+nz*lightY[2])
+  const blocker=max(shade[center],shade[center-4]+4*dx,shade[center+4]-4*dx,
+    shade[center-4*lightSize]+4*dy,shade[center+4*lightSize]-4*dy)-p
+  if(blocker<-.0016)return 1
+  const taps=area[min(19,max(2,round(1.7+.236*lightScale*blocker)))]
   let count=0
-  for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){
-    if(shade[u+k+(v+j)*lightSize]>p)count++
+  for(let i=0;i<taps.length;i++){
+    const t=taps[i]
+    if(shade[center+t[0]]>p+dx*t[1]+dy*t[2])count++
   }
-  return 1-count/9
+  return 1-count/taps.length
 }
 
 function shadePicture({triangles,eyeLine}){
@@ -144,16 +162,16 @@ function shadePicture({triangles,eyeLine}){
       const edge=near-z>.016 ? .67 : 1
       const ao=contacts(x,y,i,depth,nx,ny,nz)
       const facing=max(0,key[0]*nx+key[1]*ny+key[2]*nz)
-      const direct=facing>0 ? facing*shadows(xx,yy,z,shade,facing) : 0
+      const direct=facing>0 ? facing*shadows(xx,yy,z,shade,facing,nx,ny,nz) : 0
       const sun=max(0,rim[0]*nx+rim[1]*ny+rim[2]*nz)
       const glow=sun*sun*(.23+1.41*max(0,1-nz)**2)*ao
       const fill=max(0,-.7*nx+.35*ny+.46*nz)
-      const ambient=(.539+.097*ny+.113*fill)*ao
+      const ambient=(.538+.079*ny+.119*fill+.089*max(0,nz))*ao
       const spec=max(0,nx*.312+ny*.35+nz*.883)**25
       const hard=mat===2 ? 128 : mat===10 ? 15 : mat===0 ? 18 : 8
-      let r=((base>>16)&255)*(ambient+.635*direct+.28*glow)+135*glow+hard*spec
-      let g=((base>>8)&255)*(ambient+.518*direct+.088*glow)+57*glow+.84*hard*spec
-      let b=(base&255)*(ambient+.137+.356*direct)+29*glow+.72*hard*spec
+      let r=((base>>16)&255)*(ambient+.548*direct+.28*glow)+135*glow+hard*spec
+      let g=((base>>8)&255)*(ambient+.453*direct+.088*glow)+57*glow+.84*hard*spec
+      let b=(base&255)*(ambient+.108+.329*direct)+29*glow+.72*hard*spec
       const bounce=max(0,nx*.77-ny*.44-nz*.18)**3
       r+=4*bounce;g+=55*bounce;b+=64*bounce
       // A sliver of direct edge light helps the dark hair read clearly on

@@ -1,3 +1,5 @@
+import {openFilm,primeFilm} from './ui/film.js'
+import {Voice} from './game/voice.js'
 import {PRESETS,probe,preferences,storePreferences,keyLabel,applyPreset} from './core/config.js'
 import {clamp} from './core/math.js'
 import {Renderer} from './render/renderer.js'
@@ -31,6 +33,7 @@ class Titan {
    this.hasSave=hasSave
    this.state='home'
    this.sound=new Sound(this.cfg)
+   this.voice=new Voice(this.sound)
    this.camera=new Camera(this.cfg)
    this.time=0;this.savedOnHide=false
    this.controls=new Controls(this)
@@ -77,9 +80,10 @@ class Titan {
  toggleMute(){this.cfg.mute=!this.cfg.mute;this.saveOptions()}
  fullscreen(){
    const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
-   p?.catch(()=>toast({text:'Volledig scherm is niet beschikbaar. Gebruik F11.',icon:'monitor'}))
+   p?.catch(()=>toast({text:'Full screen unavailable. Try F11.',icon:'monitor'}))
  }
  key(code,down,e={}){
+   if(this.film)return this.film.key(code,down,e)
    if(this.deck)return this.deck.key(code,down,e)
    if(this.rebind){
       if(down&&!e.repeat)this.panels.bindCode(code)
@@ -134,26 +138,26 @@ class Titan {
       case 'radio':this.station((sim.save.radio+2)%6-1);break
       case 'light':if(v){
         v.headlights=(v.headlights+1)%3
-        sim.notify('Koplampen · '+['Automatisch','Aan','Uit'][v.headlights],'aqua','sun')
+        sim.notify('Headlights · '+['Auto','On','Off'][v.headlights],'aqua','sun')
       }break
       case 'photo':this.togglePhoto();break
       case 'map':case 'jobs':case 'pause':case 'garage':this.menu(a);break
       case 'phone':this.menu('quick');break
-      case 'sandbox':if(sim.sandbox)this.menu(a);else sim.notify('Sandbox heeft een eigen opslag in het hoofdmenu.','gold','cube');break
+      case 'sandbox':if(sim.sandbox)this.menu(a);else sim.notify('Sandbox has its own save on the main menu.','gold','cube');break
       case 'cancel':if(sim.jobs.active)this.stopJob()
-        else if(sim.save.waypoint){sim.setWaypoint(null);sim.notify('Bestemming verwijderd','aqua','pin')}
+        else if(sim.save.waypoint){sim.setWaypoint(null);sim.notify('Waypoint cleared','aqua','pin')}
         break
     }
  }
- station(index){
+ station(index,announce=true){
     this.sim.save.radio=index
     this.sound.radio(index)
     const s=tracks[index]
-    this.sim.notify(s?s.station+' · '+s.title+' — '+s.artist:'Radio uit','aqua',s?'volume':'muted')
+    if(announce)this.sim.notify(s?s.station+' · '+s.title+' — '+s.artist:'Radio off','aqua',s?'volume':'muted')
  }
  togglePhoto(aim=false){
    const sim=this.sim,c=this.camera
-   if(!c.photo&&sim.ride){sim.notify('Stap uit het reuzenrad voor de fotomodus.');return}
+   if(!c.photo&&sim.ride){sim.notify('Leave the Ferris wheel to use photo mode.');return}
    if(c.photo)c.exitPhoto(sim)
    else c.enterPhoto(sim,aim||sim.jobs.stage?.type==='photo'&&sim.jobs.live?.inside)
    this.sound.pause(c.photo)
@@ -176,14 +180,14 @@ class Titan {
     this.album.capture(this.r.canvas).then(async blob=>{
        pic.blob=blob
        const stored=await this.album.insert(pic)
-       if(!stored)toast({text:'Foto blijft deze sessie in je album.',tone:'gold',icon:'camera'})
-       else if(!valid)toast({text:'Foto in album · '+pic.title,tone:'aqua',icon:'camera'})
-    }).catch(()=>toast({text:'Foto kon niet worden opgeslagen.',tone:'red',icon:'camera'})).finally(()=>{this.taking=false})
+       if(!stored)toast({text:'Photo kept in your album for this session.',tone:'gold',icon:'camera'})
+       else if(!valid)toast({text:'Saved to album · '+pic.title,tone:'aqua',icon:'camera'})
+    }).catch(()=>toast({text:'Could not save your photo.',tone:'red',icon:'camera'})).finally(()=>{this.taking=false})
     if(valid){
        this.togglePhoto()
        sim.jobs.next()
     }else if(st?.type==='photo'){
-       sim.notify('Breng het onderwerp binnen de fotolocatie in beeld.','gold','camera')
+       sim.notify('Frame the subject from the marked photo spot.','gold','camera')
     }else sim.save.stats.photos++
  }
  dialog(title,message,choices){
@@ -217,20 +221,20 @@ class Titan {
  stopJob(){
     const sim=this.sim
     if(!sim.jobs.active)return
-    this.dialog('Opdracht stoppen?',sim.jobs.task.title+' verdwijnt uit je navigatie. Je kunt later opnieuw beginnen.',[
-      ['Doorgaan',null,'play'],['Opdracht stoppen',()=>{sim.jobs.stop();this.resume()},'close']
+    this.dialog('Cancel mission?',sim.jobs.task.title+' will be removed from your route. You can start it again later.',[
+      ['Continue',null,'play'],['Cancel mission',()=>{sim.jobs.stop();this.resume()},'close']
     ])
  }
  event(type,data){
    const sim=this.sim
    switch(type){
      case 'save':if(!storeProfile(data.save)){
-        if(!this.storageIssue)toast({text:'Lokaal opslaan lukt niet. Exporteer je voortgang via Pauze.',tone:'red',icon:'save'})
+        if(!this.storageIssue)toast({text:'Local save failed. Export your progress from the pause menu.',tone:'red',icon:'save'})
         this.storageIssue=true
        }else{
          this.storageIssue=false
          if(this.hud)this.hud.saved=data.manual?2.1:1.04
-         if(data.manual)toast({text:'Voortgang opgeslagen',tone:'aqua',icon:'save'})
+         if(data.manual)toast({text:'Progress saved',tone:'aqua',icon:'save'})
        }
        break
      case 'toast':toast(data);break
@@ -256,12 +260,9 @@ class Titan {
        }break
      case 'job':this.hud.next=0;break
      case 'checkpoint':this.hud.next=0;break
-     case 'discovery':this.hud.announce(data.name,'Gebied ontdekt   +$ '+data.reward);break
+     case 'discovery':this.hud.announce(data.name,'Area discovered   +$ '+data.reward);break
      case 'photo':this.togglePhoto(true);break
-     case 'choice':this.dialog('De laatste uitzending','De hele baai luistert. Wat wil je laten horen?',[
-        ['Het originele archief',()=>{sim.save.ending='open';sim.jobs.next()},'book'],
-        ['Onze nieuwe plaat',()=>{sim.save.ending='studio';sim.jobs.next()},'volume']])
-        break
+     case 'scene':case 'choice':openFilm(this,data);break
      case 'studio':openDeck(this,data);break
      case 'minigame':this.menu('tune',data);break
      case 'result':this.menu('result',data);break
@@ -284,6 +285,8 @@ class Titan {
     this.state='panels'
     this.controls.clear();this.controls.unlockPointer()
     this.hud.root.hidden=true;this.monitor.hide()
+    if(id==='result')this.voice.stop()
+    this.voice.pause(true)
     this.sound.pause(!!this.sim)
     this.panels.open(id,args,freshView)
  }
@@ -314,13 +317,15 @@ class Titan {
    this.hud.next=0;this.hud.mini=0
    this.controls.touchUI(by('touch'))
    this.state='world'
-   this.sound.pause(false)
+   this.sound.pause(false);this.voice.pause(false)
    this.r.canvas.focus({preventScroll:true})
    this.animate()
  }
  quit(){
     this.peers?.close()
     this.persist()
+    this.primed=null
+    this.voice.stop();this.voice.pause(true)
     this.state='home'
     this.controls.clear();this.controls.unlockPointer()
     this.panels.hide()
@@ -340,6 +345,7 @@ class Titan {
  }
  releaseWorld(){
     if(!this.r)return
+    this.models?.props?.dispose()
     this.stream?.dispose()
     const old=this.r.canvas
     this.r.dispose()
@@ -349,7 +355,7 @@ class Titan {
  async calibrate(cam){
     const {hw,cfg,r}=this
     if(!cfg.autoQuality||hw.calibration?.backend===r.backend.name)return
-    this.load(.99,'Beeldkwaliteit meten')
+    this.load(.99,'Calibrating graphics')
     const {device,gl}=r.backend
     const px=new Uint8Array(4)
     const sync=async()=>{
@@ -387,6 +393,8 @@ class Titan {
     const intro=!save.intro
     this.panels.hide()
     this.state='loading'
+    this.primed=null
+    this.voice.stop();this.voice.pause(true)
     this.controls.clear()
     this.closeDialog(false)
     this.monitor.hide()
@@ -395,11 +403,11 @@ class Titan {
     by('home').hidden=true
     by('loading').hidden=false
     this.hud.root.hidden=true
-    this.load(.04,'De baai ontwaakt')
-    txt(by('load-tip'),bench?'Vijf scènes, metingen van beeldtijd en geometrie. Esc stopt de prestatietest.':
-      save.mode==='sandbox'?'Met '+keyLabel(this.cfg.bindings.sandbox)+' bepaal je de tijd, het weer, de zwaartekracht en het verkeer. Je verhaal blijft apart.':
-      intro?'Rijd met W A S D naar de pier. Met F stap je uit en weer in. Sleep om rond te kijken.':
-      'Open de kaart met '+keyLabel(this.cfg.bindings.map)+' en kies een bestemming. Met '+keyLabel(this.cfg.bindings.phone)+' open je het snelmenu.')
+    this.load(.04,'The bay wakes up')
+    txt(by('load-tip'),bench?'Five scenes measure frame time and geometry. Press Esc to stop.':
+      save.mode==='sandbox'?'Press '+keyLabel(this.cfg.bindings.sandbox)+' to change time, weather, gravity and traffic. Story progress is separate.':
+      intro?'Drive to the pier with W A S D. Press F to get out and back in. Drag to look around.':
+      'Press '+keyLabel(this.cfg.bindings.map)+' to set a waypoint on the map. Press '+keyLabel(this.cfg.bindings.phone)+' for the quick menu.')
     this.sound.radio(bench?-1:save.radio);this.sound.pause(true)
     this.resetClock()
     try{
@@ -407,12 +415,12 @@ class Titan {
        if(this.r&&(this.requestedBackend!==this.cfg.backend||this.rendererReset))this.releaseWorld()
        if(!this.r){
           this.requestedBackend=this.cfg.backend;this.rendererReset=false
-          this.load(.14,'Licht en materialen voorbereiden')
+          this.load(.14,'Preparing light and materials')
           const generation=this.generation=(this.generation||0)+1
           this.r=await Renderer.create(by('scene'),this.cfg,this.hw,error=>{if(generation===this.generation)this.fail(error)})
           this.controls.bind(this.r.canvas)
-          if(this.r.warning)toast({text:'WebGPU niet beschikbaar. WebGL 2 is actief.',tone:'gold',icon:'monitor'})
-          this.load(.35,'De kustlijn tekenen')
+          if(this.r.warning)toast({text:'WebGPU unavailable. Using WebGL 2.',tone:'gold',icon:'monitor'})
+          this.load(.35,'Drawing the coastline')
           this.stream=new Stream(this.r)
           await this.stream.boot((f,t)=>this.load(f,t))
           this.models=new Models(this.r,this.stream)
@@ -421,7 +429,7 @@ class Titan {
        }else{
          this.effects.reset()
          this.r.auto.reset()
-         this.load(.68,'Terug naar de stad')
+         this.load(.68,'Back to the city')
        }
        this.camera=new Camera(this.cfg)
        const initial=[]
@@ -431,33 +439,33 @@ class Titan {
        this.sim.emit=bench?()=>{}:this.onEvent
        this.sim.drawExtras=(models,cam)=>{
          this.effects.draw(models,this.sim,cam,this.camera.photo?0:this.currentDt)
-         if(!this.camera.photo)this.guidance.draw(models,this.sim)
-         this.peers?.draw?.(models,this.sim,cam)
+         if(!cam.film&&!this.camera.photo)this.guidance.draw(models,this.sim)
+         if(!cam.film)this.peers?.draw?.(models,this.sim,cam)
        }
        this.camera.reset(this.sim)
        this.hud.reset()
        this.r.frames=0
        if(!bench)for(const e of initial)this.event(...e)
-       this.load(.8,'De buurt verkennen')
+       this.load(.8,'Exploring the neighborhood')
        const o=this.sim.focus
        await this.stream.warm(o.x,o.z)
-       this.load(.91,'Kaart en navigatie laden')
+       this.load(.91,'Loading streets and directions')
        this.atlas=new Atlas(this.sim)
        this.currentDt=1/60
        if(intro&&!bench&&!this.cfg.reduced)this.camera.intro=2.74
-       this.load(.985,'Welkom in Solara Bay')
+       this.load(.985,'Welcome to Solara Bay')
        await nextFrame()
        const cam=this.camera.calculate(this.sim,0)
        this.models.draw(this.sim,cam,this.currentDt)
        if(!bench)await this.calibrate(cam)
-       this.load(1,'Welkom in Solara Bay')
+       this.load(1,'Welcome to Solara Bay')
        await nextFrame()
        if(this.state!=='loading')return
        by('loading').hidden=true
        if(bench){this.startBenchmark(true);return}
        this.resume()
        if(intro)this.persist()
-       if(this.hw.soft&&intro)toast({text:'Softwareweergave gedetecteerd · profiel Potato aanbevolen',tone:'gold',icon:'monitor'})
+       if(this.hw.soft&&intro)toast({text:'Software rendering detected · Potato preset recommended',tone:'gold',icon:'monitor'})
     }catch(error){this.fail(error)}
  }
  fail(error){
@@ -473,8 +481,8 @@ class Titan {
       this.cfg.backend='WebGL 2';this.cfg.scale=70;this.saveOptions()
       this.start(this.sim?.save.mode||'story')
    }
-   this.dialog('Weergave onderbroken','TITAN heeft WebGL 2 of WebGPU nodig. Probeer de lichte weergave of schakel hardwareversnelling in Chrome in. '+String(error?.message||error).slice(0,200),[
-     ['Opnieuw op Low',again,'monitor'],['Hoofdmenu',()=>this.quit(),'home']
+   this.dialog('Rendering interrupted','TITAN needs WebGL 2 or WebGPU. Try Low or enable hardware acceleration in Chrome. '+String(error?.message||error).slice(0,200),[
+     ['Retry on Low',again,'monitor'],['Main menu',()=>this.quit(),'home']
    ])
    this.modal.cancel=()=>this.quit()
  }
@@ -513,7 +521,7 @@ class Titan {
     }
     else this.sound.radio(sim.save.radio)
     this.menu('settings',{tab:'test'})
-    if(cancelled)toast({text:'Prestatietest gestopt',icon:'monitor'})
+    if(cancelled)toast({text:'Benchmark canceled',icon:'monitor'})
  }
  animate(){
     if(!this.raf&&this.state==='world'&&!this.modal)this.raf=requestAnimationFrame(this.frame)
@@ -543,6 +551,7 @@ class Titan {
             }
          }
          if(!this.canDrive)return
+         if(!photo)primeFilm(this)
          cam=this.camera.calculate(sim,seconds,input)
          this.peers?.update?.(sim,seconds)
       }

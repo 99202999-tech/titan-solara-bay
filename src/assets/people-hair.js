@@ -46,6 +46,10 @@ function groom(m,s,coarse,loop=false,cap=0){
       const p=rows[i][j]
       const ripple=.042*sin(j*4.728+i*.35)+.051*cos(j*1.661-.12*i)
       p[3]=shade(p[3]??s.hair,1+ripple)
+      if(loop&&s.slot===10){
+        const distance=(rows[i].length-j-4.3-i*.13)/1.22
+        p[3]=mixColor(p[3],0xdfa671,.69*Math.exp(-distance*distance))
+      }
     }
   }
   surface(m,rows,s.hair,0,loop,null,cap)
@@ -80,7 +84,10 @@ function scalp(m,s){
   }
   groom(m,s,rows,true,2)
   for(const d of sides){
-    sweep(m,[[d*68*w,148,-51,23,17],[d*79*w,101,-45,15,12],[d*78*w,74,-36,10,7],[d*76*w,59,-33,3,3]],s.hair,5,[0,0,1])
+    const temple=[[d*68*w,148,-51,23,17],[d*79*w,101,-45,15,12],
+      [d*78*w,74,-36,10,7],[d*76*w,59,-33,3,3]]
+    if(s.film)temple.unshift([d*52*w,151,-42,10,9])
+    sweep(m,s.film?smooth(temple,false,5):temple,s.hair,s.film?8:5,[0,0,1])
   }
 }
 
@@ -205,7 +212,8 @@ function bob(m,s){
   for(const d of sides){
     const c=d===1?mid:s.hair
     const end=low-14+4*d
-    lock(m,s,[[35*d,189,-67,23,21],[70*d,145,-70,24,21],[85*d,89,-48,20,17],
+    const root=s.film?[[27*d,181,-53,12,10],[53*d,169,-70,22,17]]:[[35*d,189,-67,23,21]]
+    lock(m,s,[...root,[70*d,145,-70,24,21],[85*d,89,-48,20,17],
       [88*d,27+low*.3,-56,19,12],[73*d,end,-76,1]],c,5,[0,0,1])
     if(mature)lock(m,s,[[64*d,162,-73,5],[81*d,96,-65,4],[87*d,32,-66,1]],0x907f82,4)
     if(beach)lock(m,s,[[56*d,153,-65,16],[83*d,115,-68,12],[63*d,32,-84,11],[93*d,-26,-68,8],[94*d,-53,-44,1]],light,5)
@@ -250,18 +258,19 @@ function cap(m,s){
 function curls(m,s){
   // The cut has a close taper at the temples and short interlocking curls
   // over the crown. Each coil follows the tangent to the skull.
-  for(const [count,rx,rz,h,r] of [[22,76,88,196,10.8],[16,57,62,211,11.3],[9,27,34,220,10.5]]){
+  for(const [count,rx,rz,h,r] of [[18,80,93,183,8.5],[21,75,85,198,10.8],[16,57,62,211,11.3],[9,27,34,220,10.5]]){
     for(let i=0;i<count;i++){
-      const theta=(i+.063*count)*TAU/count
+      const theta=(i+.063*count+.117*sin(29.3*i))*TAU/count
       const x=sin(theta),z=-cos(theta)
       const wave=sin(i*37.42+count*.42)
+      const lift=3.5*sin(theta*2.87)+3.6*cos(theta*5.82+.87*count)
       const path=[]
       for(let j=0;j<=7;j++){
         const f=j/7,a=TAU*(f*.829-.087)+wave*.36
         const rise=sin(a)*r,t=(cos(a)+.41*(f-.5))*r
-        const push=(f-.5)*17
+        const push=(f-.5)*17+3.16*sin(i*4.86-count*.39)
         const width=7.6+3.46*sin(f*3.14)+.82*wave
-        path.push([(rx+push)*x-t*z,h+rise+3.7*wave,(rz+push)*z+t*x,
+        path.push([(rx+push)*x-t*z,h+rise+4.1*wave+lift,(rz+push)*z+t*x,
           width,width*1.14,shade(s.hair,1.06+.19*wave+.15*sin(a))])
       }
       sweep(m,path,s.hair,6,[x,0,z],0,3)
@@ -287,15 +296,11 @@ function trimHair(m,s){
     for(const y of [0,7])sweep(m,[[55,138+y,-96,1.76],[68,141+y,-91,1.88],
       [79,146+y,-81,1.91],[84,152+y,-72,1.31]],metal,6,[0,1,0],2,3)
   }
-  if(s.slot===10){
-    // A streak of sun-bleached hair, clipped at both ends.
-    for(let j=0;j<4;j++)sweep(m,[[-48+3*j,147,-94,1.01],[-45+3*j,166,-99,1.53],
-      [-36+3*j,188,-85,1.83],[-26+3*j,201,-57,.84]],
-      mixColor(s.hair,0xdfa671,.37+.11*j),5)
-  }
   if(s.slot===9||s.slot===14){
     const dye=s.slot===14?0xe1ccad:shade(s.hair,1.22)
     const h=s.slot===14?46:0
+    if(!h)lock(m,s,[[29,168,-64,10,9],[41,194,-75,18,14],[67,162,-81,14,9],
+      [76,122,-81,6,4],[73,84,-77,.82,.59]],shade(s.hair,1.07),5,[0,1,0])
     lock(m,s,[[-47,164,-76,8,4],[-76,129,-84,6,5],[-69,92,-89,4,3],
       [-76,48+h*.31,-84,2,2],[-61,-9+h,-90,.61,.59]],dye,4,[0,0,1])
     lock(m,s,[[25,167,-101,7,5],[58,149,-98,7,5],[76,108,-81,4,2],

@@ -1,5 +1,5 @@
 """Pack only checked-in game files. Reusing the front of the ZIP keeps incremental uploads cheap."""
-import io, pathlib, hashlib, subprocess, sys, json, zipfile, shutil
+import tarfile, io, pathlib, hashlib, subprocess, sys, json, zipfile, shutil
 P=pathlib.Path
 def git(*args):
     return subprocess.check_output(['git',*args])
@@ -14,13 +14,26 @@ def include(path):
     if path in allowed: return True
     if not path.startswith(roots): return False
     return not any(x.startswith('.') or x=='__pycache__' for x in path.split('/')) and P(path).suffix in {'.png','.webp','.jpg','.glb','.bin','.cs','.jslib','.shader','.md','.html','.css','.js','.mjs','.ogg','.svg','.py','.cpp','.h','.txt','.json','.sh'}
-paths=sorted([path for path in git('ls-tree','-r','--name-only',rev).decode().splitlines() if include(path)],key=lambda x:(P(x).suffix not in {'.webp','.ogg','.png','.jpg'},x))
+# Keep immutable large assets at the front. Edits to dialogue or a screenshot
+# should never require re-uploading the Unity player and the whole soundtrack.
+stored={'.webp','.ogg','.png','.jpg','.bin'}
+def order(path):
+    if path.startswith(('public/surfaces/','public/audio/','public/studio/runtime/')): return 0,path
+    if path.startswith('public/models/'): return 1,path
+    if path.startswith(('public/art/','public/fonts/')): return 2,path
+    if path.startswith('public/atelier/'): return 3,path
+    if path.startswith('public/cues/'): return 4,path
+    return 5,path
+paths=sorted((f for f in git('ls-tree','-r','--name-only',rev).decode().splitlines() if include(f)),key=order)
 buf=io.BytesIO()
-with zipfile.ZipFile(buf,'w') as archive:
+snapshot=io.BytesIO(git('archive','--format=tar',rev,'--',*paths))
+with tarfile.open(fileobj=snapshot) as source,zipfile.ZipFile(buf,'w') as archive:
     for f in paths:
-        raw=git('show',rev+':'+f)
+        member=source.getmember(f)
+        assert member.isfile()
+        raw=source.extractfile(member).read()
         entry=zipfile.ZipInfo('TITAN/'+f, (2026,1,1,0,0,0))
-        entry.compress_type=zipfile.ZIP_DEFLATED
+        entry.compress_type=zipfile.ZIP_STORED if P(f).suffix in stored else zipfile.ZIP_DEFLATED
         entry.external_attr=0o100644<<16
         archive.writestr(entry,raw)
 with zipfile.ZipFile(buf,'r') as archive:

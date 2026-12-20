@@ -34,8 +34,9 @@ export function surface(m,rows,color,mat=0,loop=false,bands=null,caps=0){
   let prevBase
   for(let i=0;i<=last;i++){
     const row=rows[i],lower=rows[i-1]||row,upper=rows[i+1]||row
-    const [c0=color,k0=mat]=bands?.[i]||[]
-    const [c1=color,k1=mat]=bands?.[i+1]||[]
+    const before=bands?.[i],after=bands?.[i+1]
+    const c0=before?.[0]??color,k0=before?.[1]??mat
+    const c1=after?.[0]??color,k1=after?.[1]??mat
     const c=i?c0:c1,k=i?k0:k1
     const split=i>0&&i<last&&(c0!==c1||k0!==k1)
     const start=m.count

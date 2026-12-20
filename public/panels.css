@@ -1,3 +1,4 @@
+@import url('./brisa.css');
 /* Shared Solara menus. The map, arcade and live showroom occupy the full frame. */
 #panel{z-index:5;isolation:isolate;--px:clamp(20px,4.7vw,125px);--py:clamp(16px,4.8vh,80px);font-size:clamp(14px,min(1.23vw,2.2vh),24px);line-height:1.32}
 #panel.normal-panel{

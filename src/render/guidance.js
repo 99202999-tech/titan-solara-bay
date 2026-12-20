@@ -55,7 +55,7 @@ export class Guidance {
       const d=distance(p,c)
       if(!m.r.visible(c.x,c.y+1,c.z,1.8))continue
       const h=c.y+1.12+.135*Math.sin(t*2.35+c.index)
-      b.place(m.get('tape',tape),c.x,h,c.z,t*1.25,clamp(d/30,1,1.6),MAIN)
+      if(d>22||!m.props?.cassette(transform(c.x,h,c.z,0,t*1.25,0,10.72),t))b.place(m.get('tape',tape),c.x,h,c.z,t*1.25,clamp(d/30,1,1.6),MAIN)
       m.glow(c.x,h,c.z,3.91,AQUA,.58)
       m.flat(c.x,c.y+.1,c.z,2.3,2.3,43,AQUA,.63)
    }

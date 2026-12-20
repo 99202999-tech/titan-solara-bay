@@ -1,3 +1,4 @@
+import {Props} from './props.js'
 import {mat4} from 'gl-matrix'
 import {Mesh} from '../core/mesh.js'
 import {transform,clamp,TAU,PI,apply,unit,DEG} from '../core/math.js'
@@ -15,7 +16,7 @@ export class Models {
  constructor(renderer,stream){
    this.r=renderer;this.world=stream;this.cache=new Map();this.rigs=new Map()
    this.temp=transform();this.child=transform();this.shades=new Map();this.personTmp={}
-   this.used=0
+   this.used=0;this.props=new Props(this)
  }
  get(id,make){
   if(this.cache.has(id))return this.cache.get(id)
@@ -49,12 +50,12 @@ export class Models {
    const {cam,cfg,batch}=this.r
    const d=Math.hypot(x-cam.eye[0],z-cam.eye[2],y-cam.eye[1])
    if(!priority&&(d>115*cfg.detail+35||!this.r.visible(x,y+1,z,1.8)||this.world.horizon.covered(x,y,z,.6,2.1)))return
-   const lod=priority||d<15*cfg.detail?0:d>40*cfg.detail?2:1
+   const lod=actor.cinema?-1:priority||d<15*cfg.detail?0:action==='moto'?1:d>40*cfg.detail?2:1
    const id=style*4+lod
    if(!this.rigs.has(id)){
      this.rigs.set(id,person(new Mesh(),style,lod).map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh.freeze())})))
    }
-   const frames=pose(style,lod,action||'idle',phase||0,speed||0,this.personTmp,actor.ground==null?undefined:y-actor.ground)
+   const frames=pose(style,lod,action||'idle',phase||0,speed||0,this.personTmp,actor.ground==null?undefined:y-actor.ground,actor.mouth)
    const root=base||transform(x,y,z,0,-dir,0,actor.scale||1)
    const flags=MAIN|(d<78?CAST:0)
    for(const p of this.rigs.get(id)){
@@ -78,6 +79,7 @@ export class Models {
    if(fp){
      const shell=this.get('int'+key,m=>cockpit(m,key))
      b.instance(shell,root,MAIN,paint,accent)
+     if(key==='comet')this.props.cockpit(root,spec.driver,this.station)
      const control=steeringAngles(key,car.steer||0)
      this.local(this.get('steer'+key,m=>steering(m,key)),root,...control,1,MAIN,paint,accent)
      driveHands(this,root,key,control,STYLES[driver?.style]||STYLES[0],driver?.accent)
@@ -113,7 +115,7 @@ export class Models {
    }
    if(driver&&spec.kind==='moto'&&!transfer){
      const mount=mat4.multiply(new Float32Array(16),root,transform(...spec.seat))
-     this.person({...driver,action:'moto',x,y,z},true,mount)
+     this.person({...driver,action:'moto',x,y,z},priority,mount)
    }
    if(spec.kind!=='boat'&&d<95){
      const h=car.ground??y,shadow=spec.kind==='heli'?clamp((30-y+h)/30)*.57:.85
@@ -221,15 +223,19 @@ export class Models {
    const lights=v?{pos:[v.x,v.y+.36,v.z,v.light?1:0],axis:[Math.sin(v.dir),-Math.cos(v.dir),v.brake?1:0,0],damage:sim.impact||0}:{damage:sim.impact||0}
    r.begin(cam,sim.weather,sim.time,dt,lights)
    this.world.draw(dt)
+   this.station=sim.save.radio
    this.scenery(sim.time)
    const tr=sim.transfer
-   for(const car of sim.vehicles)if(car!==v&&car!==tr?.car&&!car.hidden)this.car(car,false,car.driver)
-   for(const p of sim.people)if(!p.hidden)this.person(p)
-   if(tr){
+   const frame=cam.film,spot=frame?.stage||sim.jobs.stage
+   const crowdClear=!spot?.who?()=>true:p=>(p.x-spot.x)**2+(p.z-spot.z)**2>(frame?48:1.75)
+   this.props.draw(sim,cam)
+   for(const car of sim.vehicles)if(car!==v&&car!==tr?.car&&!car.hidden&&(!frame||crowdClear(car)))this.car(car,false,car.driver)
+   for(const p of sim.people)if(!p.hidden&&crowdClear(p))this.person(p)
+   if(!frame&&tr){
      this.car(tr.car,true,null,false,tr)
      this.person(boardingPose(tr,sim.player),true)
-   }else if(v)this.car(v,true,sim.player,cam.first)
-   else if(!cam.first)this.person(sim.player,true)
+   }else if(!frame&&v)this.car(v,true,sim.player,cam.first)
+   else if(!frame&&!cam.first)this.person(sim.player,true)
    sim.drawExtras?.(this,cam)
    r.end()
  }

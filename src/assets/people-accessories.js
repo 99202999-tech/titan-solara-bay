@@ -6,13 +6,18 @@ import {sides,ink,cream,chrome,black,cloth,tri,quad,sweep,dot,loft} from './peop
 
 const {PI,sin,cos}=Math
 const wire=(m,at,points,color,width,pad=8,material=10)=>{
-  const path=points.map(([x,y])=>[...at(x,y,-1,pad),width])
+  const path=[]
+  for(let i=0;i<points.length;i++){
+    const [x,y]=points[i], [u,v]=points[i-1]||points[i]
+    const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/14))
+    for(let k=1;k<=n;k++)path.push([...at(lerp(u,x,k/n),lerp(v,y,k/n),-1,pad),width])
+  }
   sweep(m,path,color,6,[0,0,1],material,3)
 }
 function pendant(m,at,y,relative){
   const gold=0xf2c677
   for(const d of sides){
-    const points=[[57*d,576],[49*d,548],[37*d,520],[22*d,(518+y)*.5],[0,y+8]]
+    const points=[[54*d,595],[57*d,576],[49*d,548],[37*d,520],[22*d,(518+y)*.5],[0,y+8]]
     wire(m,at,points,gold,1.58,13,2)
   }
   const p=at(0,y,-1,15)
@@ -24,28 +29,28 @@ function pendant(m,at,y,relative){
 function headset(m,s,at){
   // Padded stereo monitoring headphones, with the cups rotated outwards.
   const silver=0x9d9ba4,rubber=0x24243a
-  const headband=[[-96,506,-75,12,5],[-111,544,-29,12,5],[-104,567,22,12,5],
-    [-67,583,67,13,6],[0,591,84,15,7],[66,583,67,13,6],[104,567,22,12,5],
-    [111,544,-29,12,5],[96,506,-75,12,5]]
+  const headband=[[-96,506,-75,12,5],[-111,561,-48,12,5],[-104,590,22,12,5],
+    [-67,602,67,13,6],[0,609,84,15,7],[66,602,67,13,6],[104,590,22,12,5],
+    [111,561,-48,12,5],[96,506,-75,12,5]]
   sweep(m,headband,rubber,8,[0,1,0],10,3)
   for(const d of sides){
-    const center=[84*d,513,-88]
+    const center=[84*d,528,-86]
     const path=[[0,37,black],[10,42,rubber],[21,43,rubber],[25,42,silver],
       [31,41,black],[39,37,ink],[46,27,silver],[49,25,ink]]
     sweep(m,path.map(([z,r,c])=>[center[0]+z*d*.42,center[1]-z*.09,
       center[2]-z,r,r,c,c===silver?2:10]),black,18,[0,1,0],10,3)
-    const cap=[center[0]+21.2*d,center[1]-4.6,-138]
+    const cap=[center[0]+21.2*d,center[1]-4.6,-136]
     dot(m,cap,[20,20,7],s.flash,11,14,5)
     dot(m,[cap[0],cap[1],cap[2]-4],[14,14,5],ink,10,12,4)
     for(let i=0;i<5;i++){
       const x=cap[0]+(i-2)*4.6,y=cap[1],z=cap[2]-9.5,r=[4,8,6,9,4][i]
       sweep(m,[[x,y-r,z,.98],[x,y+r,z,.98]],s.trim,4,[0,0,1],2,3)
     }
-    sweep(m,[[93*d,553,-39,5],[123*d,550,-74,5],[134*d,531,-90,5],
-      [133*d,510,-95,5]],silver,6,[0,1,0],2,3)
-    dot(m,[133*d,510,-95],[9,9,8],rubber,10,8,4)
+    sweep(m,[[96*d,570,-57,5],[124*d,564,-79,5],[134*d,546,-90,5],
+      [133*d,525,-95,5]],silver,6,[0,1,0],2,3)
+    dot(m,[133*d,525,-95],[9,9,8],rubber,10,8,4)
   }
-  const lead=[[91,486,-116,2.4],[94,464,-139,2.4],[104,445,-148,2.4]]
+  const lead=[[92,494,-121,2.4],[98,482,-132,2.4],[108,465,-139,2.4],[110,447,-141,2.4]]
   for(let i=0;i<14;i++){
     const q=at(93+15*cos(.267*i),430-14*i,-1,7)
     lead.push([...q,2.2])
@@ -132,8 +137,8 @@ function radio(m,s,at,panel){
 function runner(m,s,at,panel){
   if(s.female){
     for(const d of sides){
-      wire(m,at,[[62*d,573],[56*d,547],[47*d,519],[35*d,476],[12*d,422],[2*d,407]],
-        s.flash,3.21,11,11)
+      wire(m,at,[[64*d,593],[62*d,573],[56*d,547],[47*d,519],[35*d,476],[12*d,422],[2*d,407]],
+        s.flash,3.21,13,11)
     }
     const p=at(0,396,-1,16)
     dot(m,p,[12,12,9],chrome,2,10,4)
@@ -150,7 +155,7 @@ function runner(m,s,at,panel){
     panel(m,at,[[446,-100,-50],[519,-100,-50]],s.trim,cloth,4,-1,5)
     for(const [x0,x1,y0,y1] of [[-89,-79,484,507],[-71,-61,456,507],[-87,-61,498,507],
       [-89,-61,479,489],[-88,-61,456,465]]){
-      panel(m,at,[[y0,x0,x1],[y1,x0,x1]],cream,cloth,2,-1,7)
+      panel(m,at,[[y0,-150-x1,-150-x0],[y1,-150-x1,-150-x0]],cream,cloth,2,-1,7)
     }
     for(const d of sides){
       panel(m,at,[[474,118*d,134*d],[521,119*d,134*d],[564,112*d,126*d]],
@@ -193,6 +198,12 @@ function jacketDetail(m,s,style,at,panel){
 }
 
 export function accessories(m,s,style,at,panel){
+  if(!s.hero&&s.role!=='runner'){
+    const c=s.role==='worker'?ink:s.trim
+    const base=s.female?59:65
+    loft(m,24,[[555,base+15,77,0],[578,base+19,79,-1],[586,base+20,77,-2],
+      [597,base+15,71,-4],[601,base+11,66,-5,shade(c,.78)]],c,cloth,2)
+  }
   if(s.hero)jacketDetail(m,s,style,at,panel)
   else if(style===6||style===10)runner(m,s,at,panel)
   else if(style===7)wings(m,s,at,panel)

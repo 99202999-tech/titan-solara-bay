@@ -3,12 +3,13 @@ import {key,by,esc,pad,fmtDist,speedUnit,speed,prettyClock,hide,txt,html} from '
 import {angle,TAU,PI,clamp,lerp,heading,mod,distance} from '../core/math.js'
 import {money,fmtTime,sections,icons} from '../game/catalog.js'
 import {VEHICLES} from '../assets/vehicles.js'
+import {sideTitles} from '../game/subtitles.js'
 import {crew} from '../game/story.js'
 import {weatherTypes} from '../game/profile.js'
 import {placeName} from '../world/geo.js'
 import {rankFor} from '../game/explore.js'
 
-const compass=['N','NO','O','ZO','Z','ZW','W','NW']
+const compass=['N','NE','E','SE','S','SW','W','NW']
 function ticks(yaw){
  let out=''
  const deg=mod(yaw*180/PI,360)
@@ -24,11 +25,11 @@ function qAction(sim){
  if(sim.transfer||sim.ride||sim.stopping)return ''
  if(sim.jobs.live?.inside){
     const type=sim.jobs.stage?.type
-    if(type==='tune'||type==='choice')return 'use'
+    if(['tune','choice','studio','scene'].includes(type))return 'use'
     if(type==='photo')return 'photo'
     if(type==='stop'&&Math.abs(sim.focus.speed)>4)return ''
  }
- if(sim.jobs.hint?.startsWith('Stap uit'))return 'enter'
+ if(sim.jobs.hint?.startsWith('Get out'))return 'enter'
  if(sim.explore.prompt)return 'use'
  if(sim.vehicle?.damage>.87)return 'garage'
  return ''
@@ -37,28 +38,30 @@ function hint(sim,cfg){
  const q=sim.jobs.live,s=sim.jobs.stage,o=sim.focus
  const k=a=>key(a,cfg)
  if(sim.transfer||sim.ride)return ''
- if(sim.stopping)return 'Afremmen · stuur naar een veilige plek'
+ if(sim.stopping)return 'Braking · steer to a safe spot'
  if(q?.inside){
-    if(s.type==='tune')return k('use')+' Ontvanger afstemmen'
-    if(s.type==='photo')return k('photo')+' Maak de foto'
-    if(s.type==='choice')return k('use')+' Kies de uitzending'
-    if(s.type==='stop'&&Math.abs(o.speed)>4)return k('back')+' Rem af'
+    if(s.type==='tune')return k('use')+' Tune receiver'
+    if(s.type==='photo')return k('photo')+' Take photo'
+    if(s.type==='scene')return k('use')+' Talk to '+esc(crew[s.who].name)
+    if(s.type==='studio')return k('use')+' Use tape deck'
+    if(s.type==='choice')return k('use')+' Go live with Mira'
+    if(s.type==='stop'&&Math.abs(o.speed)>4)return k('back')+' Brake'
  }
  const where=sim.explore.prompt
- if(sim.jobs.hint&&sim.jobs.hint.startsWith('Stap uit'))return sim.jobs.hint
+ if(sim.jobs.hint&&sim.jobs.hint.startsWith('Get out'))return sim.jobs.hint
  if(where)return k('use')+' '+esc(where.label)
 
- if(sim.vehicle?.damage>.87)return k('garage')+' Repareren'
- if(sim.inAir&&o.y-o.ground<4)return k('use')+' Stijgen  '+k('down')+' Dalen'
- if(sim.inAir)return k('down')+' Dalen  '+k('jump')+' Zweven'
- if(sim.player.swimming&&!sim.vehicle)return k('sprint')+' Sneller zwemmen'
- if(!sim.vehicle&&sim.player.rest<9&&sim.walkGuide>0)return k('forward')+k('left')+k('back')+k('right')+' Lopen  '+k('sprint')+' Rennen  ·  Sleep om te kijken'
+ if(sim.vehicle?.damage>.87)return k('garage')+' Repair'
+ if(sim.inAir&&o.y-o.ground<4)return k('use')+' Ascend  '+k('down')+' Descend'
+ if(sim.inAir)return k('down')+' Descend  '+k('jump')+' Hover'
+ if(sim.player.swimming&&!sim.vehicle)return k('sprint')+' Swim faster'
+ if(!sim.vehicle&&sim.player.rest<9&&sim.walkGuide>0)return k('forward')+k('left')+k('back')+k('right')+' Walk  '+k('sprint')+' Run  ·  Drag to look around'
  if(sim.tutorial>0){
-    if(!sim.vehicle)return k('jump')+' Springen  '+k('sprint')+' Rennen  '+k('camera')+' Camera'
-    if(Math.abs(o.speed)<1.4)return k('forward')+' Gas  '+k('left')+k('right')+' Sturen  '+k('back')+' Rem'
-    if(sim.tutorial>11)return k('sprint')+' Nitro  '+k('camera')+' Camera  '+k('jump')+' Handrem'
+    if(!sim.vehicle)return k('jump')+' Jump  '+k('sprint')+' Run  '+k('camera')+' Camera'
+    if(Math.abs(o.speed)<1.4)return k('forward')+' Accelerate  '+k('left')+k('right')+' Steer  '+k('back')+' Brake'
+    if(sim.tutorial>11)return k('sprint')+' Nitro  '+k('camera')+' Camera  '+k('jump')+' Handbrake'
     if(sim.sandbox)return k('sandbox')+' Sandbox  '+k('garage')+' Voertuigen'
-    return k('map')+' Kaart  '+k('jobs')+' Opdrachten  '+k('pause')+' Pauze'
+    return k('map')+' Map  '+k('jobs')+' Missions  '+k('pause')+' Pause'
  }
  return ''
 }
@@ -76,7 +79,7 @@ export class Hud {
       <div id="speaker" hidden></div>
       <div id="tach">
         <small id="vehicle-name"></small>
-        <div id="tach-row"><em id="gear">N</em><b id="velocity">000</b><i id="units">km/u</i></div>
+        <div id="tach-row"><em id="gear">N</em><b id="velocity">000</b><i id="units">km/h</i></div>
         <div class="tach-rpm"><i></i></div>
         <div class="tach-stats"><span>${icon('spark')} <i id="nitro"></i></span><span>${icon('tools')} <b id="condition"></b></span></div>
         <div id="altitude"></div>
@@ -92,12 +95,12 @@ export class Hud {
    </div>
    <div id="photo-ui" hidden>
       <div class="camera-grid"><i></i></div>
-      <header><span>${icon('camera')} Fotomodus</span><strong id="photo-subject"></strong><button data-photo="close" class="icon-key">${icon('close')}</button></header>
-      <footer><span id="photo-info"></span><button class="shutter" data-photo="capture" title="Foto maken"></button><span id="photo-help"></span></footer>
+      <header><span>${icon('camera')} Photo mode</span><strong id="photo-subject"></strong><button data-photo="close" class="icon-key">${icon('close')}</button></header>
+      <footer><span id="photo-info"></span><button class="shutter" data-photo="capture" title="Take photo"></button><span id="photo-help"></span></footer>
    </div>
    <div id="touch" hidden></div>
-   <div id="bench" hidden><div id="bench-title"></div><span>Prestatietest · Esc om te stoppen</span><div class="bar"><i id="bench-progress"></i></div></div>
-   <div id="impact"></div><div id="saving" hidden>${icon('save')} Opgeslagen</div>`
+   <div id="bench" hidden><div id="bench-title"></div><span>Benchmark · Esc to stop</span><div class="bar"><i id="bench-progress"></i></div></div>
+   <div id="impact"></div><div id="saving" hidden>${icon('save')} Saved</div>`
    by("minimap").getContext("2d",{alpha:true,willReadFrequently:true})
    this.nodes=Object.fromEntries(Array.from(this.root.querySelectorAll('[id]')).map(el=>[el.id,el]))
    this.root.onclick=e=>{
@@ -119,13 +122,21 @@ export class Hud {
  keys(){
     const cfg=this.app.cfg
     html(by('map-key'),key('map',cfg))
-    html(by('hotkeys'),key('phone',cfg)+' Snelmenu  '+key('pause',cfg)+' Pauze')
-    html(by('photo-help'),'Slepen · richten<br>Scrollen · zoom  '+key('jump',cfg)+' Foto')
+    html(by('hotkeys'),key('phone',cfg)+' Quick menu  '+key('pause',cfg)+' Pause')
+    html(by('photo-help'),'Drag to aim<br>Scroll to zoom  '+key('jump',cfg)+' Photo')
  }
- dialogue({voice,text,duration=7}){
-   const c=crew[voice]||crew.mira,el=by('speaker')
+ dialogue({voice,text,duration=7,nl=null,clip=null}){
+   this.speech={voice,text,nl:nl||sideTitles[text]||text}
+   this.app.voice?.speak(clip&&'dialogue/'+clip,'radio')
    this.voiceTimer=duration
-   html(el,`<div class="portrait" style="--crew:${c.color}"><img src="art/people/${c.style}.png" alt=""></div><div><b style="color:${c.color}">${c.name}</b> <i> / ${c.role}</i><p>${esc(text)}</p></div>`)
+   this.caption()
+ }
+ caption(){
+   if(!this.speech)return
+   const {voice,text,nl}=this.speech
+   this.captionLanguage=this.app.cfg.subtitleLanguage
+   const c=crew[voice]||crew.mira,el=by('speaker')
+   html(el,`<div class="portrait" style="--crew:${c.color}"><img src="art/people/${c.style}.png" alt=""></div><div><b style="color:${c.color}">${c.name}</b> <i> / ${c.role}</i><p>${esc(this.captionLanguage==='nl'?nl:text)}</p></div>`)
  }
  announce(title,small='',seconds=3.6){
     this.announcement=seconds
@@ -138,12 +149,13 @@ export class Hud {
     const t=this.nodes
     this.voiceTimer-=dt;this.announcement-=dt;this.saved-=dt
     hide(t.saving,this.saved<=0)
-    hide(t.speaker,!cfg.subtitles||this.voiceTimer<=0)
+    if(this.captionLanguage!==cfg.subtitleLanguage)this.caption()
+    hide(t.speaker,!cfg.subtitles||this.voiceTimer<=0&&this.app.voice?.current?.kind!=='radio')
     hide(t.announcement,this.announcement<=0)
     const q=sim.jobs.live
     hide(t.counter,!q?.countdown)
     if(q?.countdown){
-       const mark=q.countdown>3?'Klaar':Math.ceil(q.countdown).toString()
+       const mark=q.countdown>3?'Ready':Math.ceil(q.countdown).toString()
        if(t.counter.textContent!==mark){
          txt(t.counter,mark)
          if(!cfg.reduced)t.counter.animate([{scale:'1.46',opacity:0},{scale:'.93',opacity:1,offset:.24},{scale:'1'}],430)
@@ -173,17 +185,17 @@ export class Hud {
  task(sim,cfg){
    const q=sim.jobs.live,job=q?.job,s=sim.jobs.stage,p=this.nodes.objective,c=this.nodes.stopwatch
    if(!job){
-     const label=sim.sandbox?'Sandbox':'Vrij rijden'
-     html(p,`<div class="obj-title">${icon(sim.sandbox?'cube':'sun')} ${label}</div><div class="obj-free">${key(sim.sandbox?'sandbox':'jobs',cfg)} ${sim.sandbox?'Wereld aanpassen':sim.jobs.currentStory?'Volgende opdracht':'Opdrachten'}</div>`)
+     const label=sim.sandbox?'Sandbox':'Free roam'
+     html(p,`<div class="obj-title">${icon(sim.sandbox?'cube':'sun')} ${label}</div><div class="obj-free">${key(sim.sandbox?'sandbox':'jobs',cfg)} ${sim.sandbox?'Edit world':sim.jobs.currentStory?'Next mission':'Missions'}</div>`)
      hide(c,true);return
    }
    const count=job.steps.length>1?`<span>${q.step+1} / ${job.steps.length}</span>`:''
    const progress=s.target&&s.type!=='evade'&&!Number.isFinite(s.x)?Math.floor(q.progress+(q.drift||0))+' / '+s.target:''
-   const place=job.rivals?`<span>Positie ${q.place} / 4</span>`:''
-   const fragile=job.fragile?'Lading '+Math.max(0,100-Math.round(100*q.damage/job.fragile))+'%':''
+   const place=job.rivals?`<span>Position ${q.place} / 4</span>`:''
+   const fragile=job.fragile?'Cargo '+Math.max(0,100-Math.round(100*q.damage/job.fragile))+'%':''
    const hint=sim.jobs.hint||progress||fragile
    html(p,`<div class="obj-title">${icon(icons[job.category])} ${esc(job.title)}${count}${place}</div><div class="obj-main">${esc(s.title)}</div>${hint?'<small>'+esc(hint)+'</small>':''}`)
-   hide(c,!job.race&&!job.limit)
+   hide(c,!job.race&&(!job.limit||['scene','choice','studio'].includes(s.type)))
    if(!c.hidden){
      const time=job.race?q.time:Math.max(0,job.limit-q.time)
      html(c,icon('clock')+fmtTime(time)+(job.race?'<small> / '+fmtTime(job.limit)+'</small>':''))
@@ -197,7 +209,7 @@ export class Hud {
     html(t.funds,`<div title="${weatherTypes[type]}">${icon(emblem)} ${prettyClock(hour)}</div><b>${sim.sandbox?'∞':money(s.money)}</b>`)
     hide(t.heat,w.level<=0)
     if(w.level){
-       const text=w.capture>.02?'Aanhouding':w.seen?'In zicht':'Zoekgebied verlaten'
+       const text=w.capture>.02?'Arrest':w.seen?'In sight':'Lose the patrols'
        const amount=w.capture>.02?w.capture:w.seen?1:w.escape/w.duration
        html(t.heat,`<div>${Array.from({length:5},(_,i)=>icon('star',i<w.level?'lit':'')).join('')}</div>
        <small>${text}</small><div class="heat-bar"><i style="width:${Math.round(100*amount)}%"></i></div>`)
@@ -216,12 +228,12 @@ export class Hud {
     const active=(exit||!!sim.closest)&&!sim.transfer&&(!sim.inAir||o.y-o.ground<=.55)
     hide(door,!active)
     if(active){
-      const label=sim.stopping?'Annuleren':exit?Math.abs(o.speed)>.68?'Stoppen en uitstappen':'Uitstappen':'Instappen'
+      const label=sim.stopping?'Cancel':exit?Math.abs(o.speed)>.68?'Stop and exit':'Get out':'Get in'
       const input=this.app.controls.lastDevice==='pad'?'<kbd>B</kbd>':key('enter',cfg)
       html(door,input+'<span>'+label+(!exit?'<small>'+esc(VEHICLES[sim.closest.key].name)+'</small>':'')+'</span>')
       door.classList.toggle('on-foot',!sim.vehicle)
       door.classList.toggle('moving',exit&&Math.abs(o.speed)>3&&!sim.stopping)
-      door.classList.toggle('urgent',!!sim.stopping||!!sim.jobs.hint?.startsWith('Stap uit'))
+      door.classList.toggle('urgent',!!sim.stopping||!!sim.jobs.hint?.startsWith('Get out'))
     }
     hide(t.hotkeys,!!prompt||!!w.level)
  }
@@ -234,7 +246,7 @@ export class Hud {
     const chunk=placeName(o.x,o.z)
     const name=sim.inRoom?.label||(!sim.inAir&&!sim.inWater&&street?.e?.name)
     txt(t.street,name||chunk)
-    txt(t.district,name?chunk:sim.inAir?'Luchtruim':sim.inWater?'Open water':'Solara Bay')
+    txt(t.district,name?chunk:sim.inAir?'Airspace':sim.inWater?'Open water':'Solara Bay')
     const gps=t['gps-next']
     hide(gps,!sim.route.length||!cfg.guide)
     if(gps.hidden)return
@@ -252,7 +264,7 @@ export class Hud {
    hide(t.tach,!v);hide(t.stamina,!!v||!!sim.ride)
    if(!v){
       t.stamina.firstChild.style.width=Math.floor(100*sim.player.stamina)+'%'
-      txt(t.stamina.lastChild,sim.player.swimming?'Zwemmen':sim.player.action==='run'?'Sprinten':'Te voet')
+      txt(t.stamina.lastChild,sim.player.swimming?'Swimming':sim.player.action==='run'?'Sprinting':'On foot')
       return
    }
    const k=speed(Math.abs(v.speed)*3.6,cfg)
@@ -268,7 +280,7 @@ export class Hud {
    const health=Math.round(100*(1-v.damage))
    txt(t.condition,health+'%');t.condition.style.color=health<30?'var(--red)':''
    hide(t.altitude,!sim.inAir)
-   if(sim.inAir)txt(t.altitude,Math.round(v.y)+' m NAP  ·  '+Math.round(v.y-v.ground)+' m boven terrein')
+   if(sim.inAir)txt(t.altitude,Math.round(v.y)+' m ASL  ·  '+Math.round(v.y-v.ground)+' m above ground')
  }
  draw(dt){
    const {cfg,r,sim,benchmark,camera}=this.app,t=this.nodes
@@ -281,7 +293,7 @@ export class Hud {
    if(benchmark)return
    if(photo){
      const shot=sim.jobs.stage?.type==='photo',ok=sim.jobs.photoReady(r.cam)
-     txt(t['photo-subject'],shot?ok?'In beeld · '+sim.jobs.stage.title:sim.jobs.live.inside?'Richt op het onderwerp':'Ga naar de fotolocatie':'Solara Bay')
+     txt(t['photo-subject'],shot?ok?'In frame · '+sim.jobs.stage.title:sim.jobs.live.inside?'Frame the subject':'Go to the photo spot':'Solara Bay')
      t['photo-subject'].classList.toggle('ready',ok)
      txt(t['photo-info'],Math.round(camera.photoFov)+'°  ·  '+Math.round(camera.zoom*100)+'%  ·  '+r.w+'×'+r.h)
      return

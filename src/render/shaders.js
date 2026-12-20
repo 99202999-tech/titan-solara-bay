@@ -56,6 +56,11 @@ const vertex=worldPos+`
   v.status=vec4f(a.tint.a,a.accent.a,a.state);
   wp.y=wp.y*u.params.w;
   v.clip=u.vp*vec4f(wp,1.0);
+  // Match Renderer.begin's perspective depth using the same rounded view
+  // distance for Z and W. Independent world-space dot products can invert
+  // two nearby surfaces when the camera is far from the origin.
+  let farZ:f32=u.params.x*1.48;
+  v.clip.z=v.clip.w-(farZ-v.clip.w)*(2.0*u.misc.x/(farZ-u.misc.x));
 `
 const shadowVert=worldPos+`
   v.clip=u.light*vec4f(wp,1.0);

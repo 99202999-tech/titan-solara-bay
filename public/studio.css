@@ -7,7 +7,7 @@
 .fd-brand i{display:block;width:1.55em;height:1.55em;border-radius:50%;background:repeating-linear-gradient(#ff784a,#ff784a .155em,transparent .155em,transparent .24em)}
 .faro header p{padding-left:2.3em;border-left:1px solid var(--line);font:600 .94em/1.3 var(--narrow);text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
 .faro header p i{color:var(--butter);margin:0 .7em}
-.fd-leave{margin-left:auto;gap:.8em;font-weight:600}
+.fd-leave{gap:.8em;font-weight:600}
 .fd-leave:hover,.fd-lens button:hover,.fd-intro button:hover{color:var(--green)}
 .faro kbd{font:700 .88em/1.28 var(--narrow);min-width:1.63em;padding:.1em .45em;text-align:center;border-radius:4px;border:1px solid #fff4;box-shadow:0 2px #fff3;background:#0610193b;color:inherit}
 .fd-core{display:grid;grid-template-columns:minmax(0,1fr) clamp(305px,32vw,580px);min-height:0}
@@ -122,5 +122,65 @@
  .fd-bars{grid-template-columns:auto 1fr 6em}
  .fd-scope{height:2.6em}
  .fd-timer{font-size:.8em}
+}
+
+
+/* The menu stays in English. Archive captions have an independent language. */
+.fd-cc{margin-left:auto;display:flex;align-items:center;gap:.22em;padding:.2em;border:1px solid #cbe0f133;border-radius:.42em;background:#040d1666}
+.fd-cc span{padding:0 .7em;color:var(--muted);font:600 .92em/1.1 var(--narrow);letter-spacing:.07em;text-transform:uppercase}
+.fd-cc button{min-width:2.7em;padding:.5em .44em;border-radius:.25em;font:700 .94em/1.1 var(--ui);color:#bfccda;text-align:center}
+.fd-cc button:hover{background:#234458;color:white}
+.fd-cc button[aria-pressed=true]{color:#091725;background:var(--green)}
+.fd-cc button:first-of-type[aria-pressed=true]{background:#d7e3ed}
+
+.fd-caption{position:absolute;z-index:2;bottom:5%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(86%,30em);text-align:center;pointer-events:none;background:#050d16ef;padding:.56em .98em .69em;border-radius:.26em;border-bottom:2px solid #73eed8a6;box-shadow:0 .25em 1.4em #020d2099;font:600 clamp(16px,min(1.63vw,3vh),32px)/1.28 var(--ui);text-wrap:balance;color:var(--paper)}
+.fd-caption b{display:block;color:var(--green);font:700 .78em/1.2 var(--narrow);text-transform:uppercase;letter-spacing:.12em;margin-bottom:.24em}
+.has-caption .fd-light{background:linear-gradient(transparent 45%,#020a149c)}
+.has-caption .fd-engine,.has-caption .fd-lens span{display:none}
+.has-caption .fd-lens{top:.9em;bottom:auto;right:.85em}
+
+.fd-listen{display:flex;flex:1;align-items:center;justify-content:space-between;gap:.5em;position:relative;color:inherit;text-align:left;min-width:0;padding:.15em 0}
+.fd-listen span{font-size:1.04em}
+.fd-listen small{display:block;font:400 .92em/1.25 var(--ui);margin-top:.17em;color:#bbceda;font-variant-numeric:tabular-nums}
+.fd-listen i{display:grid;place-items:center;flex:none;width:2.1em;height:2.1em;border-radius:50%;background:#90c7ee16;color:var(--green);border:1px solid #86dada66}
+.fd-lines .fd-listen svg{font-size:1.07em}
+.fd-listen:hover i,.fd-listen:focus-visible i,.fd-listen[data-state=playing] i{background:var(--green);color:#061424}
+.fd-listen[data-state=playing] span{color:var(--green)}
+.fd-listen[data-state=paused] span{color:var(--butter)}
+.fd-listen[data-state=playing]:after,.fd-listen[data-state=paused]:after{content:'';position:absolute;left:0;right:0;bottom:-.42em;height:2px;background:linear-gradient(to right,var(--green) var(--played,0%),#8198ae38 var(--played,0%))}
+.fd-listen[data-state=loading] i{border-style:dashed}
+.fd-listen[data-state=unavailable] small{color:var(--butter)}
+
+@media(max-width:780px){
+ .fd-cc span{display:none}
+ .fd-caption{max-width:94%;font-size:clamp(14px,2.1vw,17px)}
+}
+@media(max-width:670px){
+ .faro header p,.fd-leave kbd{display:none}
+ .fd-cc button{min-width:2.35em}
+ .fd-leave{gap:.42em}
+ .fd-brand{letter-spacing:.03em}
+ .fd-brand i{display:none}
+ .faro header{gap:.68em}
+ .fd-listen{padding:.32em 0}
+ .fd-listen[data-state=playing]:after,.fd-listen[data-state=paused]:after{bottom:-.1em}
+}
+@media(max-width:670px) and (orientation:portrait){
+ .fd-side h1{max-width:calc(100% - 2.45em)}
+ .fd-lines{grid-auto-rows:minmax(min-content,1fr)}
+}
+@media(max-width:411px){
+ .fd-brand{font-size:.87em}
+ .fd-cc{font-size:.93em}
+ .fd-leave{font-size:.9em}
+}
+@media(max-width:365px){
+ .fd-brand div{font-size:0}
+ .fd-brand em{font-size:20px}
+ .fd-cc{font-size:1em}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .fd-caption{font-size:clamp(12px,3.8vh,16px);padding:.35em .55em}
+ .fd-listen{padding:.05em 0}
 }
 

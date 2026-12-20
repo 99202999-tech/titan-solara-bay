@@ -109,10 +109,14 @@ function brow(m,s,p,d,face){
     return [...face.at(x,y,1.47+.82*sin(PI*v)),shade(base,.82+.32*v)]
   }))
   if(d<0)row.reverse()
-  surface(m,row,base)
+  const notch=style===10&&d===1
+  if(notch){
+    surface(m,row.map(line=>line.slice(0,13)),base)
+    surface(m,row.map(line=>line.slice(14)),base)
+  }else surface(m,row,base)
   for(let i=0;i<27;i++){
     const t=i/27
-    if(p.style===10&&d===1&&i===22)continue
+    if(notch&&i>=18&&i<=21)continue
     const x=d*(11.7+45.6*t+.39*sin(i*7)),y=arch(t)-width(t)*(.31+.19*sin(i*9))
     const z=y+width(t)*(.85+.17*cos(9*i))
     tri(m,face.at(x,y,1.99),face.at(x+d*(1.55+3.45*t),z,1.81),face.at(x+.91*d,y,1.98),
@@ -170,13 +174,23 @@ function beard(m,s,p,face){
   const silver=p.style===12
   const dark=shade(s.hair,silver?.73:.97)
   for(const d of sides){
+    // Soft whisker tufts break the beard's edge at the chin and sideburns.
+    for(let i=0;i<192;i++){
+      const u=1.6+71.2*sqrt((i*.754877666+d*.17+1)%1)
+      const low=-16+max(0,u-27)*1.11
+      const y=lerp(low,4.3+max(0,u-14)*.79+max(0,u-46)*.43,(i*.56984029+.31*d+1)%1)
+      const x=u*d,w=1.21+.29*cos(i*28)
+      const a=face.at(x,y,.81)
+      const b=face.at(x-d*(1.73+.71*sin(i*7)),y-5.8,.78)
+      tri(m,a,b,face.at(x+d*w,y-.53,.81),shade(s.hair,.886+.075*cos(i*72.13)))
+    }
     const curl=strip(9,t=>{
-      const x=d*(.37+28.6*t),y=37.42-10.6*t*t
+      const x=d*(.37+30.2*t),y=36.16-10.43*t*t
       return [...face.at(x,y,3.44),1.69+5.25*sin(PI*(.098+.93*t)),4.27]
     })
     sweep(m,curl,dark,8,[0,1,0],0,3)
     for(let i=0;i<31;i++){
-      const t=i/31,x=d*(1.13+26*t),y=38.4-7.69*t*t
+      const t=i/31,x=d*(1.13+27*t),y=37.08-7.69*t*t
       const a=face.at(x,y,6.48)
       const b=face.at(x+d*5,y-6.8+1.52*sin(i*7),6.49)
       tri(m,a,b,[a[0]+.79*d,a[1]+.12,a[2]],shade(s.hair,.68+.31*sin(i*41)))
@@ -257,22 +271,29 @@ function translated(out,id,h,x,y,z){
   for(let j=0;j<3;j++)r[j+12]+=.001*(h[j]*x+h[j+4]*y+h[j+8]*z)
 }
 const axisX=[1,0,0]
-export function expression(out,s,style,action,phase){
+export function expression(out,s,style,action,phase,mouth){
   const p=lookup(style,s),h=out.head
   const studio=action==='portrait',speak=action==='talk',listen=action==='listen'
   const focus=studio?.25:phase
   const blink=studio||action==='enterCar'||action==='exitCar'||action==='reach'?0:
     ease(.978,.9992,cos(focus-.864-style*.361))
-  const glance=studio?1.82:.32*sin(focus)+.215*sin(3*focus+.21)+.53*ease(.59,.986,sin(2*focus-1.11))
-  const up=studio?.09:.18*cos(2*focus)-.25*ease(.8,.96,sin(focus))
+  const glance=studio?3.29-.67*sin(style*2.4):.32*sin(focus)+.215*sin(3*focus+.21)+.53*ease(.59,.986,sin(2*focus-1.11))
+  const up=studio?.17:.18*cos(2*focus)-.25*ease(.8,.96,sin(focus))
   for(const e of p.eyes){
     const d=e.d,k=index(d)
     const beat=speak?.74*sin(3*focus-.7*d)+.38*cos(6*focus):listen?.33*sin(2*focus):0
-    translated(out,'iris'+k,h,glance,up,.21*d*glance)
+    // Rotate around the centre of curvature. A translation would sink one
+    // side of the iris beneath the sclera as the eyes turn toward the camera.
+    const iris='iris'+k
+    hinged(out,iris,h,e.orbit,e.up,-glance*.05)
+    hinged(out,iris,out[iris],e.orbit,e.axis,up*.05)
     translated(out,'brow'+k,h,0,beat+.28*blink,-.16*beat)
     hinged(out,'lid'+k,h,e.center,e.axis,-blink*p.lidAngle)
   }
-  const voice=speak?clamp(.395+.331*sin(9*phase)+.29*sin(13*phase+.3)+.227*cos(6*phase)):0
-  hinged(out,'jaw',h,p.hinge,axisX,-.513*voice)
+  const voice=!speak?0:Number.isFinite(mouth)?clamp(mouth):
+    clamp(.395+.331*sin(9*phase)+.29*sin(13*phase+.3)+.227*cos(6*phase))
+  // Offset the lower pivot so the lip rolls outward with the jaw instead
+  // of disappearing into the static cheek on the loudest syllables.
+  hinged(out,'jaw',h,p.lowerHinge,axisX,-.471*voice)
   hinged(out,'lip',h,p.hinge,axisX,.129*voice)
 }

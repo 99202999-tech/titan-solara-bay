@@ -284,3 +284,20 @@ test('Dialogue adds a cyclic reusable facial rig while preserving the original b
     }
   }
 })
+
+test('Recorded speech can drive just the dialogue lips with a bounded 0..1 envelope',()=>{
+  const rig=(value,action='talk',lod=-1)=>pose(9,lod,action,.18,0,{},undefined,value)
+  const closed=rig(0),parted=rig(.5),open=rig(1)
+  assert.deepEqual(rig(-.12),closed)
+  assert.deepEqual(rig(1.37),open)
+  assert.deepEqual(rig(NaN),rig(undefined))
+  assert.deepEqual(rig(1,'listen'),rig(0,'listen'))
+  assert.deepEqual(rig(1,'talk',0),rig(0,'talk',0))
+  for(const key of Object.keys(closed)){
+    if(key!=='jaw'&&key!=='lip')assert.deepEqual(closed[key],open[key])
+  }
+  for(const [part,direction] of [['lip',1],['jaw',-1]]){
+    const y=q=>direction*localToHead(q.head,q[part],0,.022,-.104)[1]
+    assert.ok(y(open)>y(parted)&&y(parted)>y(closed))
+  }
+})

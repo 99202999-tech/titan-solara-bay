@@ -4,6 +4,7 @@ import {LANDMARKS} from '../assets/landmarks.js'
 import {FLORA} from '../assets/flora.js'
 import {Obstacles} from './collision.js'
 import {furnishings} from './architecture-furniture.js'
+import {cabinets} from './cabinets.js'
 import {towerRoof,roofSolids} from './architecture-roofs.js'
 export const HARBOR_Z=544
 export const paint=[0xf14935,0x357eb1,0x108883,0xe29d3c,0x202c46,0xffeee0,0x924154,0xababb7,0xf78229,0x5e4788,0x86bf9e]
@@ -396,6 +397,7 @@ export class Plan {
  }
  services(){
    const t=this.terrain
+   for(const {x,y,z,rot} of cabinets)this.walls?.add(x,z,.85,.96,y,y+2.06,rot,'furniture')
    for(const [key,x,z,dir] of parkSpawns)this.parking.push({key,x,z,dir,paint:0xffffff})
    for(const p of roofPads){
      const y=t.at(p.x,p.z)

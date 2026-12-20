@@ -2,6 +2,7 @@ import {testBrowser} from './browser.mjs'
 import {makeShader,programs} from '../src/render/shaders.js'
 import {writeFile} from 'node:fs/promises'
 import {result} from './browser.mjs'
+import {verifyDepth} from './shader-depth.js'
 const {page,go,close}=await testBrowser({gpu:true})
 try{
   await go()
@@ -42,4 +43,5 @@ try{
     console.log(gpu?'WebGPU':'WebGL2',name,messages.length?messages.slice(0,7):'OK')
     if(messages.length)process.exitCode=1
   }
+  await verifyDepth(page)
 }finally{await close()}

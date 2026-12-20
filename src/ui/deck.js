@@ -1,6 +1,6 @@
 import {clamp} from '../core/math.js'
 import {cuts,practice,peaks,nearPeak,inBand,counter} from '../game/tapes.js'
-import {keyLabel} from '../core/config.js'
+import {keyLabel,subtitleLanguage} from '../core/config.js'
 import {by,esc} from './elements.js'
 import {icon} from './icons.js'
 import {createFaro} from '../render/faro.js'
@@ -18,7 +18,8 @@ export function openDeck(app,options={}){
 }
 class Deck{
  constructor(app,tape,p){
-    this.app=app;this.audio=app.sound;this.tape=tape;this.practice=p
+    this.app=app;this.audio=app.sound;this.voice=app.voice;this.tape=tape;this.practice=p
+    this.cue=null
     this.keys=app.cfg.bindings;this.peaks=peaks[tape.channel]
     this.cursor=this.strength=this.count=this.moving=0
     this.playing=false;this.ready=false;this.closed=false;this.target=false
@@ -32,13 +33,21 @@ class Deck{
     a.state='studio';a.controls.clear();a.controls.unlockPointer()
     a.hud.root.hidden=true;a.monitor.hide();a.persist()
     a.sound.pause(false);a.sound.story('studio')
+    this.voice?.pause(true)
+    if(this.voice?.enabled)for(const line of t.lines)if(line.clip)this.voice.load('archief/'+line.clip)
     const r=this.root=document.createElement('section')
-    r.className='faro';r.setAttribute('role','dialog');r.setAttribute('aria-label','Radio Horizonte · Bandrecorder')
+    r.className='faro';r.setAttribute('role','dialog');r.setAttribute('aria-label','Radio Horizonte · Reel-to-reel recorder')
     const key=k=>esc(keyLabel(this.keys[k]))
     r.innerHTML=`<header>
          <div class="fd-brand"><i></i><div>Radio <em>Horizonte</em></div></div>
-         <p>${this.practice?'Oefenband':'Geluidsarchief'} <i>/</i> ${t.reel}</p>
-         <button class="fd-leave" data-faro="leave"><kbd>Esc</kbd> Terug ${icon('close')}</button>
+         <p>${this.practice?'Practice reel':'Sound archive'} <i>/</i> ${t.reel}</p>
+         <div class="fd-cc" role="group" aria-label="Subtitles">
+           <span>Subtitles</span>
+           <button type="button" data-faro="cc" data-lang="off" aria-label="Subtitles off">Off</button>
+           <button type="button" data-faro="cc" data-lang="en" aria-label="English subtitles">EN</button>
+           <button type="button" data-faro="cc" data-lang="nl" aria-label="Dutch subtitles" title="Nederlands">NL</button>
+         </div>
+         <button class="fd-leave" data-faro="leave"><kbd>Esc</kbd> Back ${icon('close')}</button>
       </header>
       <div class="fd-core">
        <div class="fd-stage">
@@ -46,44 +55,48 @@ class Deck{
         <div class="fd-light"></div>
         <div class="fd-intro">
          <h2>FARO <strong>HR-9</strong></h2>
-         <p>Studio voorbereiden</p><div><i></i></div>
-         <button data-faro="lite">Lichte 3D-versie openen</button>
+         <p>Setting up the studio</p><div><i></i></div>
+         <button data-faro="lite">Use lightweight 3D</button>
         </div>
-        <div class="fd-lens"><span>Sleep om te draaien · Scrol om in te zoomen</span><button data-faro="reset" aria-label="Camera herstellen">${icon('camera')}</button></div>
+        <div class="fd-lens"><span>Drag to rotate · Scroll to zoom</span><button data-faro="reset" aria-label="Reset camera">${icon('camera')}</button></div>
         <span class="fd-engine"></span>
+        <div class="fd-caption" hidden aria-live="polite" aria-atomic="true"><b></b><span></span></div>
        </div>
        <div class="fd-side">
         <div class="fd-reel"><span>${t.date}</span><b>${t.reel}</b></div>
         <h1>${esc(t.title)}</h1>
-        <p>Zoek de drie pieken op de band. Markeer ze zodra het signaal sterk is.</p>
-        <div class="fd-lines" aria-live="polite">${t.lines.map((l,i)=>`<div><b>0${i+1}</b><span>Fragment ${i+1}</span></div>`).join('')}</div>
-        <div class="fd-status" role="status">Signaal zoeken</div>
+        <p>Find the three peaks on the tape. Mark each one when the signal turns green.</p>
+        <div class="fd-lines" aria-live="polite">${t.lines.map((l,i)=>`<div><b>0${i+1}</b><span>Clip ${i+1}</span></div>`).join('')}</div>
+        <div class="fd-status" role="status">Looking for a signal</div>
        </div>
       </div>
       <div class="fd-mixer">
        <div class="fd-bars">
-        <div class="fd-timer"><span>Tijd</span><strong>00,00</strong> <b>/ 17 s</b></div>
-        <div class="fd-scope" role="slider" aria-label="Bandpositie" aria-valuemin="0" aria-valuemax="17" aria-valuenow="0" tabindex="0">
+        <div class="fd-timer"><span>Time</span><strong>00.00</strong> <b>/ 17 s</b></div>
+        <div class="fd-scope" role="slider" aria-label="Tape position in seconds" aria-valuemin="0" aria-valuemax="17" aria-valuenow="0" tabindex="0">
           <canvas width="1120" height="88"></canvas>
           <div class="fd-needle"></div>
         </div>
-        <div class="fd-amplitude"><small>Signaal</small><span></span><div><i></i></div></div>
+        <div class="fd-amplitude"><small>Signal</small><span></span><div><i></i></div></div>
        </div>
        <div class="fd-buttons">
-        ${controls(key('left'),arrows+'<em>Terugspoelen</em>','back')}
-        ${controls(key('right'),arrows+'<em>Vooruitspoelen</em>','forward')}
-        ${controls(key('jump'),icon('play')+' Afspelen','play')}
-        ${controls(key('use'),'Markeren','mark','hot')}
-        ${this.practice?controls('N','Volgende band','next',''):''}
-        ${controls('Enter','Verder','finish','hot')}
+        ${controls(key('left'),arrows+'<em>Rewind</em>','back')}
+        ${controls(key('right'),arrows+'<em>Fast-forward</em>','forward')}
+        ${controls(key('jump'),icon('play')+' Play','play')}
+        ${controls(key('use'),'Mark','mark','hot')}
+        ${this.practice?controls('N','Next reel','next',''):''}
+        ${controls('Enter','Continue','finish','hot')}
        </div>
       </div>`
     by('game').append(r)
-    for(const n of ['stage','surface','intro','engine','lines','status','scope','needle','amplitude','play','mark','back','forward','finish','next','timer','lens'])this[n+'El']=at(r,n)
+    for(const n of ['stage','surface','intro','engine','lines','status','scope','needle','amplitude','play','mark','back','forward','finish','next','timer','lens','caption','cc'])this[n+'El']=at(r,n)
     for(const button of [this.finishEl,this.nextEl])if(button)button.hidden=true
     this.timeline=this.scopeEl.querySelector('canvas')
     this.amp=this.amplitudeEl.querySelector('i');this.digital=this.timerEl.querySelector('strong')
     this.readout=this.amplitudeEl.querySelector('span')
+    this.backEl.setAttribute('aria-label','Rewind')
+    this.forwardEl.setAttribute('aria-label','Fast-forward')
+    this.captions()
     this.scopeEl.focus({preventScroll:true})
     this.drawWave();this.render(0,0)
     this.bind()
@@ -92,8 +105,12 @@ class Deck{
  bind(){
     const signal=this.abort.signal
     window.addEventListener('message',e=>this.receive(e),{signal})
-    window.addEventListener('blur',()=>this.idle(),{signal})
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.idle()},{signal})
+    const hold=()=>{
+       this.idle()
+       if(this.cue&&this.voice?.current===this.cue.request)this.pauseClip(true)
+    }
+    window.addEventListener('blur',hold,{signal})
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)hold()},{signal})
     const r=this.root,s=this.stageEl,t=this.scopeEl
     r.onpointerdown=e=>{
        const b=e.target.closest('button')
@@ -113,6 +130,8 @@ class Deck{
        switch(b.dataset.faro){
         case 'leave':this.close(this.done);break
         case 'lite':this.light();break
+        case 'cc':this.captions(b.dataset.lang);break
+        case 'listen':this.listen(Number(b.dataset.clip));break
         case 'mark':this.mark();break
         case 'play':this.toggle();break
         case 'back':case 'forward':
@@ -222,7 +241,7 @@ class Deck{
     }catch{
        if(this.closed)return
        this.engineEl.textContent='Audio • HR-9'
-       this.introEl.querySelector('p').textContent='Audio actief · 3D niet beschikbaar'
+       this.introEl.querySelector('p').textContent='Tape controls ready · 3D unavailable'
        this.introEl.querySelector('p+div').hidden=true
        this.lensEl.hidden=true
     }
@@ -242,6 +261,127 @@ class Deck{
     this.animation=requestAnimationFrame(update)
  }
 
+ // Only one restored take plays at a time. Voice owns decoding and the
+ // audio clock. The same 24 Hz signal callback refreshes both renderers.
+ captions(mode){
+    const cfg=this.app.cfg
+    if(mode){
+       cfg.subtitles=mode!=='off'
+       if(cfg.subtitles)cfg.subtitleLanguage=subtitleLanguage(mode)
+       this.app.saveOptions()
+       if(this.cue)this.cue.read=false
+    }
+    const selected=cfg.subtitles?subtitleLanguage(cfg.subtitleLanguage):'off'
+    for(const button of this.ccEl.querySelectorAll('button')){
+       button.setAttribute('aria-pressed',String(button.dataset.lang===selected))
+    }
+    for(let i=0;i<this.count;i++)if(!this.tape.lines[i].clip)this.note(i)
+    this.caption()
+ }
+ note(i){
+    const cfg=this.app.cfg,txt=this.linesEl.children[i].lastChild
+    // Written evidence remains available even when spoken subtitles are off.
+    txt.lang=cfg.subtitles?subtitleLanguage(cfg.subtitleLanguage):'en'
+    txt.textContent=this.tape.lines[i][txt.lang]
+ }
+ caption(){
+    const cue=this.cue,el=this.captionEl,cfg=this.app.cfg
+    const show=!!cue&&cue.mode!=='loading'&&(cfg.subtitles||cue.read)
+    el.hidden=!show
+    this.stageEl.classList.toggle('has-caption',show)
+    if(!show){
+       el.firstChild.textContent=el.lastChild.textContent=''
+       return
+    }
+    const line=this.tape.lines[cue.i]
+    el.lang=subtitleLanguage(cfg.subtitleLanguage)
+    el.firstChild.textContent=el.lang==='nl'&&line.nlSpeaker||line.speaker
+    el.lastChild.textContent=line[el.lang]
+ }
+ stopClip(){
+    const cue=this.cue
+    if(!cue)return
+    if(cue.request&&this.voice?.current===cue.request)this.voice.stop()
+    if(cue.mode!=='unavailable')this.clipState('replay')
+    this.cue=null
+    this.caption()
+ }
+ pauseClip(paused){
+    const cue=this.cue
+    if(!cue?.request||this.voice?.current!==cue.request)return
+    cue.paused=paused
+    this.voice.pause(paused)
+    this.updateClip()
+ }
+ listen(i,chain=false,reveal=false){
+    const line=this.tape.lines[i],voice=this.voice
+    if(!line?.clip||i>=this.count||this.closed)return
+    const previous=this.cue
+    if(!chain&&previous?.i===i){
+       if(previous.request&&voice?.current===previous.request){
+         this.pauseClip(!previous.paused)
+         return
+       }
+       if(previous.mode==='unavailable'&&previous.read){
+         previous.read=false
+         this.caption()
+         return
+       }
+    }
+    this.idle();this.stopClip()
+    // Stop the synthesized search tone as soon as the real voice cuts in.
+    this.audio.tape('stop')
+    const cue=this.cue={i,chain,button:this.linesEl.children[i].lastChild,request:null,paused:false,read:false}
+    if(voice?.enabled){
+       voice.speak('archief/'+line.clip,'tape')
+       cue.request=voice.current
+       voice.pause(false)
+    }
+    cue.manual=!reveal
+    this.updateClip()
+ }
+ updateClip(){
+    const cue=this.cue,voice=this.voice
+    if(!cue||cue.mode==='unavailable'||cue.mode==='replay')return
+    if(!cue.request||!voice.enabled||voice.current!==cue.request){
+       // A failed load never gets a decoded buffer. No need to hold up the
+       // mission, even with no AudioContext or with all audio turned off.
+       if(cue.request&&voice.current===cue.request)voice.stop()
+       if(!cue.request?.data||!voice.enabled){
+          cue.read=cue.manual&&!this.app.cfg.subtitles
+          this.clipState('unavailable')
+       }else if(cue.chain&&cue.i+1<this.count){
+          this.listen(cue.i+1,true)
+       }else this.clipState('replay')
+       return
+    }
+    this.clipState(cue.paused?'paused':voice.waiting?'loading':'playing')
+    if(voice.active&&voice.duration){
+       cue.button.style.setProperty('--played',(clamp(voice.elapsed/voice.duration)*100).toFixed(1)+'%')
+    }
+ }
+ clipState(mode){
+    const cue=this.cue
+    if(cue.mode===mode)return
+    cue.mode=mode
+    const b=cue.button,line=this.tape.lines[cue.i]
+    const busy=mode==='playing'||mode==='loading',missing=mode==='unavailable'
+    if(missing||mode==='replay')cue.paused=false
+    const action=busy?'Pause':missing?'Read transcript':cue.paused?'Resume':'Replay'
+    b.dataset.state=mode
+    b.setAttribute('aria-label',action+' · '+line.title)
+    b.querySelector('small').textContent=missing?'Audio unavailable · Read transcript':
+       line.speaker+' · '+(mode==='loading'?'Loading…':cue.paused?'Paused':counter(this.peaks[cue.i])+' s')
+    b.lastChild.innerHTML=icon(busy?'pause':missing?'book':'play')
+    if(missing||mode==='replay')b.style.removeProperty('--played')
+    if(this.done){
+       const label=busy?'Pause':cue.paused?'Resume':'Replay'
+       this.playEl.lastChild.innerHTML=icon(busy?'pause':'play')+' '+label
+    }
+    this.caption()
+ }
+
+
  drawWave(){
     const c=this.timeline.getContext('2d')
     const {width:w,height:h}=this.timeline
@@ -259,6 +399,7 @@ class Deck{
     }
  }
  render(v,s){
+    this.updateClip()
     this.cursor=v;this.strength=s
     this.needleEl.style.left=v*100+'%'
     this.scopeEl.setAttribute('aria-valuenow',(v*17).toFixed(2))
@@ -266,7 +407,7 @@ class Deck{
     this.amp.style.width=Math.round(s*100)+'%'
     this.readout.textContent=this.done?'3 / 3':Math.round(s*100)+'%'
     if(this.done)return
-    const strong=s>.744
+    const strong=inBand(v,this.peaks[this.count])
     const changed=this.target!==strong
     if(changed){
        this.target=strong
@@ -280,35 +421,43 @@ class Deck{
     const active=this.linesEl.children[this.count]
     if(!active.classList.contains('seeking')){
        active.classList.add('seeking')
-       active.lastChild.textContent='Op zoek naar fragment '+(this.count+1)
+       active.lastChild.textContent='Find clip '+(this.count+1)
     }
     if(this.lastMiss!=null){
        if(!strong&&Math.abs(v-this.lastMiss)<.003)return
        this.lastMiss=null
     }
     if(!strong&&this.messageTime>now)return
-    const label=strong?'Sterk signaal · Markeer dit punt':v>=.998?'Einde band · Spoel terug':
-            v>this.peaks[this.count]?'Signaal voorbij · Spoel terug':'Speel af of sleep over de band'
+    const label=strong?'Strong signal · Mark now':v>=.998?'End of tape · Rewind':
+            v>this.peaks[this.count]?'Past the signal · Rewind':'Press Play or drag along the tape'
     if(this.statusEl.textContent!==label)this.statusEl.textContent=label
  }
  setPlay(state){
     if(this.playing===state)return
     this.playing=state
     this.audio.tape(state?'play':'stop')
-    this.playEl.lastChild.innerHTML=icon(state?'pause':'play')+(state?' Pauze':' Afspelen')
+    this.playEl.lastChild.innerHTML=icon(state?'pause':'play')+(state?' Pause':' Play')
  }
  idle(){
     if(!this.playing&&!this.moving)return
     this.turn(0);this.setPlay(false);this.send('play:0')
  }
  toggle(){
-    if(!this.ready||this.done)return
+    if(!this.ready)return
+    if(this.done){
+      if(this.practice)return
+      if(this.cue?.request&&this.voice?.current===this.cue.request)this.pauseClip(!this.cue.paused)
+      else this.listen(this.tape.lines.findIndex(l=>l.clip),true)
+      return
+    }
+    this.stopClip()
     if(this.moving)this.turn(0)
     if(this.cursor>=.998)this.seek(0)
     this.setPlay(!this.playing);this.send('play:'+Number(this.playing))
  }
  turn(n){
     if(!this.ready||this.done||this.moving===n)return
+    if(n)this.stopClip()
     this.moving=n
     this.backEl.classList.toggle('active',n<0);this.forwardEl.classList.toggle('active',n>0)
     this.setPlay(false);this.send('turn:'+n)
@@ -316,7 +465,7 @@ class Deck{
  }
  seek(n){
     if(!this.ready||this.done)return
-    this.idle()
+    this.idle();this.stopClip()
     this.cursor=clamp(n)
     this.send('seek:'+this.cursor)
     if(!this.frame)this.render(this.cursor,nearPeak(this.cursor,this.peaks[this.count]))
@@ -333,24 +482,33 @@ class Deck{
  }
  miss(d){
     this.audio.tape('cut')
-    this.statusEl.textContent=d<0?'Te ver · Spoel een stukje terug':'Nog te vroeg · Iets verder'
+    this.statusEl.textContent=d<0?'Too far · Rewind a little':'Too early · Move forward a little'
     this.lastMiss=this.cursor
  }
  reveal(n,v){
     if(n!==this.count+1||n>3)return
-    this.idle()
+    this.idle();this.stopClip()
     this.count=n;this.lastMiss=null;this.messageTime=performance.now()+1800
     this.target=false
     this.root.classList.remove('on-signal')
-    const l=this.linesEl.children[n-1]
-    l.className='found';l.firstChild.innerHTML=icon('check')
-    l.lastChild.textContent=this.tape.lines[n-1]
-    this.audio.tape(n===3?'onair':'cut')
+    const line=this.tape.lines[n-1],row=this.linesEl.children[n-1]
+    row.className='found'
+    row.firstChild.innerHTML=icon('check')
+    if(line.clip){
+       row.lastChild.remove()
+       row.insertAdjacentHTML('beforeend',`<button type="button" class="fd-listen" data-faro="listen" data-clip="${n-1}">
+          <span>${esc(line.title)}<small></small></span><i></i></button>`)
+       this.listen(n-1,false,true)
+    }else{
+       this.note(n-1)
+       this.audio.tape(n===3?'onair':'cut')
+    }
     this.drawWave();this.render(v,0)
-    this.statusEl.textContent=this.done?'De drie fragmenten zijn hersteld':'Fragment '+n+' gevonden · Speel verder'
+    this.statusEl.textContent=this.done?'Reel restored · All three clips found':'Clip '+n+' found · Keep going'
     if(this.done){
        this.root.classList.add('complete')
-       for(const el of [this.backEl,this.forwardEl,this.playEl,this.markEl])el.hidden=true
+       for(const el of [this.backEl,this.forwardEl,this.markEl])el.hidden=true
+       this.playEl.hidden=this.practice
        for(const el of [this.nextEl,this.finishEl])if(el)el.hidden=false
        this.finishEl.focus({preventScroll:true})
        const s=this.app.sim.save
@@ -358,15 +516,16 @@ class Deck{
          s.seen.push(this.tape.id)
          if(this.practice){
            this.app.sim.earn(175,35,false)
-           this.statusEl.textContent='Band hersteld · +$ 175 en 35 XP'
+           this.statusEl.textContent='Reel restored · +$175 and 35 XP'
          }
        }
        this.app.persist()
     }
-    this.linesEl.scrollTop=Math.max(0,l.offsetTop+l.offsetHeight-this.linesEl.clientHeight)
+    this.linesEl.scrollTop=Math.max(0,row.offsetTop+row.offsetHeight-this.linesEl.clientHeight)
  }
  nextTape(){
     if(!this.practice||!this.done)return
+    this.stopClip()
     const i=(this.tape.channel+1)%3
     this.tape=practice[i];this.peaks=peaks[i]
     this.count=0;this.messageTime=0;this.root.classList.remove('complete')
@@ -378,7 +537,8 @@ class Deck{
     this.root.querySelector('h1').textContent=this.tape.title
     Array.from(this.linesEl.children).forEach((l,i)=>{
        l.className='';l.firstChild.textContent='0'+(i+1)
-       l.lastChild.textContent='Fragment '+(i+1)
+       l.lastChild.removeAttribute('lang')
+       l.lastChild.textContent='Clip '+(i+1)
     })
     this.linesEl.scrollTop=0;this.send('load:'+i);this.render(0,0);this.drawWave()
     this.scopeEl.focus({preventScroll:true})
@@ -403,7 +563,7 @@ class Deck{
  }
  close(success){
     if(this.closed)return
-    this.closed=true;this.abort.abort();this.idle()
+    this.closed=true;this.abort.abort();this.idle();this.stopClip()
     clearTimeout(this.timeout);cancelAnimationFrame(this.animation)
     this.model?.dispose()
     const a=this.app,j=a.sim.jobs

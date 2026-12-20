@@ -700,7 +700,8 @@ export class Sound {
       }
       ceiling.curve=curve
       comp.connect(ceiling).connect(this.master)
-      this.music=bus(ctx,comp)
+      this.speechGate=bus(ctx,comp,1)
+      this.music=bus(ctx,this.speechGate)
       this.duck=bus(ctx,this.music,1)
       this.fx=bus(ctx,comp)
       this.media=ctx.createMediaElementSource(a)

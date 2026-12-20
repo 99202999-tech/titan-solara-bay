@@ -119,6 +119,7 @@ export class Panels {
    if(this.view==='map')this.app.atlas?.close()
    this.arcade?.close();this.arcade=null
    this.garage?.close();this.garage=null
+   this.brisa?.close();this.brisa=null
    this.urls.forEach(url=>URL.revokeObjectURL(url))
    this.urls.length=0;this.photoList=null;this.loadAlbum=false
    this.app.rebind=null
@@ -179,6 +180,7 @@ export class Panels {
     }
     const fn={pause,convoy,quick,credits,help,settings,jobs:book,log:logbook,result}[id]
     host.innerHTML=fn?fn(this):serviceView(this)||help(this)
+    this.brisa?.open()
     if(this.loadAlbum)albumView(this)
     this.ensure()
  }
