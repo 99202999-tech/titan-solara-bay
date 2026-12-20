@@ -134,7 +134,9 @@ class Titan {
     switch(a){
       case 'enter':sim.useVehicle();break
       case 'use':if(!sim.inAir||sim.jobs.stage?.type==='photo'&&sim.jobs.live.inside)sim.interact();break
-      case 'camera':if(!sim.ride){
+      case 'camera':if(sim.ride){
+          sim.ride.exterior=!sim.ride.exterior;this.r.frames=0;this.sound.ui('tick')
+        }else{
           this.camera.toggle(sim);this.r.frames=0;this.sound.ui('tick')
         }break
       case 'reset':sim.recover();break

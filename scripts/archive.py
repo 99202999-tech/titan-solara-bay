@@ -18,7 +18,7 @@ def include(path):
 # should never require re-uploading the Unity player and the whole soundtrack.
 stored={'.webp','.ogg','.png','.jpg','.bin'}
 def order(path):
-    if path.startswith(('public/models/comet-', 'public/models/park-', 'public/models/vista', 'public/models/palms-', 'public/models/boardwalk', 'public/models/carousel')): return 5,'('+path
+    if path.startswith(('public/models/lucero.', 'public/models/comet-', 'public/models/park-', 'public/models/vista', 'public/models/palms-', 'public/models/boardwalk', 'public/models/carousel')): return 5,'('+path
     if path.startswith('public/surfaces/photo/'): return 5,'!'+path
 
     if path.startswith(('public/surfaces/palm-', 'public/vehicles/')): return 5,'#'+path

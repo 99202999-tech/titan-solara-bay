@@ -1,3 +1,4 @@
+import {boardWheel,advanceWheel,wheelCamera,omega} from '../src/game/lucero.js'
 import {Renderer} from '../src/render/renderer.js'
 import {probe,preferences,applyPreset} from '../src/core/config.js'
 import {Stream} from '../src/world/stream.js'
@@ -27,13 +28,30 @@ window.initStreet=async(gpu,preset)=>{
  for(let i=0;i<18;i++)sim.people.push({x:206+i*4.77,z:i%2?705.6:735,y:i%2?5.21:5.12,action:'walk',dir:i%3?Math.PI*.5:-Math.PI*.5,phase:i,style:5+i%9,speed:1.55})
  const initial=performance.now()
  document.getElementById('home').hidden=true
- window.show=async({x=start.x,z=start.z,angle=-90,h=17.52,alt=0,rain=0,fov=64,key='comet',fp=false,back=6.9}={})=>{
+ window.show=async({x=start.x,z=start.z,angle=-90,h=17.52,alt=0,rain=0,fov=64,key='comet',fp=false,back=6.9,lucero,ride=false,angleAt=0}={})=>{
    sim.weather={hour:h,rain,cloud:.04+rain*.7,mist:0}
    const y=alt||s.terrain.ground(x,z,s.roads.nearest(x,z,16)?.y??10)
    const d=angle*Math.PI/180
    Object.assign(v,{x,y,z,dir:d,key,light:h>18||h<6})
    let cam={first:fp,fov,eye:[x-Math.sin(d)*back,y+2.69,z+Math.cos(d)*back],target:[x+Math.sin(d)*4,y+1,z-Math.cos(d)*4]}
    if(fp)cam={first:true,fov:66,near:.045,eye:[x+.055,y+1.009,z+.395],target:[x-8,y+.41,z+.395]}
+   sim.ride=null
+   sim.time=127
+   if(lucero||ride){
+      if(cfg.detail>=1){
+        models.props.request('lucero')
+        await models.props.pending.get('lucero')
+        if(!models.props.loaded.has('lucero'))throw Error('Missing wheel')
+      }
+      if(ride){
+        const q=sim.ride=boardWheel(0)
+        sim.time=angleAt/omega
+        advanceWheel(q,sim.time)
+        q.exterior=ride==='outside'
+        cam=wheelCamera(q,d,-.116,1)
+      }else cam={eye:lucero,target:[-360,29,899],fov,near:.06}
+      x=-360;z=899
+   }
    await s.warm(x,z)
    r.frames=0
    const before=performance.now()

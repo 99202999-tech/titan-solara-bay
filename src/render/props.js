@@ -86,7 +86,7 @@ export class Props{
  }
  loadScene(stage){
    const key=kit[scenes[stage.id]?.prop]
-   const files=stage.id==='live'?[key,'stage']:stage.id==='studio'||stage.id==='splice'?[key,'studio']:[key]
+   const files=stage.id==='live'?[key,'stage',this.m.r.cfg.detail>=1?'lucero':null]:stage.id==='studio'||stage.id==='splice'?[key,'studio']:[key]
    for(const name of files)this.request(name)
    return Promise.all(files.map(name=>this.pending.get(name)))
  }

@@ -2,6 +2,7 @@ import {angle,TAU,PI,DEG,clamp,damp,dampAngle,apply,transform,lerp,ease,heading}
 import {VEHICLES} from '../assets/vehicles.js'
 import {tunnelY,isTunnel} from '../world/terrain.js'
 
+import {wheelCamera} from './lucero.js'
 import {boardingPose} from './boarding.js'
 
 // Camera sweep against oriented vehicle bodies. Wheels and propeller tips
@@ -127,11 +128,7 @@ export class Camera {
    this.photo=false;sim.first=this.hadFirst;this.reset(sim)
  }
  wheelRide(sim){
-   const phi=sim.ride.phase
-   const y=30.2+23*Math.sin(phi),z=899-23*Math.cos(phi)
-   const theta=this.yaw
-   const eye=[-357.8,y,z]
-   return {eye,target:[eye[0]+Math.sin(theta),y+Math.tan(this.pitch),z-Math.cos(theta)],first:true,near:.08,fov:66,ground:2}
+   return wheelCamera(sim.ride,this.yaw,this.pitch,this.zoom)
  }
  calculate(sim,dt,input={}){
    const shot=sim.transfer?boardingShot(sim,sim.transfer,this.lastView):this.follow(sim,dt,input)

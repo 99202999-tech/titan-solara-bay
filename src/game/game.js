@@ -1,3 +1,4 @@
+import {boardWheel,advanceWheel} from './lucero.js'
 import {tickPassengers} from './passengers.js'
 import {avoidEncounter,tickMeeting} from './meeting.js'
 import {angle,TAU,PI,clamp,lerp,heading,localPoint,distance,d2,random,hash} from '../core/math.js'
@@ -300,7 +301,7 @@ export class Simulation {
    if(where){
      if(where.type==='wheel'){
        if(this.vehicle){this.notify('Get out by the Ferris wheel entrance.');return}
-       this.ride={start:this.time,phase:-PI*.5}
+       this.ride=boardWheel(this.time)
        this.emit('sfx','confirm')
      }else this.emit('open',where.type)
      return
@@ -407,8 +408,7 @@ export class Simulation {
    }
    if(this.transfer)advanceBoarding(this,dt)
    else if(this.ride){
-     this.ride.phase+=dt*.117
-     if(this.ride.phase>1.5*PI){this.ride=null;this.emit('camera')}
+     if(advanceWheel(this.ride,this.time)){this.ride=null;this.emit('camera')}
    }else if(this.vehicle)drive(this,this.vehicle,input,dt)
    else {walk(this,this.player,input,dt);avoidEncounter(this)}
    const o=this.focus

@@ -1,6 +1,9 @@
+import {drawLucero} from './lucero.js'
+import {omega} from '../game/lucero.js'
 import {drawFacades} from './facades.js'
 import {drawComet,primeComet,cockpitLamps} from './comet.js'
-import {Portraits} from './portraits.js'
+import {cinematicCostume,costumePose} from '../assets/people-tailored.js'
+import {Portraits,castEnabled} from './portraits.js'
 import {wantsStrands} from '../assets/people-strands.js'
 import {outcrop,contactFrame} from '../world/grounding.js'
 import {drawPassenger,passengerShell} from './passengers.js'
@@ -57,9 +60,9 @@ export class Models {
  // Only the head differs between the two pier variants. Keep the clothes,
  // torso, hands, eyelids and jaw shared even if a player switches in a replay.
  attachRig(style,fine,parts){
-   const key=fine?'pier:'+style:style*4-1
+   const key=fine==='tailored'?'cast:'+style:fine?'pier:'+style:style*4-1
    if(this.rigs.has(key))return
-   if(fine){
+   if(fine===true){
      const original=this.rigs.get(style*4-1)
      const head=parts.find(p=>p.id==='head')
      if(!original||!head)return
@@ -71,9 +74,10 @@ export class Models {
    if(!this.world.audition||this.r.cfg.detail<1.28)return detailed
    for(const actor of actors){
       const style=actor.style
-      for(const fine of [false,true]){
-         if(fine&&!wantsStrands(this.r.cfg,actor,{film:{stage,shot:'close'}}))continue
-         const key=fine?'pier:'+style:style*4-1
+      const premium=castEnabled(this.r.cfg)&&[0,12].includes(style)
+      const variations=premium?['tailored']:wantsStrands(this.r.cfg,actor,{film:{stage,shot:'close'}})?[false,true]:[false]
+      for(const fine of variations){
+         const key=fine==='tailored'?'cast:'+style:fine?'pier:'+style:style*4-1
          if(!this.rigs.has(key))this.world.audition(style,fine,key,parts=>{
             if(parts)this.attachRig(style,fine,parts)
          })
@@ -87,24 +91,26 @@ export class Models {
    const d=Math.hypot(x-cam.eye[0],z-cam.eye[2],y-cam.eye[1])
    if(!priority&&(d>115*cfg.detail+35||!this.r.visible(x,y+1,z,1.8)||this.world.horizon.covered(x,y,z,.6,2.1)))return
    const lod=actor.cinema?-1:priority||d<15*cfg.detail?0:action==='moto'?1:d>40*cfg.detail?2:1
-   const fine=wantsStrands(cfg,actor,cam)
-   const id=fine?'pier:'+style:style*4+lod
-   if(!this.rigs.has(id)){
-     const raw=person(new Mesh(),style,lod,fine)
-     if(fine&&this.rigs.has(style*4-1)){
-       const head=raw.find(p=>p.id==='head')
-       this.attachRig(style,true,[{id:'head',mesh:head.mesh.freeze()}])
-     }else this.rigs.set(id,raw.map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh.freeze())})))
-   }
    const frames=pose(style,lod,action||'idle',phase||0,speed||0,this.personTmp,actor.ground==null?undefined:y-actor.ground,actor.mouth,actor.speaking)
    if(actor.cinema&&actor.gaze)aimGaze(style,frames,actor.gaze)
    const root=base||transform(x,y,z,0,-dir,0,actor.scale||1)
    const flags=MAIN|(d<78?CAST:0)
    const real=actor.cinema&&this.portraits.pose(actor,root,frames.head)
+   const dressed=real&&(style===0||style===12)
+   if(dressed)costumePose(frames,action||'idle',phase||0,speed||0,actor.speaking)
+   const fine=!real&&wantsStrands(cfg,actor,cam)
+   const id=dressed?'cast:'+style:fine?'pier:'+style:style*4+lod
+   if(!this.rigs.has(id)){
+     const raw=person(new Mesh(),style,lod,fine,dressed?cinematicCostume:null)
+     if(fine&&this.rigs.has(style*4-1)){
+       const head=raw.find(p=>p.id==='head')
+       this.attachRig(style,true,[{id:'head',mesh:head.mesh.freeze()}])
+     }else this.rigs.set(id,raw.map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh.freeze())})))
+   }
    for(const p of this.rigs.get(id)){
      if(real&&/^(head|lip|jaw|tail|iris[LR]|lid[LR]|brow[LR])$/.test(p.id))continue
      mat4.multiply(this.temp,root,frames[p.id])
-     batch.instance(p.mesh,this.temp,flags,0xffffff,actor.accent||STYLES[style].accent,0,0,2)
+     batch.instance(p.mesh,this.temp,flags,0xffffff,actor.accent||STYLES[style].accent,0,0,dressed?3:2)
    }
    if(!base&&d<50&&!actor.noShade&&!actor.swimming)this.flat(x,(actor.ground??y)+.028,z,1.06,1.35,40,0x151728,.48,dir)
  }
@@ -193,13 +199,15 @@ export class Models {
    const root=transform(x,y,z,0,rot,0,s)
    const meta=LANDMARKS[key]
    const model=k=>this.get('decor'+k+'0',m=>landmark(m,k,0))
+   if(key==='wheel'&&drawLucero(this,root,flags,dist))return
    this.r.batch.instance(model(key+'Base'),root,flags,color)
    if(key==='turbine'){
      this.local(model('turbineRotor'),root,...meta.pivot,0,0,this.time*1.73+x,1,flags)
    }else{
-     const phi=this.time*.117
+     const phi=this.time*omega
      this.local(model('wheelRing'),root,...meta.pivot,0,0,phi,1,flags)
      for(let i=0;i<meta.count;i++){
+       if(i===this.ride?.index&&!this.ride.exterior)continue
        const angle=phi+i*TAU/meta.count
        const tint=meta.colors[i%meta.colors.length]
        this.local(model('wheelPod'),root,Math.cos(angle)*meta.radius,meta.pivot[1]+Math.sin(angle)*meta.radius,0,0,0,0,1,flags,tint)
@@ -291,6 +299,7 @@ export class Models {
    r.begin(cam,sim.weather,sim.time,dt,lights)
    this.world.draw(dt)
    this.station=sim.save?.radio??-1
+   this.ride=sim.ride
    this.scenery(sim.time)
    const tr=sim.transfer
    this.portraits.begin(cam.film)

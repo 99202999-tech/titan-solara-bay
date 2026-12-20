@@ -8,6 +8,10 @@ try{
   await go();await page.addScriptTag({content:code})
   console.log(await page.evaluate(([gpu,preset])=>window.initStreet(gpu,preset),[gpu,preset]))
   const shots={
+    lumina:{lucero:[-301,11,865],fov:48,h:17.2},sunwheel:{lucero:[-306,15,881],fov:53,h:18.58},
+    fair:{lucero:[-422,26,942],fov:44,h:10.7},ride:{ride:'inside',angleAt:Math.PI,angle:-46,h:17.24},
+    boarding:{ride:'inside',angleAt:.074,angle:-5,h:13},
+    gondola:{ride:'outside',angleAt:2.31,angle:-41,h:17.55},
     spawn:{},day:{h:13},gold:{h:16.8,back:5.4,fov:58},skylight:{x:235,z:720,h:18.16,angle:-75},
     fp:{fp:true},skyline:{x:760,z:960,alt:114,key:'heli',angle:-34},
     downtown:{x:3,z:318,h:13,angle:0},bridge:{x:-1680,z:125,h:17.06,angle:90},

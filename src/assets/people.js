@@ -44,7 +44,7 @@ const label=d=>d===1?'R':'L'
 
 // LOD 0/1/2 are used on the street. LOD -1 is reserved for dialogue
 // close-ups and the portrait studio. It is generated only when requested.
-export function person(m,style=0,lod=0,fineHair=false){
+export function person(m,style=0,lod=0,fineHair=false,tailor=null){
   if(lod===-1)style=slot(style)
   const s=STYLES[style]||STYLES[0],parts=[]
   function add(id){
@@ -56,14 +56,19 @@ export function person(m,style=0,lod=0,fineHair=false){
   else if(lod===1)medium(add,s,width(s))
   else{
     hips(add('pelvis'),s)
-    jacket(add('body'),s,lod===-1?style:-1)
-    if(lod===-1)closeUp(add,s,style,fineHair)
-    else portrait(add('head'),hasGlasses(s)?null:add('gaze'),add('jaw'),s,s.cut==='tail'?add('tail'):null)
+    if(tailor)tailor(add,s,style)
+    else{
+      jacket(add('body'),s,lod===-1?style:-1)
+      if(lod===-1)closeUp(add,s,style,fineHair)
+      else portrait(add('head'),hasGlasses(s)?null:add('gaze'),add('jaw'),s,s.cut==='tail'?add('tail'):null)
+    }
     for(const d of sides){
       const l=label(d)
-      upperArm(add('arm'+l),s,d,lod===-1)
-      lowerArm(add('fore'+l),s,d)
-      hand(add('hand'+l),s,d)
+      if(!tailor){
+        upperArm(add('arm'+l),s,d,lod===-1)
+        lowerArm(add('fore'+l),s,d)
+        hand(add('hand'+l),s,d)
+      }
       upperLeg(add('thigh'+l),s,d)
       lowerLeg(add('shin'+l),s,d)
       trainingShoe(add('foot'+l),s)

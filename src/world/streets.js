@@ -1,4 +1,4 @@
-import {cityStreet} from './road-detail-city.js'
+import {cityStreet,routeStuds,throughLane} from './road-detail-city.js'
 import {lerp,clamp,PI,TAU} from '../core/math.js'
 import {roadY} from './roads.js'
 import {roadOffset} from './terrain.js'
@@ -110,6 +110,12 @@ export function buildRoad(m,e,lod){
    strip(0,lo,-h,h)
    strip(hi,1,-h,h)
    strip(lo,hi,-.08,.08)
+   const arterial=full&&!bend&&(bridge||tunnel||h>8.5)&&(!approach||distance((a.z+b.z)*.5)>67)
+   if(arterial)routeStuds(m,e,p,lo,hi)
+   const lane=(s,l,r,axis)=>{
+     if(arterial&&error<.002&&axis-l>1.24&&r-axis>1.24)throughLane(m,e,p,lo,hi,s,l,r,axis)
+     else strip(lo,hi,s*l,s*r)
+   }
    for(const s of [-1,1]){
      const outside=h-(h>10?1.86:.48)
      const width=z=>outside-(approach?2*(1-clamp(distance(z)/62)):0)
@@ -119,12 +125,12 @@ export function buildRoad(m,e,lod){
      let inner=.22
      if(h>=8.7&&(!approach||distance((a.z+b.z)*.5)>67)){
        const x=outside*.487
-       strip(lo,hi,s*inner,s*(x-.08))
+       lane(s,inner,x-.08,h>10?2.41:2.05)
        repeat(lo,hi,10.4,4.3,(u,v,paint)=>strip(u,v,s*(x-.08),s*(x+.08),0,paint?white:asphalt,paint?18:17))
        inner=x+.08
      }
      if(l===r){
-       strip(lo,hi,s*inner,s*(l-.15))
+       lane(s,inner,l-.15,h>10?7.1:h>=8.7?6.19:h*.44)
        strip(lo,hi,s*(l-.15),s*l,0,white,18)
        strip(lo,hi,s*l,s*h)
      }else{

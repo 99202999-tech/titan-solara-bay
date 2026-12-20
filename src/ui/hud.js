@@ -37,7 +37,8 @@ function qAction(sim){
 function hint(sim,cfg){
  const q=sim.jobs.live,s=sim.jobs.stage,o=sim.focus
  const k=a=>key(a,cfg)
- if(sim.transfer||sim.ride)return ''
+ if(sim.ride)return k('camera')+' Change view  '+k('enter')+' Leave Lucero'
+ if(sim.transfer)return ''
  if(sim.stopping)return 'Braking · steer to a safe spot'
  if(q?.inside){
     if(s.type==='tune')return k('use')+' Tune receiver'
