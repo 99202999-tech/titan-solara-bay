@@ -100,19 +100,20 @@ function blade(m,y,z,w,h,d,bevel,c,mat=0) {
 
 // Lathed profiles across the wheel axle. A radial vertex contains
 // [axle offset, distance from axis, colour of next strip, material].
+const wheelCircles=new Map();
 function lathe(m,axis,rings,n=20) {
   // Share vertices around the axle. Radial normals retain a circular reflection
   // even when a wheel only covers a few screen pixels.
-  const circle=evenly(n,0,TAU).slice(0,-1).map(t=>[Math.cos(t),Math.sin(t)]);
+  if(!wheelCircles.has(n))wheelCircles.set(n,evenly(n,0,TAU).slice(0,-1).map(t=>[Math.cos(t),Math.sin(t)]));
+  const circle=wheelCircles.get(n);
   for(let j=1;j<rings.length;j++){
     const [x0,r0,col,mat=0]=rings[j-1],[x1,r1]=rings[j];
-    const dr=r1-r0,dx=x1-x0;
+    const dr=r1-r0,dx=x1-x0,scale=1/Math.sqrt(dr*dr+dx*dx);
     const ring=(x,r)=>{
       const base=m.count;
       if(r===0)m.vert(axis*x,0,0,-axis*Math.sign(dr),0,0,col,mat);
       else for(const [a,b] of circle){
-        const normal=normalise([-axis*dr,dx*a,dx*b]);
-        m.vert(axis*x,r*a,r*b,...normal,col,mat,a*.5+.5,b*.5+.5);
+        m.vert(axis*x,r*a,r*b,-axis*dr*scale,dx*a*scale,dx*b*scale,col,mat,a*.5+.5,b*.5+.5);
       }
       return i=>base+(r?i%n:0);
     };
@@ -304,7 +305,17 @@ const BODIES = {
 
 // Shape-preserving Hermite interpolation keeps highlights continuous through
 // each station without overshooting an arch, windshield or bumper endpoint.
+// Samples are fixed by the model profiles and shared across glazing, paint,
+// kits and doors. No position from a moving vehicle enters this cache.
+const rails=new Map(Object.values(BODIES).map(b=>[b,new Map()]));
 function station(body,z) {
+  const rail=rails.get(body);
+  if(rail.has(z))return rail.get(z);
+  const sample=sampleStation(body,z);
+  rail.set(z,sample);
+  return sample;
+}
+function sampleStation(body,z) {
   const points=body.side;
   let j=1;
   while(j<points.length-1 && points[j][0]<z) j++;
@@ -345,32 +356,39 @@ function hoodPoint(b,x,z,raise=0) {
 
 const evenly=(n,a=0,b=1)=>Array.from({length:n+1},(_,i)=>lerp(a,b,i/n));
 const unique=values=>[...new Set(values)].sort((a,b)=>a-b);
-const difference=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const normalise=([x,y,z])=>{
-  const n=Math.hypot(x,y,z);
+  const n=Math.sqrt(x*x+y*y+z*z);
   return n>1e-10 ? [x/n,y/n,z/n] : [0,1,0];
 };
-const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 // Indexed parametric patches. Evaluate a normal per grid vertex and interpolate
 // it across the triangles, preserving crisp boundaries between adjacent parts.
 function surface(m,U,V,sample,col,mat=0,occlusion=null) {
   const cols=U.length,rows=V.length,base=m.count;
-  const pts=V.flatMap(v=>U.map(u=>sample(u,v)));
+  const pts=[];
+  for(const v of V)for(const u of U)pts.push(sample(u,v));
   const put=(a,b,c)=>{
-    const u=difference(pts[b],pts[a]),v=difference(pts[c],pts[a]);
-    if(Math.hypot(...cross3(u,v))>1e-8)m.index(base+a,base+b,base+c);
+    const p=pts[a],q=pts[b],r=pts[c];
+    const u=q[0]-p[0],v=q[1]-p[1],w=q[2]-p[2];
+    const f=r[0]-p[0],g=r[1]-p[1],h=r[2]-p[2];
+    const x=v*h-w*g,y=w*f-u*h,z=u*g-v*f;
+    if(x*x+y*y+z*z>1e-16)m.index(base+a,base+b,base+c);
   };
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
     const k=j*cols+i;
-    let u=difference(pts[i<cols-1?k+1:k],pts[i?k-1:k]);
-    let v=difference(pts[j<rows-1?k+cols:k],pts[j?k-cols:k]);
+    const a=pts[i?k-1:k],b=pts[i<cols-1?k+1:k];
+    const u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2];
+    let c=pts[j?k-cols:k],d=pts[j<rows-1?k+cols:k];
     // Start and end of a side window reduce to a single corner.
-    if(Math.hypot(...v)<1e-7){
+    if(c[0]===d[0]&&c[1]===d[1]&&c[2]===d[2]){
       const offset=i===0?1:-1;
-      v=difference(pts[k+offset+(!j?cols:0)],pts[k+offset-(j?cols:0)]);
+      c=pts[k+offset-(j?cols:0)];
+      d=pts[k+offset+(!j?cols:0)];
     }
-    const n=normalise(cross3(u,v));
-    m.vert(...pts[k],...n,col,mat,i/(cols-1),j/(rows-1),occlusion?occlusion(U[i],V[j]):1);
+    const f=d[0]-c[0],g=d[1]-c[1],h=d[2]-c[2];
+    const x=v*h-w*g,y=w*f-u*h,z=u*g-v*f;
+    const inv=1/Math.sqrt(x*x+y*y+z*z),p=pts[k];
+    const ao=occlusion?occlusion(U[i],V[j]):1;
+    m.vert(p[0],p[1],p[2],x*inv,y*inv,z*inv,col,mat,i/(cols-1),j/(rows-1),ao);
     if(i>0 && j>0){
       put(k-cols-1,k-cols,k);
       put(k-cols-1,k,k-1);
@@ -435,7 +453,7 @@ export function driverDoor(m,key,side=-1,kit='',windowDown=false) {
     coach(m.child(),key,side,windowDown?side:0,moving);
     m.add(moving,shift);
   }
-  if(kit){
+  if(kit&&BODIES[key]){
     const decal=m.child();
     fitKit(m.child(),key,kit,side,decal);
     m.add(decal,shift);
@@ -536,12 +554,12 @@ function shell(m,key,parts) {
         const edge=wells.find(g=>Math.abs(Math.abs(t-g.z)-g.radius)<.0001);
         return edge?edge.y:arch(t);
       };
-      const left=cross(a,start(a)),right=cross(z,start(z));
+      const left=previous?.ring||cross(a,start(a)),right=cross(z,start(z));
       const ids=previous&&previous.sink===sink&&previous.hinged===hinged&&previous.cut===cut
         ?previous.ids:put(sink,left);
       const end=put(sink,right);
       join(sink,ids,end);
-      previous={sink,ids:end,cut,hinged};
+      previous={sink,ids:end,cut,hinged,ring:right};
       const l=sill(b,a,arch(a),s),r=sill(b,z,arch(z),s);
       const edgeA=left.at(-1),edgeB=right.at(-1);
       const liftA=edgeA.p[1]>l[1]+.0001,liftB=edgeB.p[1]>r[1]+.0001;
