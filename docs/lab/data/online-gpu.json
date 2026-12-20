@@ -1,0 +1,50 @@
+{
+  "url": "https://titan-solara-bay.pages.dev/",
+  "chrome": "159.0.8154.112",
+  "api": "WebGPU",
+  "start": {
+    "x": 280,
+    "z": 714.4,
+    "y": 5.085,
+    "dir": -1.5707963267948966,
+    "driving": true,
+    "key": "comet",
+    "car": {
+      "paint": 16726310,
+      "accent": 16770753,
+      "kit": 0,
+      "damage": 0,
+      "pitch": 0,
+      "owner": "player",
+      "nitro": 1,
+      "headlights": 0
+    }
+  },
+  "monitor": "0 FPS WebGPU · Low",
+  "speed": "023",
+  "story": 19,
+  "vehicles": 12,
+  "end": {
+    "x": 260.3759936950069,
+    "z": 714.4,
+    "y": 5.085,
+    "dir": -1.5707963267948966,
+    "driving": true,
+    "key": "comet",
+    "car": {
+      "paint": 16726310,
+      "accent": 16770753,
+      "kit": 0,
+      "damage": 0,
+      "pitch": 2.5645882545361452e-20,
+      "owner": "player",
+      "nitro": 1,
+      "headlights": 0
+    }
+  },
+  "engine": 1,
+  "restored": true,
+  "networkErrors": [],
+  "jsErrors": [],
+  "requests": 74
+}

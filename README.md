@@ -2,6 +2,8 @@
 
 Engelstalige 3D-openwereldgame voor Chrome op computers, met Nederlandse en Engelse ondertiteling. [Speel direct](https://titan-solara-bay.pages.dev/) of lees het [testverslag](https://titan-solara-bay.pages.dev/rapport/). Het spel is statisch en vereist geen account. De wereld, voertuigen en mensen worden bij het spelen in 3D opgebouwd. De illustratie in het hoofdmenu en de kaarten van voertuigen en personages zijn afzonderlijk menu-artwork.
 
+**[Verder werken vanaf de laatste back-up](docs/VERDER.md)** · [Beelden van de ontwikkeling](docs/atelier/README.md) · [Blender- en Unity-werkbestanden](tools/workshop/README.md)
+
 ## Spelen
 
 Kies **Play** voor het verhaal of **Continue** om verder te spelen. Rijd westwaarts over de boulevard en rem in de gouden cirkel bij de pier. Ga via het opdrachtenboek verder met Radio Horizonte, of start een andere activiteit. Kies **Sandbox** voor vrij spelen met een eigen opslag en alle twaalf voertuigen.

@@ -20,3 +20,16 @@ __pycache__/
 /tools/characters/studio/*/*.png
 /tools/characters/studio/*/*.bin
 *.blend1
+
+# Unity generates these when opening the archived studio project.
+/tools/workshop/FARO/Library/
+/tools/workshop/FARO/Logs/
+/tools/workshop/FARO/Temp/
+/tools/workshop/FARO/UserSettings/
+/tools/workshop/FARO/obj/
+/tools/workshop/FARO/Build/
+/tools/workshop/FARO/Builds/
+/tools/workshop/FARO/.vs/
+/tools/workshop/FARO/.idea/
+/tools/workshop/FARO/*.csproj
+/tools/workshop/FARO/*.sln

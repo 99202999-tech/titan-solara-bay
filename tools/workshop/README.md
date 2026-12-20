@@ -4,6 +4,8 @@ These in-progress files are preserved with the development backup. They are outs
 
 | Folder | Saved here | Integration status |
 | --- | --- | --- |
+| FARO | Unity 6000.7.1f1 project for the working tape deck, including the scene and game data | The game uses the existing runtime. The editable build sources are in ../studio. |
+| versions | Earlier editable Blender studies of costumes, cars, trees and buildings | Archived for comparison and recovery. |
 | cast | Native Blender scenes, face geometry, skin maps, material maps and tools for seven additional characters | The Alba scene has the newer earrings. Its bundled game export still uses the previous version. Verify all seven faces in Chrome. |
 | costumes | Ten editable outfits, fitting tools and compact game meshes | Compare against the live wardrobe before merging. The set includes updates for the three original speaking roles. |
 | sedans | Cab, patrol car and saloon with a scene and a mesh for each, generators, tests and a patch | The live vehicle loader has changed. Review the patch in a separate checkout. |

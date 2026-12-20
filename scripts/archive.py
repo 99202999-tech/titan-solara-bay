@@ -12,7 +12,10 @@ allowed={'README.md','package.json','package-lock.json','.gitignore','LICENSE.md
 roots=('public/','docs/','src/','scripts/','tools/','tests/')
 def include(path):
     # Unmerged Blender drafts belong in recovery archives only.
-    if path.startswith('tools/workshop/') and '--backup' not in sys.argv: return False
+    if path.startswith('tools/workshop/') and '--backup' not in sys.argv:
+        return path=='tools/workshop/README.md'
+    if path.startswith(('tools/workshop/FARO/Assets/', 'tools/workshop/FARO/Packages/', 'tools/workshop/FARO/ProjectSettings/')):
+        return P(path).suffix in {'.cs','.jslib','.bytes','.shader','.unity','.meta','.json','.asset','.txt','.policy'}
     if path in allowed: return True
     if not path.startswith(roots): return False
     return not any(x.startswith('.') or x=='__pycache__' for x in path.split('/')) and P(path).suffix in {'.png','.webp','.jpg','.glb','.blend','.bin','.cs','.jslib','.shader','.frag','.vert','.patch','.md','.html','.css','.js','.mjs','.ogg','.svg','.py','.cpp','.h','.txt','.json','.sh'}
