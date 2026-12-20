@@ -5,10 +5,11 @@ import {Stream} from '../src/world/stream.js'
 import {Models} from '../src/render/models.js'
 import {localPoint} from '../src/core/math.js'
 import {start} from '../src/world/geo.js'
-window.initStreet=async(gpu,preset)=>{
+window.initStreet=async(gpu,preset,aa)=>{
  const startAt=performance.now()
  const hw=probe(),cfg=preferences(hw)
  applyPreset(cfg,preset)
+ if(aa)cfg.aa=aa
  cfg.dynamic=false;cfg.scale=100;cfg.backend=gpu?'WebGPU':'WebGL 2'
  const issues=[]
  const r=await Renderer.create(document.getElementById('scene'),cfg,hw,msg=>{issues.push(msg);console.error(msg)})

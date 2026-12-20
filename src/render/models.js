@@ -1,4 +1,5 @@
 import {StreetKit} from './street-kit.js'
+import {drawPier,drawPierKiosk} from './pier.js'
 import {drawRetirement} from './pier-life.js'
 import {loadPalms} from '../assets/palm-pack.js'
 import {drawLucero} from './lucero.js'
@@ -260,6 +261,7 @@ export class Models {
    const shadow=r.shadowFocus
    if(quality>1.08)drawFacades(this)
    const street=this.streetKit??=new StreetKit(this)
+   drawPier(this)
    for(const tile of s.visibleTiles){
     street.signals(tile,t,night,quality)
     for(let kind=0;kind<2;kind++){
@@ -287,6 +289,7 @@ export class Models {
        if(!main&&!cast&&!mirror)continue
        if(!cast&&!mirror&&s.horizon.covered(x,y,z,Math.max(1,rad*.32),rad*1.14)){s.occluded++;continue}
        const flags=(main?MAIN:0)|(cast?CAST:0)|(mirror?MIRROR:0)
+       if(!plants&&key==='kiosk'&&drawPierKiosk(this,o,flags,d)){count++;continue}
        if(!plants&&key==='stage'){
          const set=d<132?this.props.request('stage'):this.props.loaded.get('stage')
          if(set?.stage&&set.stageDistant){drawStage(this,set,o,flags,t,d);count++;continue}

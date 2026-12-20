@@ -19,7 +19,7 @@ def include(path):
 stored={'.blend','.webp','.ogg','.png','.jpg','.bin'}
 def order(path):
     if path.startswith('tools/') and path.endswith('.blend'):return 5,'$'+path
-    if path.startswith(('public/models/lucero.', 'public/models/avenida.', 'public/models/forest', 'public/models/hal.', 'public/models/pier-', 'public/models/bosque', 'public/models/comet-', 'public/models/park-', 'public/models/vista', 'public/models/palms', 'public/models/boardwalk', 'public/models/carousel')): return 5,'('+path
+    if path.startswith(('public/models/lucero.', 'public/models/avenida.', 'public/models/forest', 'public/models/hal.', 'public/models/pier', 'public/models/market', 'public/models/taxi-', 'public/models/patrol-', 'public/models/saloon-', 'public/models/bosque', 'public/models/comet-', 'public/models/park-', 'public/models/vista', 'public/models/palms', 'public/models/boardwalk', 'public/models/carousel')): return 5,'('+path
     if path.startswith('public/surfaces/photo/'): return 5,'!'+path
 
     if path.startswith(('public/surfaces/palm-', 'public/vehicles/')): return 5,'#'+path
@@ -46,16 +46,42 @@ with zipfile.ZipFile(buf,'r') as archive:
 data=buf.getvalue()
 parts=[]
 step=2740000
-for i in range(0,len(data),step):
-    chunk=data[i:i+step]
-    filename='part-'+str(i//step).zfill(2)+'-'+hashlib.sha256(chunk).hexdigest()[:14]+'.bin'
-    (dest/filename).write_bytes(chunk)
-    parts.append(filename)
+# Split on logical ZIP entry boundaries, without adding padding or altering
+# the byte stream. Editing a scene or adding a character never invalidates
+# unrelated Blender masters. The central directory is the final chunk.
+def family(name):
+    if name.endswith('.blend'):return name
+    if name.startswith('public/cast/'):return '/'.join(name.split('/')[:3])
+    if name.startswith('public/surfaces/photo/'):return 'photographs'
+    if name.startswith('public/surfaces/palm-'):return 'leaves'
+    if name.startswith('public/models/') and order(name)[0]==5:return name
+    if name.startswith('public/studio/runtime/'):return 'runtime'
+    if name.startswith('public/atelier/'):return 'gallery'
+    if name.startswith('public/cues/'):return 'voice'
+    return 'prefix' if order(name)[0]<3 else 'code'
+
+with zipfile.ZipFile(buf) as archive:
+    pivot=0
+    group=None
+    breaks=[]
+    for f in archive.infolist():
+        name=f.filename[6:]
+        key=family(name)
+        if key!=group:breaks.append(f.header_offset)
+        group=key
+    breaks.append(len(data))
+for left,right in zip(breaks,breaks[1:]):
+    for i in range(left,right,step):
+        chunk=data[i:min(right,i+step)]
+        filename='part-'+str(len(parts)).zfill(2)+'-'+hashlib.sha256(chunk).hexdigest()[:14]+'.bin'
+        (dest/filename).write_bytes(chunk)
+        parts.append(filename)
+assert sum((dest/part).stat().st_size for part in parts)==len(data)
 meta=dict(revision=rev,files=len(paths),size=len(data),sha256=hashlib.sha256(data).hexdigest(),parts=parts)
 (dest/'broncode.json').write_text(json.dumps(meta,indent=2))
 html="""<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TITAN · Broncode</title><style>body{display:grid;place-items:center;min-height:100dvh;background:radial-gradient(ellipse at 82% 0,#294462,transparent 58%),linear-gradient(145deg,#132233,#07111c);color:#fff7e2;font:17px/1.5 system-ui;margin:0}main{max-width:610px;padding:34px}strong{color:#51ebdc;text-transform:uppercase;letter-spacing:3px;font-size:13px}h1{font-size:clamp(48px,8vw,95px);margin:0;letter-spacing:-.05em;line-height:1.28;font-style:italic}p,small{color:#bdcbdb}button{background:#ffbc55;color:#0b1524;font:800 17px system-ui;cursor:pointer;border:none;padding:17px 26px;border-radius:4px}button:hover{background:#ffdf95}a{color:#65edde}code{color:#fff8e4}output{display:block;color:#ffbd61;margin:1em 0;min-height:1.6em}small{display:block;overflow-wrap:anywhere;font-size:12px}hr{border:none;border-top:1px solid #fff3;margin:24px 0}</style>
-<main><strong>Solara Bay  /  Ontwikkeling</strong><h1>TITAN</h1><h2>Volledige broncode</h2><p>Inclusief 3D-modellen in code, materialen, muziek, artwork, generatietools en tests. Je hebt dit bestand alleen nodig als je zelf met de broncode aan de slag wilt.</p>
+<main><strong>Solara Bay  /  Ontwikkeling</strong><h1>TITAN</h1><h2>Volledige broncode</h2><p>Inclusief bewerkbare Blender-scènes, de Unity-studio, de browserengine, materiaalkaarten, muziek en tests. Je hebt dit bestand alleen nodig als je zelf met de broncode aan de slag wilt.</p>
 <button type="button">Download ZIP · SIZE MB</button><output role="status">Versie REVISION · FILES bestanden</output>
 <small>SHA-256 · CHECKSUM</small><hr><p>Voor ontwikkelaars met Node.js 24. Pak het archief uit, open de map TITAN en voer <code>npm ci</code>, <code>npm run build</code> en <code>npm start</code> uit.</p>
 <a href="https://titan-solara-bay.pages.dev/">Speel TITAN in Chrome →</a></main>
@@ -64,13 +90,18 @@ const meta=METADATA,btn=document.querySelector('button'),statusText=document.que
 btn.onclick=async()=>{
  btn.disabled=true
  try{
-  const parts=[]
-  for(let i=0;i<meta.parts.length;i++){
-    statusText.textContent='Broncode ophalen · '+(i+1)+' / '+meta.parts.length
-    const response=await fetch('./'+meta.parts[i])
-    if(!response.ok)throw Error(response.status)
-    parts.push(await response.arrayBuffer())
+  const parts=new Array(meta.parts.length)
+  let cursor=0,done=0
+  async function nextPart(){
+    while(cursor<meta.parts.length){
+      const i=cursor++
+      const response=await fetch('./'+meta.parts[i])
+      if(!response.ok)throw Error(response.status)
+      parts[i]=await response.arrayBuffer()
+      statusText.textContent='Broncode ophalen · '+(++done)+' / '+meta.parts.length
+    }
   }
+  await Promise.all(Array.from({length:4},nextPart))
   const blob=new Blob(parts,{type:'application/zip'})
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('')
   if(digest!==meta.sha256)throw Error('Controle mislukt')

@@ -1,10 +1,10 @@
 # TITAN · Solara Bay
 
-Een Nederlandstalige 3D-openwereldgame voor desktop-Chrome. [Speel direct](https://titan-solara-bay.pages.dev/) of lees het [testverslag](https://titan-solara-bay.pages.dev/rapport/). Het spel is statisch en vereist geen account. De wereld, voertuigen en mensen worden bij het spelen in 3D opgebouwd. De illustratie in het hoofdmenu en de kaarten van voertuigen en personages zijn afzonderlijk menu-artwork.
+Engelstalige 3D-openwereldgame voor Chrome op computers, met Nederlandse en Engelse ondertiteling. [Speel direct](https://titan-solara-bay.pages.dev/) of lees het [testverslag](https://titan-solara-bay.pages.dev/rapport/). Het spel is statisch en vereist geen account. De wereld, voertuigen en mensen worden bij het spelen in 3D opgebouwd. De illustratie in het hoofdmenu en de kaarten van voertuigen en personages zijn afzonderlijk menu-artwork.
 
 ## Spelen
 
-Kies **Spelen** voor het verhaal. Rijd westwaarts over de boulevard en rem in de gouden cirkel bij de pier. Ga via het opdrachtenboek verder met Radio Horizonte, of start een andere activiteit. Kies **Sandbox** voor vrij spelen met een eigen opslag en alle twaalf voertuigen.
+Kies **Play** voor het verhaal of **Continue** om verder te spelen. Rijd westwaarts over de boulevard en rem in de gouden cirkel bij de pier. Ga via het opdrachtenboek verder met Radio Horizonte, of start een andere activiteit. Kies **Sandbox** voor vrij spelen met een eigen opslag en alle twaalf voertuigen.
 
 | Toets | Functie |
 | --- | --- |
@@ -21,11 +21,21 @@ Kies **Spelen** voor het verhaal. Rijd westwaarts over de boulevard en rem in de
 | R, X | Herstellen en opdracht stoppen |
 | Backquote | Prestatiemeter wisselen |
 
-Opdrachten, uitrusting, tijdstip, statistieken, locaties en instellingen staan in lokale browseropslag. Foto’s staan in IndexedDB. Exporteer voortgang als JSON via Instellingen → Opslag. Foto’s kun je vanuit het album bewaren. Wisselen van apparaat, domein of browserprofiel neemt de opslag niet mee. De broncodeback-up bevat geen persoonlijke spelgegevens.
+Opdrachten, uitrusting, tijdstip, statistieken, locaties en instellingen staan in lokale browseropslag. Foto’s staan in IndexedDB. Exporteer voortgang als JSON via Settings → Saves. Foto’s kun je vanuit het album bewaren. Wisselen van apparaat, domein of browserprofiel neemt de opslag niet mee. De broncodeback-up bevat geen persoonlijke spelgegevens.
 
 ### Samen rijden
 
-Start op twee apparaten **Sandbox → Esc → Samen rijden**. Maak een uitnodiging, stuur de code privé naar de andere speler, laat die speler de antwoordcode maken en bevestig dat antwoord op het eerste apparaat. Hervat op beide apparaten het spel. Een licht markeert de andere speler. Dit is een directe WebRTC-verbinding zonder centrale dienst, STUN-server of relay. Het werkt het best op hetzelfde lokale netwerk. Isolatie van apparaten op wifi of browserbeleid kan de verbinding verhinderen. Deel codes alleen met iemand die je vertrouwt. Posities, voertuigen en bewegingen worden uitgewisseld. Elke speler heeft een eigen simulatie, zonder gedeelde botsingen, missies of voortgang.
+Start op twee apparaten **Sandbox → Esc → Convoy**. Maak een uitnodiging, stuur de code privé naar de andere speler, laat die speler de antwoordcode maken en bevestig dat antwoord op het eerste apparaat. Hervat op beide apparaten het spel. Een licht markeert de andere speler. Dit is een directe WebRTC-verbinding zonder centrale dienst, STUN-server of relay. Het werkt het best op hetzelfde lokale netwerk. Isolatie van apparaten op wifi of browserbeleid kan de verbinding verhinderen. Deel codes alleen met iemand die je vertrouwt. Posities, voertuigen en bewegingen worden uitgewisseld. Elke speler heeft een eigen simulatie, zonder gedeelde botsingen, missies of voortgang.
+
+### Seventeen Seconds
+
+Op de pier staat Rafa met een band uit 1969. Volg de goudkleurige route, stap uit met **F**, loop naar hem toe en druk op **E**. De gesprekken worden in de 3D-wereld gespeeld. Druk tijdens een gesprek op **C** voor Engelse, Nederlandse of uitgeschakelde ondertitels. Je kunt dit ook vooraf instellen in **Settings → Audio**. **A** zet automatisch doorspelen aan of uit. Met **R** hoor je een regel opnieuw. Een keuze maak je met **1** of **2**. In het logboek kun je voltooide gesprekken via **Case file** opnieuw bekijken en andere antwoorden proberen zonder je eigen keuzes te wijzigen.
+
+Voor **The Seventh Face** bezoek je te voet de zes kraampjes van South Pier. Vraag naar Hal zonder iets te kopen. Na zes stempels zoek je hem op het strand, richt je met **B** de camera op hem en het reuzenrad en druk je op de spatiebalk. Stap bij het wiel met **E** in. **C** wisselt de camera en met **F** stap je uit. De laatste rit levert één keer $1.250 en 300 XP op.
+
+### Laptop en Chromebook
+
+De 3D-weergave stopt bij 1920 × 1080 pixels en houdt de beeldverhouding van het venster aan. Een volledig scherm van 2560 × 1600 geeft daardoor maximaal 1728 × 1080. Het menu en de tekst gebruiken de vensterresolutie. Kies **Settings → Display** voor de vaste profielen van Potato tot Cinematic, automatische selectie of een eigen profiel. **Details** bevat onder meer de materiaalkaarten, reflecties en gezichtsdetails. Begin op een Chromebook bij Low, of Potato bij een beperkt grafisch budget. Op een RTX 4070 bieden de drie laptopknoppen een doel van 144 Hz, een profiel zonder FPS-limiet en een profiel van 72 FPS. Eventuele externe beeldinterpolatie staat los van de game en van de prestatieteller. De game vereist geen extra software.
 
 ## Lokaal ontwikkelen
 
@@ -48,6 +58,13 @@ De onderstaande stappen zijn voor ontwikkelaars. Spelers hebben alleen de websit
 - `tools/materials/` bevat de generator van de twee materiaalatlassen. Voor regeneratie op Linux is een C++17-compiler en libwebp nodig. Gebruik `g++ -O3 -std=c++17 tools/materials/fields.cpp tools/materials/atlas.cpp -l:libwebp.so.7 -o pack` en `./pack public/surfaces 88`. In elke atlas zitten vier materialen. R en G coderen de normaal, B de hoogte en kleurnuance, A de ruwheid. Gecomprimeerde WebP wordt in een worker gedecodeerd. Tekstborden gebruiken waar mogelijk BC1. De materiaalkaarten blijven in het videogeheugen RGBA.
 - De hoofdmenu-illustratie is met beeldgeneratie gemaakt voor TITAN. De meegeleverde originele spelinhoud gebruikt geen geripte gamebestanden. Externe bibliotheken en lettertypen staan met versies in het npm-lockbestand. De build kopieert de licenties voor gl-matrix en de Fontsource-lettertypen naar de site. De credits verwijzen ernaar.
 
+### Blender en Unity
+
+- De spelbestanden zijn direct bruikbaar na de gewone webbuild. Met Blender 5.3.1 kun je modellen bewerken of opnieuw maken. Open bijvoorbeeld `tools/blender/Comet-C12.blend`, `tools/blender/lucero.blend` of `tools/blender/pier.blend`. De bijbehorende Python-bestanden maken GLB-bestanden. Voor de pier werkt `blender --background --factory-startup --python-exit-code 1 --python tools/blender/pier.py` vanuit de projectmap. De scripts schrijven bewerkbare scènes naar `.cache/blender/`.
+- `tools/characters/WORKSHOP.md` behandelt de gezichten en expressies. `tools/wardrobe/README.md` beschrijft de kleding. `tools/comet/` bevat de export van de carrosserie. De kijker in `src/atelier/` gebruikt dezelfde 3D-bestanden als de game.
+- In `tools/studio/` staan de C#-bron, shader, JavaScript-brug en editorscript voor de bandrecorder van Radio Horizonte. De werkende WebAssembly-build staat in `public/studio/runtime/`. De hoofdwereld gebruikt de eigen WebGPU- en WebGL 2-renderer. Zie `tools/studio/README.md` voor de afzonderlijke Unity-build.
+- `tools/voice/` beschrijft de offline geproduceerde stemmen. Alleen de goedgekeurde eindmontage is opgenomen voor de gastrol. `tools/textures/README-photo.md` beschrijft de gescande oppervlakken.
+
 ### Testen
 
 - `npm test` en `TITAN_DRIVE_STRESS=1 npm test`. De racebestuurder gebruikt gewone stuurinput met uitgeschakeld omgevingsverkeer. Bij de verhaalscripttest worden posities op de doelen geplaatst om voorwaarden, uitbetaling en opslag te controleren.
@@ -55,7 +72,7 @@ De onderstaande stappen zijn voor ontwikkelaars. Spelers hebben alleen de websit
 - `node scripts/build.mjs --dev` maakt een instrumentatiebuild voor `node tests/interface.mjs`. Maak voor publicatie opnieuw een gewone build.
 - `tests/public.mjs` controleert de openbare productieversie met toetsenbordbediening en een leeg browserprofiel. `tests/download.mjs` controleert de broncode via Chrome. De omgevingsvariabele WEBSITE overschrijft de standaard-URL. De scripts tests/report.mjs en tests/sandbox.mjs testen de vergelijking en de materiaalstream op de openbare server.
 - De distributie bevat naast de game een afzonderlijk historisch testverslag en broncodepagina. De oorspronkelijke testresultaten en voorbeelden staan op de openbare verslagpagina. Het sjabloon in docs/report.html wordt vanuit de verzamelde logs en screenshots van de ontwikkelsessie ingevuld met scripts/report.py. Een gewone lokale build maakt de game. Voor een ontwikkelarchief in een Git-kopie maakt `python3 scripts/archive.py` een gesplitste ZIP van de actuele commit in `dist/downloads/`. `python3 scripts/verify.py https://titan-solara-bay.pages.dev/downloads/ --extract` controleert de ZIP en pakt deze uit onder `.cache/`. Hiervoor zijn Python 3 en curl nodig.
-- Voor eigen metingen werkt de prestatietest in Instellingen → Prestaties. Vergelijk bij dezelfde viewport en resolutieschaal. De 3D-resolutie heeft een plafond van 1920 × 1080, met behoud van beeldverhouding. Het spel kan bij hoge belasting lager renderen. Het menu gebruikt de schermresolutie.
+- Voor eigen metingen werkt de prestatietest in Settings → Benchmark. Vergelijk bij dezelfde viewport en resolutieschaal. De 3D-resolutie heeft een plafond van 1920 × 1080, met behoud van beeldverhouding. Het spel kan bij hoge belasting lager renderen. Het menu gebruikt de schermresolutie.
 
 ### Reikwijdte
 

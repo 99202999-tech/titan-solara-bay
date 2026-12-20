@@ -6,7 +6,7 @@ const preset=process.argv[2]||'Medium',gpu=!!process.env.GPU
 const {page,go,snap,errors,warnings,close}=await testBrowser({gpu,width:Number(process.env.WIDTH)||1152,height:Number(process.env.HEIGHT)||648,dev:!!process.env.LOG})
 try{
   await go();await page.addScriptTag({content:code})
-  console.log(await page.evaluate(([gpu,preset])=>window.initStreet(gpu,preset),[gpu,preset]))
+  console.log(await page.evaluate(([gpu,preset,aa])=>window.initStreet(gpu,preset,aa),[gpu,preset,process.env.AA]))
   const shots={
     lumina:{lucero:[-301,11,865],fov:48,h:17.2},sunwheel:{lucero:[-306,15,881],fov:53,h:18.58},
     fair:{lucero:[-422,26,942],fov:44,h:10.7},ride:{ride:'inside',angleAt:Math.PI,angle:-46,h:17.24},

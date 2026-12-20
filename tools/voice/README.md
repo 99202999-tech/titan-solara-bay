@@ -44,7 +44,8 @@ Omit both arguments to check the release recordings. The archive test replays th
 
 ## Credits and licensing
 
-The English performances are synthetic. The fictional dialogue, performances, editing, effects and mixing were created for TITAN. The public voice data below supplied trained speech models. Voice names and corpus codes identify model settings and carry no implication of endorsement or participation by the original contributors.
+Most English performances are synthetic. One approved guest performance as Alex is included as the finished file `pier-answer.ogg`, recorded separately from the generated dialogue. The two published copies are byte-identical. Raw recordings are excluded.
+The ten South Pier lines use the same local pipeline with `pier.json` and the cast defined in `casting.py`. The fictional dialogue, performances, editing, effects and mixing were created for TITAN. The public voice data below supplied trained speech models. Voice names and corpus codes identify model settings and carry no implication of endorsement or participation by the original contributors.
 
 **CSTR VCTK Corpus 0.92** by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald, University of Edinburgh Centre for Speech Technology Research, 2019. [Source and citation](https://doi.org/10.7488/ds/2645) · [License supplied with the corpus](https://datashare.ed.ac.uk/bitstreams/956a1688-0b59-428c-8a2f-10837433dde3/download) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [English VCTK model card](https://huggingface.co/rhasspy/piper-voices/blob/c6f97394e50f7b497d4c739188a49a0f1b532767/en/en_GB/vctk/medium/MODEL_CARD) describes resampling of the mic1 recordings and fine-tuning. All generated roles except Inés use this model.
 

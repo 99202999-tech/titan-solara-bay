@@ -5,11 +5,14 @@ import assert from 'node:assert/strict'
 const width=+process.env.WIDTH||1366,height=+process.env.HEIGHT||768
 const {page,go,snap,errors,warnings,close}=await testBrowser({width,height,dev:true,url:process.env.TITAN_PUBLIC||'https://titan.test/'})
 const ready=id=>page.waitForFunction(id=>document.querySelector('canvas').dataset.model===id,id,{timeout:135000})
+page.setDefaultTimeout(125000)
 const table=[]
 try{
-  await go('atelier/index.html')
-  for(const id of ['faro','alba','nine','brisa','turbo','live','comet']){
-    if(id!=='faro')await page.click('#list [data-model='+id+']')
+  if(process.env.QUIET)await page.emulateMedia({reducedMotion:'reduce'})
+  const selected=process.env.SELECT
+  await go('atelier/index.html'+(selected?'#'+selected:''))
+  for(const id of selected?[selected]:['faro','alba','nine','brisa','turbo','live','comet']){
+    if(!selected&&id!=='faro')await page.click('#list [data-model='+id+']')
     await ready(id)
     await snap('collection-'+width+'-'+id)
     const stat=await page.evaluate(()=>({
