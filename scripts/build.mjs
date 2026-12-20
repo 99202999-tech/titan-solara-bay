@@ -28,7 +28,7 @@ for(const [family,w,style='normal'] of files){
 }
 await writeFile('dist/fonts/local.css',css)
 await copyFile('node_modules/gl-matrix/LICENSE.md','dist/gl-matrix-LICENSE.txt')
-const source=['src/main.js','src/world/worker.js','src/render/maps-worker.js']
+const source=['src/main.js','src/atelier.js','src/world/worker.js','src/render/maps-worker.js']
 const entries=[]
 for(const item of source)try{await access(item);entries.push(item)}catch{}
 const dev=process.argv.includes('--dev')

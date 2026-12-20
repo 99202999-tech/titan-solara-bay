@@ -46,7 +46,7 @@ function credits(p){
  <a href="https://www.openslr.org/109/" target="_blank" rel="noopener">Hi-Fi TTS</a> by E. Bakhturina, V. Lavrukhin, B. Ginsburg and Y. Zhang, NVIDIA. Both <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Kathleen voice data by OHF-Voice and Nabu Casa, CC0.</p>
  <h3>Licenses</h3><p><a target="_blank" rel="noopener" href="./gl-matrix-LICENSE.txt">gl-matrix</a> · ${['Barlow','Barlow Condensed','Yellowtail','Teko','Orbitron','Space Grotesk'].map(f=>`<a target="_blank" rel="noopener" href="./fonts/${f.toLowerCase().replaceAll(' ','-')}-LICENSE.txt">${f}</a>`).join(' · ')}</p>
  </section></div>
- <div class="p-actions"><a class="btn" href="./rapport/" target="_blank" rel="noopener">${icon('monitor')} Test report</a><a class="btn" href="./downloads/" target="_blank" rel="noopener">${icon('save')} Source code</a>${btn('go:help','How to play','help')}</div>
+ <div class="p-actions"><a class="btn" href="./atelier/" target="_blank" rel="noopener">${icon('cube')} 3D collection</a><a class="btn" href="./rapport/" target="_blank" rel="noopener">${icon('monitor')} Test report</a><a class="btn" href="./downloads/" target="_blank" rel="noopener">${icon('save')} Source code</a>${btn('go:help','How to play','help')}</div>
  </div>`
  return p.layout('Credits','',body,'credits','TITAN · Solara Bay')
 }

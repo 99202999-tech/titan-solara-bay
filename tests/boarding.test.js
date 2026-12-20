@@ -175,3 +175,34 @@ test('A third person camera cannot sit inside the bonnet of a parked car',()=>{
  assert.ok(doorSpec(car.key))
 })
 
+
+test('Loan cars retain damage, nitro, lamps and colors while driving without being added to the garage',()=>{
+ const sim=game('story',noTraffic)
+ sim.jobs.stop()
+ assert.ok(sim.jobs.start('work-0'))
+ assert.equal(sim.vehicle.owner,'loan')
+ Object.assign(sim.vehicle,{damage:.37,nitro:.58,headlights:2,paint:0xc0ffee})
+ sim.jobs.live.damage=.44
+ const restored=load(sim.snapshot())
+ assert.equal(restored.vehicle.key,'cab')
+ assert.equal(restored.vehicle.owner,'loan')
+ assert.equal(restored.vehicle.nitro,.58)
+ assert.equal(restored.vehicle.damage,.37)
+ assert.equal(restored.vehicle.headlights,2)
+ assert.equal(restored.vehicle.paint,0xc0ffee)
+ assert.equal(restored.save.garage.cab,undefined)
+ assert.equal(restored.jobs.live.damage,.44)
+})
+test('Borrowing a matching model does not repaint or repair an owned car through a save',()=>{
+ const sim=game('story',noTraffic)
+ sim.save.garage.comet.damage=.48
+ sim.vehicle.owner='borrowed'
+ Object.assign(sim.vehicle,{paint:0x174471,damage:.9})
+ const restored=load(sim.snapshot())
+ assert.equal(restored.vehicle.owner,'borrowed')
+ assert.equal(restored.vehicle.paint,0x174471)
+ assert.equal(restored.vehicle.damage,.9)
+ assert.notEqual(restored.save.garage.comet.paint,restored.vehicle.paint)
+ assert.equal(restored.save.garage.comet.damage,.48)
+})
+

@@ -80,3 +80,24 @@ test('Resolution governor lowers scale under pressure and recovers after headroo
    assert.equal(scaling.scale,base)
  }
 })
+
+test('Changing the dispatch board never changes a fare in progress on reload',()=>{
+ const sim=game('sandbox',{people:0,traffic:0})
+ const board=sim.jobs.list.filter(j=>j.category==='work')
+ assert.ok(board.length>=5)
+ const before=sim.jobs.find('work-0').steps
+ assert.ok(sim.jobs.start('work-1'))
+ sim.jobs.complete()
+ const freshOffers=sim.jobs.list.filter(j=>j.category==='work')
+ assert.equal(freshOffers.length,board.length)
+ assert.notDeepEqual(sim.jobs.find('work-0').steps,before)
+ assert.ok(sim.jobs.start('work-0'))
+ sim.jobs.next()
+ const taken=sim.jobs.stage
+ const profile=normalize(JSON.parse(JSON.stringify(sim.snapshot())),'sandbox')
+ const restored=game(profile,{people:0,traffic:0})
+ assert.equal(restored.jobs.task?.id,'work-0')
+ assert.deepEqual(restored.jobs.stage,taken)
+ assert.deepEqual(restored.jobs.list.filter(j=>j.category==='work').map(j=>j.steps),freshOffers.map(j=>j.steps))
+})
+

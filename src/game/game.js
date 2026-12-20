@@ -1,3 +1,4 @@
+import {tickPassengers} from './passengers.js'
 import {avoidEncounter,tickMeeting} from './meeting.js'
 import {angle,TAU,PI,clamp,lerp,heading,localPoint,distance,d2,random,hash} from '../core/math.js'
 import {start,landings,serviceAreas,placeName} from '../world/geo.js'
@@ -5,7 +6,7 @@ import {isTunnel,tunnelY} from '../world/terrain.js'
 import {Weather} from './profile.js'
 import {newPlayer,walk,Population,Pursuit} from './actors.js'
 import {spawnVehicle,drive,stop,settle,stock,GARAGE,UPGRADES,place} from './vehicles.js'
-import {requestVehicle,advanceBoarding,parkState,restoreParked} from './boarding.js'
+import {requestVehicle,advanceBoarding,parkState,restoreParked,detailsOf} from './boarding.js'
 import {Jobs} from './jobs.js'
 import {Explore,rankFor,perks} from './explore.js'
 import {fmtDistance,money} from './catalog.js'
@@ -43,6 +44,7 @@ export class Simulation {
      this.tutorial=20
    }
    this.population.refresh(true)
+   tickPassengers(this,0)
    this.findNear();this.updateRoute(1)
  }
  get focus(){return this.vehicle||this.player}
@@ -117,12 +119,24 @@ export class Simulation {
    const ground=kind==='boat'?0:kind==='heli'?Math.max(0,y,p.y||0):y
    const spot={x,z,dir,y:ground}
    if(key){
-     const owner=loan&&!this.save.garage[key]?'loan':'player'
+     const saved=restore&&p.car
+     const owner=saved&&saved.owner!=='player'?saved.owner:loan&&!this.save.garage[key]?'loan':'player'
      const options=owner==='player'?this.save.garage[key]??stock(key):stock(key)
      const existing=this.vehicles.find(v=>v.owner===owner&&v.key===key)
-     if(existing)this.removeVehicle(existing)
+     if(existing&&(owner==='player'||owner==='loan'))this.removeVehicle(existing)
      this.freeSpot(spot,kind)
      const active=spawnVehicle(key,spot,owner,loan?{...options,damage:0}:options)
+     if(saved){
+       if(owner!=='player'){
+          active.paint=saved.paint;active.accent=saved.accent;active.kit=saved.kit
+       }
+       active.damage=saved.damage;active.nitro=saved.nitro;active.pitch=saved.pitch
+       active.headlights=saved.headlights??0
+       if(owner==='public'){
+          const twin=this.vehicles.find(a=>a.owner==='public'&&a.key===key&&a.hidden&&d2(a,active)<1)
+          if(twin)this.removeVehicle(twin)
+       }
+     }
      this.vehicle=active
      this.vehicles.push(active)
      if(owner==='player')this.save.active=key
@@ -355,6 +369,7 @@ export class Simulation {
    const s=this.save
    s.seconds=this.time
    s.spawn={x:f.x,z:f.z,y:f.y,dir:f.dir,driving:!!this.vehicle,key:this.vehicle?.key||s.active}
+   if(this.vehicle)s.spawn.car=detailsOf(this.vehicle)
    s.parked=parkState(this)
    s.climate={hour:this.weather.hour,type:this.weather.type,remaining:this.weather.remaining}
    s.trip=this.jobs.serialize()
@@ -419,6 +434,7 @@ export class Simulation {
       if(!v.hidden&&d2(v,o)<160*160)settle(this,v,dt)
    }
    if(!this.transfer||this.jobs.task?.limit)this.jobs.update(dt,input)
+   tickPassengers(this,dt)
    if(!this.transfer)this.explore.update(dt)
    this.updateRoute(dt)
    if((this.nextSave-=dt)<0)this.saveNow()

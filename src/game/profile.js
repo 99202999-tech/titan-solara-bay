@@ -77,12 +77,18 @@ export function normalize(data,mode){
  if(spawn){
     s.spawn={...spawn,key:Object.hasOwn(GARAGE,data.spawn.key)?data.spawn.key:'comet',driving:!!data.spawn.driving}
  }
+ const details=(v,key)=>{
+    const base=stock(key)
+    return {paint:int(v.paint,base.paint,0,0xffffff),accent:int(v.accent,base.accent,0,0xffffff),
+      kit:int(v.kit,0,0,2),damage:finite(v.damage,0,0,1),pitch:finite(v.pitch,0,-.8,.8),nitro:finite(v.nitro,1,0,1),
+      headlights:int(v.headlights,0,0,2),
+      owner:['player','loan','public','borrowed'].includes(v.owner)?v.owner:'loan'}
+ }
+ // Before edition 2 only owned cars retained damage during a drive.
+ if(s.spawn.driving&&data.spawn.car) s.spawn.car=details(data.spawn.car,s.spawn.key)
  const parked=spot(data.parked),v=data.parked
  if(!s.spawn.driving&&parked&&Object.hasOwn(GARAGE,v.key)){
-    const base=stock(v.key)
-    s.parked={...parked,key:v.key,paint:int(v.paint,base.paint,0,0xffffff),accent:int(v.accent,base.accent,0,0xffffff),
-      kit:int(v.kit,0,0,2),damage:finite(v.damage,0,0,1),pitch:finite(v.pitch,0,-.8,.8),nitro:finite(v.nitro,1,0,1),
-      owner:['player','loan','public','borrowed'].includes(v.owner)?v.owner:'loan'}
+    s.parked={...parked,key:v.key,...details(v,v.key)}
  }
  const climate=data.climate
  if(climate){

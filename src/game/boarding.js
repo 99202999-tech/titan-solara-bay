@@ -124,11 +124,14 @@ export function boardingPose(t,player){
  return actor
 }
 
+export function detailsOf(v){
+ return {paint:v.paint,accent:v.accent,kit:v.kit,damage:v.damage,pitch:v.pitch,
+   owner:v.owner,nitro:v.nitro,headlights:v.headlights}
+}
 export function parkState(sim){
  const v=sim.lastRide
  if(sim.vehicle||!v||v.hidden||!sim.vehicles.includes(v))return null
- return {x:v.x,y:v.y,z:v.z,dir:v.dir,key:v.key,paint:v.paint,accent:v.accent,kit:v.kit,
-     damage:v.damage,pitch:v.pitch,owner:v.owner,nitro:v.nitro}
+ return {x:v.x,y:v.y,z:v.z,dir:v.dir,key:v.key,...detailsOf(v)}
 }
 
 export function restoreParked(sim,raw){
@@ -136,7 +139,7 @@ export function restoreParked(sim,raw){
  const owner=raw.owner==='player'&&!sim.save.garage[raw.key]?'loan':raw.owner
  const spec=owner==='player'?sim.save.garage[raw.key]:{...stock(raw.key),...raw}
  const v=spawnVehicle(raw.key,raw,owner,spec)
- v.pitch=raw.pitch;v.nitro=raw.nitro;v.damage=raw.damage
+ v.pitch=raw.pitch;v.nitro=raw.nitro;v.damage=raw.damage;v.headlights=raw.headlights??0
  sim.freeSpot(v,v.kind)
  if(owner==='public'){
     const original=sim.vehicles.find(a=>a.owner==='public'&&a.key===v.key&&a.hidden&&d2(a,v)<1)

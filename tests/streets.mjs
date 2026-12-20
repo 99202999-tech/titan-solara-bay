@@ -16,6 +16,7 @@ try{
     beach:{x:430,z:759,h:15.65,angle:-94},airport:{x:2290,z:440,h:11.2,angle:0},
     track:{x:1710,z:-1610,h:11,angle:0},forest:{x:-1138,z:-1594,h:12,angle:-18},
     peak:{x:-298,z:-2188,h:13,angle:145},desert:{x:2330,z:-2380,h:15.5,angle:150},
+    hillside:{x:2,z:-1530,h:11.2,angle:157},slope:{x:1,z:-1470,h:14.2,angle:-46},rocks:{x:-2,z:-1526,h:11,angle:-148},
     tunnel:{x:3,z:-1690,h:16,angle:0},exit:{x:2,z:-2288,h:13,angle:0},portal:{x:2,z:-1510,h:12,angle:0}
   }
   for(const name of (process.argv.length>3?process.argv.slice(3):Object.keys(shots))){

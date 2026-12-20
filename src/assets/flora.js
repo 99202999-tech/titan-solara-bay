@@ -1065,9 +1065,9 @@ function cactus(m,lod,v) {
 
 // Weathered boulder groups. Every LOD samples the same radial profile,
 // tilt and strata. A deep foot on each stone hides its underside on slopes.
-function rock(m,lod,v) {
-  const shade=[0x796c67,0x9d7157,0x666670][v]
-  const warm=[0xbba797,0xd7a170,0xa4a09f][v]
+function rock(m,lod,v,arid=false) {
+  const shade=(arid?[0x946852,0x9d7157,0x886553]:[0x817565,0x857867,0x706c67])[v]
+  const warm=(arid?[0xe5ad77,0xd7a170,0xd69667]:[0xbca996,0xc0ad8e,0xb2aca3])[v]
   const count=[8,4,1][lod]
   for(let j=0;j<count;j++) {
     const rand=randomStream(374+v*92+j)
@@ -1078,16 +1078,16 @@ function rock(m,lod,v) {
     const p=radial([0,0,0],a,large?0:j<4?rand(.72,1.01):rand(1.09,1.41))
     const tilt=rand(-.21,.19)
     const phase=rand(0,TAU)
-    const n=large?[11,8,7][lod]:j<4?(lod===0?7:5):5
+    const n=large?[13,9,7][lod]:j<4?(lod===0?7:5):5
     const col=tone(shade,rand(.94,1.06))
     const profile=[
-      [-.93,.89,-.39,.53],
-      [.06,1,.04,.78],
-      [.39,.99,.31,.93],
-      [.69,.81,.62,1],
-      [.89,.59,.97,1.05]
+      [-.73,.63,-.49,.54],
+      [.07,.965,-.12,.78],
+      [.38,.995,.17,.92],
+      [.665,.813,.61,1],
+      [.88,.515,.97,1.05]
     ]
-    const rows=lod===2?[0,3]:lod===1||j>=4?[0,2,3]:large?[0,1,2,3,4]:[0,2,3,4]
+    const rows=lod===2?[0,2,4]:lod===1||j>=4?[0,2,3,4]:large?[0,1,2,3,4]:[0,2,3,4]
     let last
     for(const k of rows) {
       const [y,scale,ny,tint]=profile[k]
@@ -1097,7 +1097,7 @@ function rock(m,lod,v) {
         const ridge=sin(3*theta+phase)+.47*sin(5*theta+phase)
         const radius=span*scale*(1+.095*ridge+.042*cos(k*4+theta*3))*(lod===2?1.09:1)
         const x=cos(theta)*radius, z=sin(theta)*radius*.81
-        const slope=y<0?0:tilt*cos(theta)*.63+.061*sin(4*theta+phase+k*.84)
+        const slope=y<0?0:tilt*cos(theta)*.71+.077*sin(4*theta+phase+k*.84)
         const level=y+slope
         const q=offset(p,x+tilt*span*max(0,y),level*h,z)
         const normal=direction(theta,1-.34*ny,ny+.11*ridge,.21*cos(theta*3+phase))
@@ -1107,10 +1107,40 @@ function rock(m,lod,v) {
         row.push(vertex(m,q,normal,tone(color,pigment),STONE,.55+.44*clamp(level+.16)))
       }
       if(last)join(m,last,row)
+      else seal(m,row,vertex(m,offset(p,0,-h*.986,0),[0,-1,0],tone(col,.55),STONE,.45),true)
       last=row
     }
     const tip=offset(p,tilt*span,h,0)
     seal(m,last,vertex(m,tip,[0,1,0],warm,STONE))
+  }
+  // Gravel and small tussocks follow the same fitted plane as the outcrop,
+  // so their bases are buried even on the steep grade by Túnel Azul.
+  if(lod===2)return
+  const rng=randomStream(142564+v)
+  for(let i=0;i<(lod===0?19:7);i++){
+     const a=GOLDEN*i+v*1.17
+     const ctr=radial([0,0,0],a,rng(1.05,1.53))
+     const r=rng(.074,.247),cap=offset(ctr,r*.18,rng(.105,.22),r*.13)
+     const n=lod===0?6:4,shade2=tone(shade,rng(.82,1.04)),ring=[]
+     for(let j=0;j<n;j++){
+        const w=a+j*TAU/n
+        const base=radial(ctr,w,r*(1+.19*sin(3*w+a)),-.12)
+        ring.push(vertex(m,base,direction(w,.87,.36),shade2,STONE,.72))
+     }
+     seal(m,ring,vertex(m,cap,[0,1,0],warm,STONE,.91))
+     if(i%3===0){
+        const leaves=lod===0?11:5,grass=arid?0xb18755:v===0?0x787748:0x747c4b
+        const h=rng(.22,.38)
+        for(let l=0;l<leaves;l++){
+           const t=a+GOLDEN*l,c=cos(t),s=sin(t),r=rng(.065,.19)
+           const root=radial(ctr,t,r*.32,-.064)
+           const ltip=radial(ctr,t,r*1.52,h*(1.16-r*1.9))
+           const n=direction(t,.47,.77)
+           m.index(vertex(m,offset(root,s*.019,0,-c*.019),n,tone(grass,.61),22,.57),
+             vertex(m,ltip,n,tone(grass,rng(1,1.48)),22,1),
+             vertex(m,offset(root,-s*.019,0,c*.019),n,grass,22,.58))
+        }
+     }
   }
 }
 
@@ -1122,8 +1152,8 @@ const makers = {
 }
 
 /** Append once to an empty mesh. Detail 0 is near, 1 is midrange, and 2 is distant. */
-export function plant(m,key,lod=0,variant=0) {
+export function plant(m,key,lod=0,variant=0,arid=false) {
   if(!Object.hasOwn(makers,key))throw new RangeError('Onbekende plant: '+key)
-  makers[key](m,max(0,min(2,lod|0)),abs(variant|0)%3)
+  makers[key](m,max(0,min(2,lod|0)),abs(variant|0)%3,arid)
   return m
 }

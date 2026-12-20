@@ -1,3 +1,5 @@
+import {outcrop,contactFrame} from '../world/grounding.js'
+import {drawPassenger,passengerShell} from './passengers.js'
 import {meeting} from '../game/meeting.js'
 import {drawStage} from './stage.js'
 import {Props} from './props.js'
@@ -7,7 +9,7 @@ import {transform,clamp,TAU,PI,apply,unit,DEG} from '../core/math.js'
 import {ALL,BLEND,CAST,MAIN,MIRROR} from './batch.js'
 import {FLORA,plant} from '../assets/flora.js'
 import {LANDMARKS,landmark} from '../assets/landmarks.js'
-import {person,pose,STYLES} from '../assets/people.js'
+import {person,pose,aimGaze,STYLES} from '../assets/people.js'
 import {driveHands,steeringAngles} from '../assets/hands.js'
 import {boardingPose} from '../game/boarding.js'
 import {VEHICLES,vehicle,doorSpec,driverDoor,cockpit,steering,rotor,accessory,wheel,speedNeedle} from '../assets/vehicles.js'
@@ -18,7 +20,7 @@ export class Models {
  constructor(renderer,stream){
    this.r=renderer;this.world=stream;this.cache=new Map();this.rigs=new Map()
    this.temp=transform();this.child=transform();this.shades=new Map();this.personTmp={}
-   this.used=0;this.props=new Props(this)
+   this.used=0;this.props=new Props(this);this.stones=new WeakMap()
  }
  get(id,make){
   if(this.cache.has(id))return this.cache.get(id)
@@ -58,6 +60,7 @@ export class Models {
      this.rigs.set(id,person(new Mesh(),style,lod).map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh.freeze())})))
    }
    const frames=pose(style,lod,action||'idle',phase||0,speed||0,this.personTmp,actor.ground==null?undefined:y-actor.ground,actor.mouth,actor.speaking)
+   if(actor.cinema&&actor.gaze)aimGaze(style,frames,actor.gaze)
    const root=base||transform(x,y,z,0,-dir,0,actor.scale||1)
    const flags=MAIN|(d<78?CAST:0)
    for(const p of this.rigs.get(id)){
@@ -91,16 +94,18 @@ export class Models {
      if(cfg.shadow)b.instance(this.get('car'+key+1,m=>vehicle(m,key,1)),root,CAST,paint,accent)
      return
    }
-   const opening=transfer?.door&&transfer.open>.001?transfer.side:0
-   const seating=lod===0&&(driver||transfer)&&doorSpec(key)
-   const windowSide=seating?(transfer?.side||-1):0
+   const rider=lod===0&&this.rider?.car===car?this.rider:null
+   const hinge=transfer||rider?.panel
+   const opening=hinge?.door&&hinge.open>.001?hinge.side:0
+   const seating=lod===0&&(driver||transfer||rider)&&doorSpec(key)
+   const windowSide=seating?(hinge?.side||-1):0
    const shellID='car'+key+lod+':'+opening+':'+windowSide
-   const mesh=this.get(shellID,m=>vehicle(m,key,lod,opening,windowSide))
+   const mesh=rider?passengerShell(this,car,root,opening,windowSide):this.get(shellID,m=>vehicle(m,key,lod,opening,windowSide))
    b.instance(mesh,root,flags,paint,accent,clamp(damage)*.89,brake,1,turn)
    if(lod===0){
      if(opening){
        const door=this.get('panel'+key+opening+':'+car.kit,m=>driverDoor(m,key,opening,car.kit,true))
-       this.local(door,root,...transfer.door.pivot,0,transfer.door.angle*transfer.open,0,1,flags,paint,accent)
+       this.local(door,root,...hinge.door.pivot,0,hinge.door.angle*hinge.open,0,1,flags,paint,accent)
      }
      if(car.kit)this.local(this.get('kit'+key+car.kit+':'+opening,m=>accessory(m,key,car.kit,opening)),root,0,0,0,0,0,0,1,flags,paint,accent)
      for(const [i,[ox,oy,oz,radius,,steer]] of spec.wheels.entries()){
@@ -185,16 +190,25 @@ export class Models {
          const set=d<132?this.props.request('stage'):this.props.loaded.get('stage')
          if(set?.stage&&set.stageDistant){drawStage(this,set,o,flags,t,d);count++;continue}
        }
-       const near=clamp(rad*5.2,22,148)*quality
+       const near=(key==='rock'?clamp(rad*9.5,32,104):clamp(rad*5.2,22,148))*quality
        const lod=plants?d<near*.85?0:d<near*2.35?1:2:d<near?0:1
        if(!plants&&(key==='wheel'&&d<326*quality||key==='turbine'&&d<300*quality)){
          this.animated(o,flags,d);count++
          continue
        }
        const variant=plants?(o.variant||0):0
-       const id=(plants?'tree':'decor')+key+lod+(plants?variant:'')
-       const model=this.get(id,m=>plants?plant(m,key,lod,variant):landmark(m,key,lod))
-       b.place(model,x,y,z,rot,scale,flags,o.color)
+       const arid=key==='rock'&&x>1200&&z<-600
+       const id=(plants?'tree':'decor')+key+lod+(plants?variant:'')+(arid?'sand':'')
+       const model=this.get(id,m=>plants?plant(m,key,lod,variant,arid):landmark(m,key,lod))
+       if(plants&&key==='rock'){
+          let matrix=this.stones.get(o)
+          if(!matrix){matrix=outcrop(o,s.terrain);this.stones.set(o,matrix)}
+          b.instance(model,matrix,flags,o.color)
+          if(main&&d<84*quality){
+             const blob=contactFrame(matrix,scale,this.temp)
+             b.instance(this.square(40,0x151524),blob,BLEND,0xffffff,0xffffff,0,0,.54)
+          }
+       }else b.place(model,x,y,z,rot,scale,flags,o.color)
        count++
        if(!main)continue
        if(!plants&&night>.19&&d<155&&(key==='lamp'||key==='neon')){
@@ -204,7 +218,7 @@ export class Models {
          this.glow(lightX,y+LANDMARKS[key].light[1]*scale,lightZ,u?6.6:4.7,color,.66*night)
          this.flat(lightX,y+.057,lightZ,u?19:10,u?17:10,41,color,.33*night)
        }
-       if(d<55&&plants&&rad>4){
+       if(d<55&&plants&&rad>4&&key!=='rock'){
          const size=rad*.83
          this.flat(x,y+.15,z,size,size,40,0x13202a,.28)
        }
@@ -233,6 +247,7 @@ export class Models {
    this.scenery(sim.time)
    const tr=sim.transfer
    const frame=cam.film,spot=frame?.stage||meeting(sim)
+   this.rider=frame?null:sim.passenger
    const crowdClear=!spot?.who?()=>true:p=>(p.x-spot.x)**2+(p.z-spot.z)**2>(frame?48:1.75)
    this.props.draw(sim,cam)
    for(const car of sim.vehicles)if(car!==v&&car!==tr?.car&&!car.hidden&&(!frame||crowdClear(car)))this.car(car,false,car.driver)
@@ -242,6 +257,7 @@ export class Models {
      this.person(boardingPose(tr,sim.player),true)
    }else if(!frame&&v)this.car(v,true,sim.player,cam.first)
    else if(!frame&&!cam.first)this.person(sim.player,true)
+   if(this.rider)drawPassenger(this,this.rider,cam)
    sim.drawExtras?.(this,cam)
    r.end()
  }

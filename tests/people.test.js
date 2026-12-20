@@ -4,7 +4,7 @@ import {apply, TAU} from '../src/core/math.js'
 import {Mesh, STRIDE} from '../src/core/mesh.js'
 import {VEHICLES,doorSpec} from '../src/assets/vehicles.js'
 import {boardingPose} from '../src/game/boarding.js'
-import {STYLES, person, pose, stride} from '../src/assets/people.js'
+import {STYLES, person, pose, stride, aimGaze} from '../src/assets/people.js'
 
 const actions=['idle','walk','run','panic','jump','fall','sit','moto','tread','swim',
   'dance','wave','cheer','clap','salute','look','rest','talk','listen','portrait','sitCar']
@@ -364,5 +364,62 @@ test('Mounting and dismounting match the saddle pose and clear the tail in both 
       if(t===.5)assert.ok(Math.max(...boots)>.895,'far boot hits rear saddle')
     }
     assert.equal(frame(1,true).action,'idle')
+  }
+})
+
+test('The speaker blend keeps arm gestures independent of syllable volume',()=>{
+  for(const style of [0,1,3,7,9,12]){
+    const sample=(action,value,mouth=0)=>pose(style,-1,action,1.14,0,{},undefined,mouth,value)
+    const listen=sample('listen'),talk=sample('talk')
+    assert.deepEqual(sample('talk',0),listen)
+    assert.deepEqual(sample('listen',1),talk)
+    assert.deepEqual(sample('talk',2),talk)
+    assert.deepEqual(sample('listen',-1),listen)
+    let previous=listen
+    for(let i=1;i<=16;i++){
+      const t=i/16
+      const quiet=sample('listen',t),speaking=sample('talk',t,1)
+      for(const id of ['body','head','browL','browR','armL','armR','handL','handR']){
+        assert.deepEqual(quiet[id],speaking[id])
+        const a=quiet[id],b=previous[id]
+        assert.ok(Math.hypot(a[12]-b[12],a[13]-b[13],a[14]-b[14])<.055)
+      }
+      checkLinks(quiet)
+      previous=quiet
+    }
+    assert.deepEqual(pose(style,0,'talk',1,0,{},undefined,0,0),pose(style,0,'talk',1))
+  }
+})
+
+test('Dialogue gaze converges, carries all face hinges, and resets before the next speaker',()=>{
+  for(const style of [0,1,2,3,6,9,10,12,14]){
+    const next=out=>pose(style,-1,'talk',2.28,0,out,undefined,.8,.58)
+    const base=next({}),parts=Object.fromEntries(assemble(style,-1).map(p=>[p.id,p.mesh]))
+    const sample=(x,y=1.655,z=-1.52)=>aimGaze(style,next({}),[x,y,z])
+    const left=sample(-.31),right=sample(.31),down=sample(0,1.24),up=sample(0,1.91)
+    const close=sample(0,1.655,-.47),far=sample(0,1.655,-3.3)
+    const wide=sample(1.47,1.16,-.54)
+    assert.ok(wide.head[8]<-.48)
+    for(const id of Object.keys(wide)){
+      checkRigid(wide[id])
+      if(id==='body'||id==='handL'||id==='handR')assert.deepEqual(wide[id],base[id])
+      if(['browL','browR','jaw','lip','tail'].includes(id)){
+        const point=r=>localToHead(r.head,r[id],.01,.023,-.1)
+        const q=point(base),p=point(wide)
+        assert.ok(Math.hypot(...q.map((x,j)=>x-p[j]))<1e-6)
+      }
+    }
+    for(const side of ['L','R']){
+      const id='iris'+side
+      const f=parts[id].f
+      const eye=r=>localToHead(r.head,r[id],f[0],f[1],f[2])
+      assert.ok(eye(right)[0]>eye(left)[0]+.002)
+      assert.ok(eye(up)[1]>eye(down)[1]+.002)
+      const inward=side==='L'?1:-1
+      assert.ok(inward*(eye(close)[0]-eye(far)[0])>.00021)
+    }
+    assert.deepEqual(next(wide),base)
+    assert.deepEqual(aimGaze(style,base,[NaN,0,-1]),next({}))
+    assert.deepEqual(aimGaze(style,pose(style,0),[0,1.6,-1.7]),pose(style,0))
   }
 })

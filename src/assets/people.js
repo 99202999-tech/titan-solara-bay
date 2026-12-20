@@ -3,7 +3,7 @@
 // bone directly from part space into character space. No inverse bind required.
 import {jacket,hips,upperArm,lowerArm,hand,upperLeg,lowerLeg,trainingShoe} from './people-costume.js'
 import {dismount} from './people-boarding.js'
-import {closeUp,expression} from './people-expression.js'
+import {closeUp,expression,directGaze} from './people-expression.js'
 import {portrait,hasGlasses} from './people-face.js'
 import {cream,sides} from './people-form.js'
 import {medium,distant,footContact} from './people-distance.js'
@@ -359,12 +359,11 @@ function car(out,s,lod,t,side,phase,hipHeight){
   }
 }
 
-function converse(out,lod,d,l,base,body,phase,action,speed){
+function converse(out,lod,d,l,base,body,phase,action,speed,speaking){
   const reach=action==='reach'
   if(reach&&d!==(speed<0?-1:1))return false
-  const speak=action==='talk'
   const beat=sin(phase*2+.57*d)
-  const gesture=speak?ease(-.79,.93,d*sin(phase-.24)):0
+  const gesture=speaking?ease(-.79,.93,d*sin(phase-.24))*speaking:0
   const extend=reach?ease(0,1,phase):0
   const wrist=constrain(base,apply(body,[
     d*(.24-.064*gesture-.084*extend+.019*beat*gesture),
@@ -410,7 +409,7 @@ const legs=sides.map(d=>({d,start:[0,0,0],q:[0,0,0],angle:0,lift:0}))
 function target(leg,x,y,z,angle,lift=0){
   leg.q[0]=x;leg.q[1]=y;leg.q[2]=z;leg.angle=angle;leg.lift=lift
 }
-function movement(style,lod,action,phase,speed,out,hipHeight){
+function movement(style,lod,action,phase,speed,out,hipHeight,speaking){
   const s=STYLES[style]||STYLES[0]
   const swimming=action==='swim',treading=action==='tread'
   const mounting=action==='enterMoto',dismounting=action==='exitMoto'
@@ -435,6 +434,7 @@ function movement(style,lod,action,phase,speed,out,hipHeight){
   const look=action==='look',social=look||action==='clap'||action==='salute'||action==='rest'
   const talk=action==='talk',listen=action==='listen',reaching=action==='reach',studio=action==='portrait'
   const near=listen||talk,extend=reaching?ease(0,1,phase):0
+  const speech=near?(Number.isFinite(speaking)?clamp(speaking):Number(talk)):0
   const side=speed<0?-1:1
   const cs=cos(phase), sn=sin(phase)
   const rhythm=phase/TAU
@@ -472,17 +472,17 @@ function movement(style,lod,action,phase,speed,out,hipHeight){
     height=min(height,q[1]-start[1]+sqrt(max(0,reach*reach-dx*dx-dz*dz)))
   }
   root[1]=pelvis[13]=height
-  const lean=moving ? running ? -.236 : -.058 : fall ? -.114+.058*sn : jump ? -.25 : dance ? -.092+.073*cos(2*phase) : -.026+.009*sn-.181*extend+(talk?.026*cs:0)
-  const yaw=moving ? -(running ? .249 : .164)*cs : fall ? -.073+.046*cs : jump ? -.18 : dance ? -.267*sn : look ? .16*sn : -.048*restSide+.025*sn+side*.185*extend+(talk?.087*sn:0)
+  const lean=moving ? running ? -.236 : -.058 : fall ? -.114+.058*sn : jump ? -.25 : dance ? -.092+.073*cos(2*phase) : -.026+.009*sn-.181*extend+.026*cs*speech
+  const yaw=moving ? -(running ? .249 : .164)*cs : fall ? -.073+.046*cs : jump ? -.18 : dance ? -.267*sn : look ? .16*sn : -.048*restSide+.025*sn+side*.185*extend+.087*sn*speech
   const roll=moving ? .041*sn : jump ? -.074 : dance ? .104*cs : restSide*(.018-.008*cs)
   const body=place(out,'body',root,lean,yaw,roll)
   let headMatrix
   if(lod<2||social){
-    const nod=dance?.129*cos(phase*2):talk?.044*sin(phase*3)+.014*sn:
-      listen?-.09*ease(.62,1,sin(phase*2)):.016*sn-.123*extend
+    const nod=dance?.129*cos(phase*2):near?
+      lerp(-.09*ease(.62,1,sin(phase*2)),.044*sin(phase*3)+.014*sn,speech):.016*sn-.123*extend
     const focus=studio?-.196:near?.038*cs:reaching?.02*side:.136*cs+.032*sin(phase*2)
     headMatrix=place(lod>=2?helper:out,'head',apply(body,[0,.644,-.02]),-.038+lean*.19+nod,
-      moving ? yaw*.247 : jump ? .027 : look ? .592*sn : focus,roll*.42+(listen?.069*sn:talk?.035*cs:0))
+      moving ? yaw*.247 : jump ? .027 : look ? .592*sn : focus,roll*.42+(near?lerp(.069*sn,.035*cs,speech):0))
   }
   for(const {d,start,q,angle,lift} of legs){
     start[1]+=height
@@ -526,7 +526,7 @@ function movement(style,lod,action,phase,speed,out,hipHeight){
       ay=.05;by=.011
     }
     const shoulderPoint=apply(body,[width(s)*d,shoulder,0])
-    if((near||reaching)&&converse(out,lod,d,l,shoulderPoint,body,phase,action,side))continue
+    if((near||reaching)&&converse(out,lod,d,l,shoulderPoint,body,phase,action,side,speech))continue
     if(social&&gesture(out,lod,d,l,shoulderPoint,body,headMatrix,action,phase))continue
     const upper=place(out,'arm'+l,shoulderPoint,a,ay,az)
     const fore=place(out,'fore'+l,apply(upper,[0,-arm,0]),b,by,bz)
@@ -565,6 +565,8 @@ function hairMotion(out,head,action,phase){
  * LOD -1 also animates eyelids, gaze, brows and lips in head space.
  * During talk the optional mouth value (0 closed, 1 open) follows a recorded
  * voice envelope. Omitting it uses the standard phase-driven articulation.
+ * A separate 0..1 speaking weight blends the pose from listening to talking
+ * without making the hands follow every opening and closing of the mouth.
  * Social gestures: wave, cheer, clap, salute, look, dance, rest, talk, listen.
  * reach is a 0..1 extension. enterCar/exitCar use 0..1 progress, speed
  * selects left (-1) or right (+1), and sitCar is their seated endpoint.
@@ -573,12 +575,12 @@ function hairMotion(out,head,action,phase){
  * Supply the current height of that origin above the road as hipHeight to
  * place the heels above the pavement and inside a low sports footwell.
  */
-export function pose(style=0,lod=0,action='idle',phase=0,speed=0,out={},hipHeight,mouth){
+export function pose(style=0,lod=0,action='idle',phase=0,speed=0,out={},hipHeight,mouth,speaking){
   if(lod===-1)style=slot(style)
-  movement(style,lod===-1?0:lod,action,phase,speed,out,hipHeight)
+  movement(style,lod===-1?0:lod,action,phase,speed,out,hipHeight,lod===-1?speaking:undefined)
   if(lod===-1){
     const s=STYLES[style]||STYLES[0]
-    expression(out,s,style,action,phase,mouth)
+    expression(out,s,style,action,phase,mouth,speaking)
     if(s.cut==='tail')hairMotion(out,out.head,action,phase)
   }else if(lod===0){
     const s=STYLES[style]||STYLES[0]
@@ -599,4 +601,14 @@ export function pose(style=0,lod=0,action='idle',phase=0,speed=0,out={},hipHeigh
     }
   }
   return out
+}
+
+/**
+ * After a fresh dialogue pose, direct the face toward a local point in
+ * metres. The target uses the actor's ground origin, not the eye position.
+ * All attached facial parts move with the head, preserving speech and blinks.
+ */
+export function aimGaze(style,frames,target){
+  style=slot(style)
+  return directGaze(frames,STYLES[style],style,target)
 }

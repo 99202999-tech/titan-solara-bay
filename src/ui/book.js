@@ -154,7 +154,7 @@ export function logbook(p){
  const data=[['stats','Overview'],['case','Case file'],['awards','Achievements'],['tapes','Cassettes'],['radar','Speed cameras'],['areas','Districts']]
  const tabs=data.map(([id,n])=>tab('logtab:'+id,n,id===which)).join('')
  const unlocked=s.achievements.length
- const bio=`<div class="player-name"><img src="art/people/${s.style}.png" alt=""><div><h2>${style.label}</h2><b>Level ${rank} · ${rankName(rank)}</b><small>${s.xp} XP &nbsp; / &nbsp; ${rank*rank*150} XP</small></div>
+ const bio=`<div class="player-name"><img src="art/people/${s.style}.png" alt=""><div><h2>${sim.sandbox?style.label:'Alex Marín'}</h2><b>Level ${rank} · ${rankName(rank)}</b><small>${s.xp} XP &nbsp; / &nbsp; ${rank*rank*150} XP</small></div>
     <div class="profile-actions">${btn('go:shop','Outfits','user')}${btn('go:album','Photo album','camera')}</div></div>`
  const title=which==='case'?'Seventeen Seconds  /  Dani Marín':which==='awards'?unlocked+' / '+awards.length+' achievements':which==='tapes'?s.found.length+' / 64 cassettes':
   which==='radar'?radarSites.filter(o=>(s.records[o.id]||0)>=o.goal).length+' / 16 speed targets':

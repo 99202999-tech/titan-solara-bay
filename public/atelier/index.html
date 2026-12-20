@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <title>Field Collection · TITAN</title>
+ <meta name="description" content="Explore six original Blender models from TITAN · Solara Bay. Turn the reels, take the camera apart and look behind the lights at Radio Horizonte.">
+ <meta name="theme-color" content="#09131e">
+ <link rel="icon" href="../art/icon.svg">
+ <link rel="stylesheet" href="../fonts/local.css">
+ <link rel="stylesheet" href="./atelier.css">
+</head>
+<body>
+ <header>
+   <a class="word" href="../" aria-label="TITAN Solara Bay">TITAN<em>Solara Bay</em></a>
+   <span class="room">Field collection</span>
+   <a href="../" class="play">Play TITAN <i data-icon="play"></i></a>
+ </header>
+ <main>
+   <section class="view">
+     <canvas tabindex="0" aria-label="Live 3D model. Drag to turn, scroll to zoom, double click to reset."></canvas>
+     <div id="state" role="status">Opening the collection…</div>
+     <div class="ctrl" aria-label="Model controls">
+       <button id="rotate" aria-pressed="false" title="Turntable · T"><svg viewBox="0 0 24 24"><path d="M22 12c0 3-4 5-10 5S2 15 2 12s4-5 10-5c3 0 6 .8 7 2M18 5l2 4-4 1M9 13l3 4-3 4"/></svg><span>Rotate</span></button>
+       <button id="split" aria-pressed="false" title="Separate parts · E"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>Parts</span></button>
+       <button id="light" aria-pressed="false" title="Night lighting · L"><i data-icon="moon"></i><span>Night</span></button>
+       <button id="reset" title="Reset view · R"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg><span>Reset</span></button>
+     </div>
+     <div id="sub" hidden aria-live="polite"></div>
+   </section>
+   <section class="details" aria-live="polite">
+      <div class="eyebrow"><span id="code"></span><span id="label"></span></div>
+      <h1 id="title"></h1>
+      <p class="line" id="tag"></p>
+      <p class="blurb" id="text"></p>
+      <dl>
+        <div><dt>Triangles</dt><dd id="triangles">—</dd></div>
+        <div><dt>Parts</dt><dd id="pieces">—</dd></div>
+        <div><dt>Model</dt><dd>Blender</dd></div>
+      </dl>
+      <div class="excerpt" hidden>
+        <button id="voice"><i data-icon="play"></i> <span>Play Alex’s line</span></button>
+        <button id="cc" aria-label="Subtitles">CC · EN</button>
+        <div class="progress"></div>
+        <audio preload="none" src="./pier-answer.ogg"></audio>
+      </div>
+   </section>
+ </main>
+ <nav aria-label="Collection">
+   <button id="prev" aria-label="Previous model"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button>
+   <div id="list"></div>
+   <button id="next" aria-label="Next model"><svg viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></svg></button>
+ </nav>
+ <noscript>Enable JavaScript to view the 3D models.</noscript>
+ <script type="module" src="../atelier.js"></script>
+</body>
+</html>

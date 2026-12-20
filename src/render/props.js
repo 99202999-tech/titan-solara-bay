@@ -195,6 +195,7 @@ export class Props{
          m.glow(...apply(r,[0,1.34,.425]),.84,0x22e7ed,.114)
       }
    }
+   if(near(420,314,58))drawStudio(this,cam,t,sim.weather.hour)
    if(near(429.8,308,36)&&show(429.8,6.1,308,4)){
       this.recorder(transform(431.76,6.36,308.12,0,-.12),t,false)
    }

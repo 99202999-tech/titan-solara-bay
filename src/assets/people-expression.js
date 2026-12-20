@@ -271,9 +271,10 @@ function translated(out,id,h,x,y,z){
   for(let j=0;j<3;j++)r[j+12]+=.001*(h[j]*x+h[j+4]*y+h[j+8]*z)
 }
 const axisX=[1,0,0]
-export function expression(out,s,style,action,phase,mouth){
+export function expression(out,s,style,action,phase,mouth,speaking){
   const p=lookup(style,s),h=out.head
   const studio=action==='portrait',speak=action==='talk',listen=action==='listen'
+  const weight=Number.isFinite(speaking)?clamp(speaking):Number(speak)
   const focus=studio?.25:phase
   const blink=studio||action==='enterCar'||action==='exitCar'||action==='reach'?0:
     ease(.978,.9992,cos(focus-.864-style*.361))
@@ -281,7 +282,7 @@ export function expression(out,s,style,action,phase,mouth){
   const up=studio?.17:.18*cos(2*focus)-.25*ease(.8,.96,sin(focus))
   for(const e of p.eyes){
     const d=e.d,k=index(d)
-    const beat=speak?.74*sin(3*focus-.7*d)+.38*cos(6*focus):listen?.33*sin(2*focus):0
+    const beat=speak||listen?lerp(.33*sin(2*focus),.74*sin(3*focus-.7*d)+.38*cos(6*focus),weight):0
     // Rotate around the centre of curvature. A translation would sink one
     // side of the iris beneath the sclera as the eyes turn toward the camera.
     const iris='iris'+k
@@ -296,4 +297,54 @@ export function expression(out,s,style,action,phase,mouth){
   // of disappearing into the static cheek on the loudest syllables.
   hinged(out,'jaw',h,p.lowerHinge,axisX,-.471*voice)
   hinged(out,'lip',h,p.hinge,axisX,.129*voice)
+}
+
+// Move a dependent transform with the skull without changing the hinge
+// motion already recorded by the blink and speech controls.
+const baseHead=new Float32Array(16)
+const dependents=['browL','browR','irisL','irisR','lidL','lidR','jaw','lip']
+const pivot=[0,0,0],axisY=[0,1,0]
+function follow(r,h){
+  const b=baseHead
+  for(let i=0;i<16;i+=4){
+    const x=r[i]-(i===12?b[12]:0),y=r[i+1]-(i===12?b[13]:0),z=r[i+2]-(i===12?b[14]:0)
+    const u=b[0]*x+b[1]*y+b[2]*z,v=b[4]*x+b[5]*y+b[6]*z,w=b[8]*x+b[9]*y+b[10]*z
+    for(let j=0;j<3;j++)r[i+j]=h[j]*u+h[j+4]*v+h[j+8]*w+(i===12?h[j+12]:0)
+  }
+}
+
+export function directGaze(out,s,style,target){
+  const h=out?.head
+  if(!h||!out.irisL||!target)return out
+  const x=target[0]-h[12],y=target[1]-h[13],z=target[2]-h[14]
+  if(!Number.isFinite(x+y+z)||x*x+y*y+z*z<.025)return out
+  const p=lookup(style,s)
+  const local=j=>x*h[j]+y*h[j+1]+z*h[j+2]
+  const u=local(0),v=local(4)-.001*p.eyeY,w=local(8)+.001*p.eyeDepth
+  const yaw=Math.atan2(u,-w),pitch=Math.atan2(v,Math.hypot(u,w))
+  // Most small corrections can happen in the eyes. Let the neck take
+  // over for larger turns toward a guest or an object on the table.
+  const turn=clamp(.69*yaw*ease(.04,.31,abs(yaw)),-.84,.84)
+  const nod=clamp(.64*pitch*ease(.044,.27,abs(pitch)),-.37,.3)
+  if(turn||nod){
+    baseHead.set(h)
+    hinged(out,'head',h,pivot,axisY,-turn)
+    hinged(out,'head',h,pivot,axisX,nod)
+    for(const id of dependents)follow(out[id],h)
+    if(s.cut==='tail'&&out.tail)follow(out.tail,h)
+  }
+  // Focus the two eyes separately. A nearby object calls for more
+  // convergence than a face further away. Lids follow vertical gaze.
+  const tx=local(0),ty=local(4),tz=local(8)
+  for(const e of p.eyes){
+    const dx=tx-e.center[0]*.001,dy=ty-e.center[1]*.001,dz=tz-e.center[2]*.001
+    const az=clamp(Math.atan2(dx,-dz),-.234,.234)
+    const el=clamp(Math.atan2(dy,Math.hypot(dx,dz)),-.164,.151)
+    const k=index(e.d),eye='iris'+k,lid='lid'+k
+    hinged(out,eye,out[eye],e.orbit,e.up,-az)
+    hinged(out,eye,out[eye],e.orbit,e.axis,el)
+    const l=out[lid],open=ease(.63,.98,l[8]*h[8]+l[9]*h[9]+l[10]*h[10])
+    hinged(out,lid,l,e.center,e.axis,.53*el*open)
+  }
+  return out
 }

@@ -167,8 +167,12 @@ export class Jobs {
    if(job.fragile&&q.damage<.06)bonus+=220
    if(job.category==='work'){
      s.generation++
-     const repeat=generateWork(sim,job.index)
-     this.list[this.list.indexOf(job)]=repeat
+     // The route seed is shared by the whole dispatch board. Refresh every
+     // offer together so restoring a different job yields the same address.
+     for(let i=0;i<this.list.length;i++){
+       const j=this.list[i]
+       if(j.category==='work')this.list[i]=generateWork(sim,j.index)
+     }
      if(job.index===0)s.stats.taxis++
      else s.stats.deliveries++
    }
