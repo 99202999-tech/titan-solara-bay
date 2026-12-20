@@ -26,6 +26,9 @@ export class GLBackend {
   const gl=this.gl
   this.materials=[null,null]
   this.half=!!gl.getExtension('EXT_color_buffer_float')
+  const has4=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)?.includes(4)
+  this.msColor=has4(gl.DEPTH_COMPONENT24)&&has4(gl.RGBA8)
+  this.msHdr=this.msColor&&this.half&&has4(gl.RGBA16F)
   const ext=gl.getExtension('KHR_parallel_shader_compile')
   const shaders=[]
   for(const name of programs){
@@ -115,7 +118,7 @@ export class GLBackend {
   const depth=create(gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.NEAREST)
   const rgb=color?create(gl.COLOR_ATTACHMENT0,this.hdr?gl.RGBA16F:gl.RGBA8,gl.LINEAR):null
   if(!color){gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}
-  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Ongeldige framebuffer')
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Unsupported framebuffer format')
   const t={fb,depth,rgb,w,h}
   this.targets.push(t)
   return t
@@ -124,18 +127,42 @@ export class GLBackend {
   const gl=this.gl
   for(const t of this.targets){
     gl.deleteFramebuffer(t.fb)
-    gl.deleteTexture(t.depth);if(t.rgb)gl.deleteTexture(t.rgb)
+    if(t.ms){gl.deleteRenderbuffer(t.depth);gl.deleteRenderbuffer(t.rgb)}
+    else{gl.deleteTexture(t.depth);if(t.rgb)gl.deleteTexture(t.rgb)}
   }
   this.targets.length=0
  }
- resize(w,h,shadow,res,post,hdr=false){
+ multisample(w,h){
+   const gl=this.gl,fb=gl.createFramebuffer()
+   gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+   const make=(format,slot)=>{
+      const rb=gl.createRenderbuffer()
+      gl.bindRenderbuffer(gl.RENDERBUFFER,rb)
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,format,w,h)
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,slot,gl.RENDERBUFFER,rb)
+      return rb
+   }
+   const rgb=make(this.hdr?gl.RGBA16F:gl.RGBA8,gl.COLOR_ATTACHMENT0)
+   const depth=make(gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT)
+   gl.bindRenderbuffer(gl.RENDERBUFFER,null)
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+      gl.deleteRenderbuffer(rgb);gl.deleteRenderbuffer(depth);gl.deleteFramebuffer(fb)
+      return null
+   }
+   const ms={ms:true,fb,rgb,depth,w,h}
+   this.targets.push(ms)
+   return ms
+ }
+ resize(w,h,shadow,res,post,hdr=false,ms=false){
   this.hdr=hdr&&this.half&&post
   this.clearTargets()
   this.w=this.canvas.width=w;this.h=this.canvas.height=h
   this.shadow=this.target(shadow||1,shadow||1,false)
   this.reflection=this.target(Math.max(1,Math.floor(w*res)),Math.max(1,Math.floor(h*res)))
   this.main=post?this.target(w,h):{fb:null,w,h}
-  this.targetBytes=this.targets.reduce((n,t)=>n+t.w*t.h*(t.rgb?(this.hdr?12:8):4),0)
+  this.multisampled=ms&&post&&(this.hdr?this.msHdr:this.msColor)?this.multisample(w,h):null
+  this.msaa=!!this.multisampled
+  this.targetBytes=this.targets.reduce((n,t)=>n+t.w*t.h*(t.ms?4:1)*(t.rgb?(this.hdr?12:8):4),0)
  }
  bind(t){
   const gl=this.gl
@@ -194,6 +221,7 @@ export class GLBackend {
   if(frame.cast){
     this.bind(this.shadow)
     this.drawPass(batch,CAST,'shadow')
+    this.portraits?.draw(null,'shadow')
   }
   this.texture(0,this.sourceTex[0]);this.texture(1,this.sourceTex[1]);this.texture(2,this.shadow.depth)
   this.texture(4,this.materials[0]||this.sourceTex[0]);this.texture(5,this.materials[1]||this.sourceTex[0])
@@ -205,11 +233,17 @@ export class GLBackend {
     this.uniforms(frame.main)
   }
   this.texture(3,this.reflection.rgb)
-  this.bind(this.main)
-  this.drawPass(batch,MAIN,'world');this.screen('sky')
+  this.bind(this.multisampled||this.main)
+  this.drawPass(batch,MAIN,'world');this.portraits?.draw(null,'solid');this.screen('sky')
   gl.enable(gl.BLEND);gl.depthMask(false)
-  this.drawPass(batch,BLEND,'blend')
+  this.portraits?.draw(null,'glass');this.drawPass(batch,BLEND,'blend')
   gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST)
+  if(this.multisampled){
+    // Identical sample formats and dimensions are required for the depth blit.
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,this.main.fb)
+    gl.blitFramebuffer(0,0,this.w,this.h,0,0,this.w,this.h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST)
+    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT])
+  }
   if(this.main.rgb){
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     this.texture(0,this.main.rgb);this.texture(1,this.main.depth)

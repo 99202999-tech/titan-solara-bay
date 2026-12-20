@@ -1,3 +1,4 @@
+import {decodeFace} from '../assets/face-format.js'
 import {RoadNet} from './roads.js'
 import {Terrain} from './terrain.js'
 import {Plan} from './plan.js'
@@ -33,6 +34,14 @@ function init(){
 }
 const moduleAt=path=>import(path)
 self.onmessage=async({data})=>{
+ if(data.type==='avatar'){
+    const {serial}=data
+    try{
+       const mesh=await decodeFace(data.source)
+       self.postMessage({type:'avatar',serial,mesh},buffers(mesh))
+    }catch{self.postMessage({type:'avatar',serial,mesh:null})}
+    return
+ }
  if(data.type==='cast'){
    const {style,fine,key}=data
    try{

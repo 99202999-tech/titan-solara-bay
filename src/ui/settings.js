@@ -54,7 +54,7 @@ function settingsBody(p,which){
     ${T('dynamic','Dynamic resolution','Adjusts render resolution in demanding scenes.')}
     ${O('goal','Target FPS',[30,45,60,75,90,120,144])}
     ${R('scale','Max render scale',40,100,5,'%','Up to 1920 × 1080 with the original aspect ratio.')}
-    ${O('aa','Anti-aliasing',[['Off','Off'],['FXAA','FXAA'],['SSAA','SSAA up to 1.33×']])}
+    ${O('aa','Anti-aliasing',[['Off','Off'],['FXAA','FXAA'],['MSAA','MSAA 4×'],['MSAA+FXAA','MSAA 4× + FXAA'],['SSAA','SSAA up to 1.33×']])}
     ${O('meter','Performance overlay',[[0,'Off'],[1,'FPS'],[2,'Detailed']],'Cycle views in game with '+esc(keyLabel(c.bindings.perf))+'.')}
     <div class="p-actions">${btn('fullscreen','Fullscreen','fullscreen')}${btn('s-tab:test','Benchmark','monitor')}</div>`
  }
@@ -65,6 +65,7 @@ function settingsBody(p,which){
     ${R('relief','Surface detail',0,140,1,'%')}
     ${R('traffic','Traffic',0,120,1,'')}
     ${R('people','Pedestrians',0,140)}
+    ${T('portraits','Detailed faces · experimental','Streams new facial animation on High and above. Available for select characters.')}
     ${T('fineHair','Pier close-ups · experimental','Adds sculpted hair and finer facial hair in the pier conversation. Requires High or above, or Custom with model detail of at least 1.28×.')}
     ${section('Lighting and effects')}
     ${O('shadow','Dynamic shadows',[[0,'Off'],[512,'512 px'],[1024,'1024 px'],[2048,'2048 px'],[3072,'3072 px'],[4096,'4096 px']])}

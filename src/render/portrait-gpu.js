@@ -56,7 +56,9 @@ export class PortraitGPU{
        for(const glass of [false,true]){
           const kind=glass?'glass':'solid',label=kind+format
           const fragment={module,entryPoint:'fs',targets:[{format,blend:glass?blend:undefined}]}
-          add(label,{label,layout,vertex,fragment,depthStencil:{...depthStencil,depthWriteEnabled:!glass}})
+          const desc={label,layout,vertex,fragment,depthStencil:{...depthStencil,depthWriteEnabled:!glass}}
+          add(label,desc)
+          add(label+'4',{...desc,multisample:{count:4}})
        }
      }
    }
@@ -115,7 +117,7 @@ export class PortraitGPU{
  draw(entries,pass,kind){
    const glass=kind==='glass',shadow=kind==='shadow'
    const format=this.b.hdr?'rgba16float':this.b.format
-   pass.setPipeline(this.pipes[shadow?kind:kind+format])
+   pass.setPipeline(this.pipes[shadow?kind:kind+format+(this.b.msaa?'4':'')])
    pass.setBindGroup(0,this.b.normal.bind)
    for(const e of entries){
       const n=glass?e.count-e.solid:e.solid

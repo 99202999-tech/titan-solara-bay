@@ -8,7 +8,7 @@ import {PortraitGL} from './portrait-gl.js'
 import {decodeFace} from '../assets/face-format.js'
 
 const {sin,cos,hypot}=Math
-const slots=new Set([12])
+const slots=new Set([12,0])
 export const castEnabled=cfg=>cfg.portraits&&cfg.detail>=1.28&&['High','Ultra','Extreme','Cinematic','Custom'].includes(cfg.preset)
 
 export function directExpression(data,root,h,actor,day){
@@ -77,11 +77,12 @@ export class Portraits {
    const image=bytes=>createImageBitmap(new Blob([bytes],{type:'image/png'}),
       {premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'none'})
    const textures=[]
+   let finished=false
    try{
       const [pipe,mesh,...maps]=await Promise.all([this.init,
          read('face.bin').then(source=>this.models.world.decodeCast?this.models.world.decodeCast(source):decodeFace(source)),
          ...['skin.png','detail.png'].map(file=>read(file).then(image).then(bitmap=>{
-            if(this.closed){bitmap.close();throw Error('Closed scene')}
+            if(finished||this.closed){bitmap.close();throw Error('Closed scene')}
             textures.push(bitmap);return bitmap
          }))])
       if(this.closed)return null
@@ -93,6 +94,7 @@ export class Portraits {
       this.loaded.set(style,asset)
       return asset
    }finally{
+     finished=true
      for(const bitmap of textures)bitmap.close()
    }
  }

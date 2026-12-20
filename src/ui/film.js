@@ -29,7 +29,7 @@ export function openFilm(a,stage,replay=false){
  const origin=document.activeElement
  if(replay)a.panels.root.hidden=true
  const frame=new ShotList(sim,stage),scene=frame.scene
- a.models.prepareCast(frame.actors,stage)
+ const cast=a.models.prepareCast(frame.actors,stage)
  a.state='film'
  controls.clear();controls.unlockPointer()
  a.hud.root.hidden=true;a.monitor.hide()
@@ -62,7 +62,7 @@ export function openFilm(a,stage,replay=false){
  const el=k=>root.querySelector('.film-'+k)
  const sub=el('captions'),choice=el('pick'),card=el('card'),hold=el('hold'),ccBtn=el('cc'),pause=el('pause')
  let index=-1,line,paused=false,prev=0,raf=0,nextFrame=0,spoken=false,hasVoice=false,age=0,endAt=0,focused=-1,ready=false
- let loading=replay
+ let loading=replay||Boolean(cfg.portraits&&cfg.detail>=1.28)
  const ctl=a.film={frame,replay,get line(){return line},get paused(){return paused},key,toggle,close}
  function captions(){
    el('auto').innerText=cfg.autoDialogue?'Auto':'Manual'
@@ -266,7 +266,10 @@ export function openFilm(a,stage,replay=false){
  if(replay){
     el('leave').onclick=()=>close(false)
     root.classList.add('is-loading')
-    Promise.all([a.stream.warm(stage.x,stage.z),a.models.props.loadScene(stage)])
+    Promise.all([a.stream.warm(stage.x,stage.z),a.models.props.loadScene(stage),cast])
       .then(begin).catch(e=>{if(a.film===ctl){close(false);a.fail(e)}})
+ }else if(loading){
+    root.classList.add('is-loading')
+    Promise.race([cast,new Promise(ok=>setTimeout(ok,2450))]).then(begin)
  }else begin()
 }

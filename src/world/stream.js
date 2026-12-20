@@ -52,7 +52,7 @@ export class Stream {
  constructor(renderer){
   this.r=renderer;this.roads=new RoadNet()
   this.worker=new Worker('./worker.js',{type:'module',name:'TITAN • World'})
-  this.prepared=new Map();this.base=new Map();this.gpu=new Map();this.upgrades=new Map();this.uploads=[]
+  this.prepared=new Map();this.serial=0;this.portraits=new Map();this.base=new Map();this.gpu=new Map();this.upgrades=new Map();this.uploads=[]
   this.horizon=new Horizon();this.visibleTiles=[]
   this.busy=false;this.ticket=0;this.nextUpdate=0;this.time=0;this.occluded=0
  }
@@ -60,7 +60,10 @@ export class Stream {
   return new Promise((resolve,reject)=>{
     this.worker.onerror=evt=>{this.busy=false;reject(Error(evt.message||'World worker'))}
     this.worker.onmessage=({data})=>{
-     if(data.type==='cast'){
+     if(data.type==='avatar'){
+      this.portraits.get(data.serial)?.(data.mesh)
+      this.portraits.delete(data.serial)
+    }else if(data.type==='cast'){
       this.prepared.get(data.key)?.(data.parts)
       this.prepared.delete(data.key)
     }else if(data.type==='height'){
@@ -86,6 +89,13 @@ export class Stream {
     }
     this.worker.postMessage({type:'init'})
   })
+ }
+ decodeCast(source){
+   const serial=++this.serial
+   return new Promise(resolve=>{
+      this.portraits.set(serial,resolve)
+      this.worker.postMessage({type:'avatar',source,serial},[source])
+   })
  }
  audition(style,fine,key,receive){
    if(this.prepared.has(key))return
@@ -205,6 +215,8 @@ export class Stream {
  }
  dispose(){
   this.worker.terminate();this.prepared.clear()
+  for(const resolve of this.portraits.values())resolve(null)
+  this.portraits.clear()
   for(const list of [this.gpu,this.upgrades])for(const x of list.values())this.r.backend.free(x.mesh)
   this.r.backend.free(this.water);this.r.backend.free(this.major)
  }

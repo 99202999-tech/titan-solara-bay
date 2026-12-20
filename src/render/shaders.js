@@ -513,7 +513,7 @@ export function glsl(s) {
       .replace(/\b(vec[234]f|mat4x4f|i32|u32|f32)\b/g,t=>types[t])
       .replace(/\ba\.(position|nrm|colour|tex|r0|r1|r2|tint|accent|state)\b/g,'in_$1').replace(/\bv\.clip/g,'gl_Position').replace(/\bv\./g,'io_')
 }
-export function makeShader(name,gpu) {
+export function makeShader(name,gpu,msaa=false) {
  const shadow=name==='shadow',post=name==='post',screen=post||name==='sky'
  const vary=shadow?{}:screen?screenOut:outputs
  const vert=shadow?shadowVert:screen?screenVert:vertex
@@ -524,7 +524,10 @@ export function makeShader(name,gpu) {
    const input=screen?'':'struct Vert {\n'+table(attributes,(k,a,i)=>'@location('+i+') '+k+':'+a[0]+',')+'\n}\n'
    const output='struct Vary {\n@builtin(position) clip:vec4f,\n'+table(vary,(k,t,i)=>'@location('+i+') '+k+':'+t+',')+'\n}\n'
    const vs=header+input+output+'@vertex fn vs('+(screen?'@builtin(vertex_index) idx:u32':'a:Vert')+') -> Vary {\nvar v:Vary;'+vert+' v.clip.z=(v.clip.z+v.clip.w)*0.5;return v;\n}'
-   const fs=shadow?'':header+output+textureHelper(true,post)+'\n'+lib+'\n@fragment fn fs(v:Vary) -> @location(0) vec4f {\n'+frag+'\n}'
+   // The last argument of textureLoad is sample 0 for MS depth and mip 0 otherwise.
+   let textures=textureHelper(true,post)
+   if(post&&msaa)textures=textures.replace('texture_depth_2d','texture_depth_multisampled_2d')
+   const fs=shadow?'':header+output+textures+'\n'+lib+'\n@fragment fn fs(v:Vary) -> @location(0) vec4f {\n'+frag+'\n}'
    return {vs,fs}
  }
  const header='#version 300 es\nprecision highp float;\nprecision highp int;\nlayout(std140) uniform Global {\n'+table(fields,(k,t)=>types[t]+' '+k+';')+'\n} u;\n'

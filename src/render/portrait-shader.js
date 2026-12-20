@@ -136,12 +136,18 @@ fn cornea(N:vec3f,V:vec3f,grain:vec4f,vis:f32,fill:vec3f,keyLight:vec3f,practica
   let base:vec3f=pow(mix(iris,sclera,smoothstep(0.936,1.035,radius)),vec3f(2.2));
   let corner:f32=smoothstep(0.377,0.889,abs(g.x));
   let ao:f32=(1.0-corner*0.74)*(1.0-0.62*smoothstep(-1.6,3.8,xy.y))*(0.68+0.32*vis);
-  let R:vec3f=reflect(-V,N);
+  let axis:vec3f=normalize((r.model*vec4f(D,0.0)).xyz);
+  let lens:vec3f=normalize(N+axis*0.117*(1.0-smoothstep(0.94,1.03,radius)));
+  let R:vec3f=reflect(-V,lens);
   let sky:vec3f=vec3f(0.056,0.072,0.103)*smoothstep(0.02,0.44,R.y);
   let sun:vec3f=pow(sat(dot(R,u.sun.xyz)),64.0)*keyLight*vis;
   let shine:f32=pow(sat(dot(R,practical)),133.0)+0.357*pow(sat(dot(R,normalize(practical+vec3f(0.27,0.6,0.51)))),425.0);
-  let gloss:vec3f=sun+vec3f(0.84,0.89,0.99)*shine+sky*(0.15+u.sun.w*0.85);
-  return (base*(fill+keyLight*sat(0.36+0.64*dot(N,u.sun.xyz))*(0.3+0.58*vis))+gloss)*ao;
+  let window:vec3f=normalize((r.model*vec4f(-0.427,0.223,-1.0,0.0)).xyz);
+  let lampAxis:vec3f=normalize((r.model*vec4f(0.32,-0.241,-1.0,0.0)).xyz);
+  let primary:f32=pow(sat(dot(R,window)),296.0)*(0.375+0.625*u.sun.w);
+  let secondary:f32=pow(sat(dot(R,lampAxis)),373.0);
+  let gloss:vec3f=sun+vec3f(0.84,0.89,0.99)*(shine+primary+0.44*secondary)+sky*(0.15+u.sun.w*0.85);
+  return base*(fill+keyLight*sat(0.36+0.64*dot(N,u.sun.xyz))*(0.3+0.58*vis))*ao+gloss*(0.65+0.35*ao);
 }
 `
 
@@ -164,7 +170,7 @@ const fragment=`
   let bounce:vec3f=mix(vec3f(0.48,0.34,0.25),vec3f(0.881,0.923,1.04),sat(0.54+N.y*0.48));
   let fill:vec3f=sky*bounce+lamp*0.25+vec3f(0.024,0.029,0.046);
   if(kind==1){
-    return vec4f(colourSpace(cornea(N,V,v.detail,vis,fill+lamp*0.65,keyLight,K)),1.0);
+    return vec4f(colourSpace(cornea(N,V,v.detail,vis,fill+lamp*1.21+vec3f(0.122,0.147,0.19),keyLight,K)),1.0);
   }
   let R:vec3f=reflect(-V,N);
   if(kind==7){
@@ -213,6 +219,10 @@ const fragment=`
   let transmission:vec3f=thin*vec3f(0.37,0.061,0.023)*sat(0.43-nl)*sat3(dot(-L,V))*day;
   let light:vec3f=fill*pow(max(0.004,ao),1.31)+(direct+softKey)*(0.398+0.602*ao)+transmission;
   var colour:vec3f=base*light*(1.0-metal*0.94);
+  if(kind==0){
+    let skylight:f32=(0.6+0.4*sat(N.y+0.21))*sqrt(ao);
+    colour=colour+base*skylight*(0.34*sky+vec3f(0.192,0.21,0.239)*power);
+  }
   var spec:f32=highlight(N,V,L,rough,index);
   if(kind==0){spec=spec*0.744+0.256*highlight(N,V,L,max(0.285,rough*0.63),index*0.65);}
   let fres:f32=sat3(1.0-max(0.0,dot(N,V)));
@@ -224,7 +234,12 @@ const fragment=`
     let halfDir:vec3f=normalize(V+L+vec3f(0.00001));
     let silk:f32=pow(sqrt(sat(1.0-sq(dot(halfDir,tangent)-0.154))),31.0);
     let cool:f32=pow(sqrt(sat(1.0-sq(dot(normalize(V+K),tangent)-0.12))),24.0);
-    colour=colour+ao*(keyLight*silk*vis*0.101+(sky+lamp*0.74)*cool*0.081);
+    if(kind==8){
+      let bitangent:vec3f=normalize(cross(N,tangent)+vec3f(0.00001));
+      let fibres:vec2f=vec2f(dot(v.local,bitangent)*0.58,dot(v.local,tangent)*0.04);
+      colour=colour*(0.838+0.331*pigment(fibres)+0.04*(pigment(3.43*fibres)-0.5));
+    }
+    colour=colour+ao*(keyLight*silk*vis*0.072+(sky+lamp*0.74)*cool*0.066);
   }
   return vec4f(colourSpace(colour),1.0);
 `
@@ -256,7 +271,7 @@ export function portraitProgram(gpu,shadow=false){
       v.clip.z=(v.clip.z+v.clip.w)*0.5;
       return v;
     }`
-    const fs=shadow?'':base+textureGPU+common+`@fragment fn fs(v:Profile) -> @location(0) vec4f {
+    const fs=shadow?'':base+textureGPU+common.replace('let inv:f32=inverseSqrt','let inv:f32=-inverseSqrt')+`@fragment fn fs(v:Profile) -> @location(0) vec4f {
       ${fragment}
     }`
     return {vs,fs}

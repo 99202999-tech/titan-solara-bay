@@ -1,3 +1,4 @@
+import {Portraits} from './portraits.js'
 import {wantsStrands} from '../assets/people-strands.js'
 import {outcrop,contactFrame} from '../world/grounding.js'
 import {drawPassenger,passengerShell} from './passengers.js'
@@ -21,7 +22,7 @@ export class Models {
  constructor(renderer,stream){
    this.r=renderer;this.world=stream;this.cache=new Map();this.rigs=new Map()
    this.temp=transform();this.child=transform();this.shades=new Map();this.personTmp={}
-   this.used=0;this.props=new Props(this);this.stones=new WeakMap()
+   this.used=0;this.props=new Props(this);this.portraits=new Portraits(this);this.stones=new WeakMap()
  }
  get(id,make){
   if(this.cache.has(id))return this.cache.get(id)
@@ -63,7 +64,8 @@ export class Models {
    }else this.rigs.set(key,parts.map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh)})))
  }
  prepareCast(actors,stage){
-   if(!this.world.audition||this.r.cfg.detail<1.28)return
+   const detailed=this.portraits.prepare(actors)
+   if(!this.world.audition||this.r.cfg.detail<1.28)return detailed
    for(const actor of actors){
       const style=actor.style
       for(const fine of [false,true]){
@@ -74,6 +76,7 @@ export class Models {
          })
       }
    }
+   return detailed
  }
  person(actor,priority=false,base=null){
    const {x,y,z,dir,action,phase,speed,style=0}=actor
@@ -94,7 +97,9 @@ export class Models {
    if(actor.cinema&&actor.gaze)aimGaze(style,frames,actor.gaze)
    const root=base||transform(x,y,z,0,-dir,0,actor.scale||1)
    const flags=MAIN|(d<78?CAST:0)
+   const real=actor.cinema&&this.portraits.pose(actor,root,frames.head)
    for(const p of this.rigs.get(id)){
+     if(real&&/^(head|lip|jaw|tail|iris[LR]|lid[LR]|brow[LR])$/.test(p.id))continue
      mat4.multiply(this.temp,root,frames[p.id])
      batch.instance(p.mesh,this.temp,flags,0xffffff,actor.accent||STYLES[style].accent,0,0,2)
    }
@@ -277,6 +282,7 @@ export class Models {
    this.station=sim.save?.radio??-1
    this.scenery(sim.time)
    const tr=sim.transfer
+   this.portraits.begin(cam.film)
    const frame=cam.film,spot=frame?.stage||meeting(sim)
    this.rider=frame?null:sim.passenger
    const crowdClear=!spot?.who?()=>true:p=>(p.x-spot.x)**2+(p.z-spot.z)**2>(frame?48:1.75)

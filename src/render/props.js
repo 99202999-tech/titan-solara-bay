@@ -60,15 +60,19 @@ export class Props{
    this.roots=transform()
  }
  dispose(){
-   this.abort.abort()
+   this.abort.abort();this.m.portraits?.dispose()
    this.loaded.clear()
+ }
+ async file(url){
+   const response=await fetch(url,{signal:AbortSignal.any([this.abort.signal,AbortSignal.timeout(24000)])})
+   if(!response.ok)throw Error('Missing asset '+url)
+   return response.arrayBuffer()
  }
  request(key){
    const memo=this.loaded.get(key)
    if(!key||memo||this.abort.signal.aborted)return memo
    if(this.pending.has(key)||this.retry.get(key)>performance.now())return null
-   const job=fetch('./models/'+key+'.glb',{signal:AbortSignal.any([this.abort.signal,AbortSignal.timeout(14000)])})
-     .then(res=>{if(!res.ok)throw Error('Missing model '+key);return res.arrayBuffer()})
+   const job=this.file('./models/'+key+'.glb')
      .then(bytes=>{
        if(this.abort.signal.aborted)return
        const map=readGLB(bytes),set={}

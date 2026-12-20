@@ -10,13 +10,14 @@ const log={}
 try{
  await go()
  await page.addScriptTag({content:code})
- const mode=await page.evaluate(([preset,gpu])=>window.dailies(preset,gpu),[preset,gpu])
+ const mode=await page.evaluate(opt=>window.dailies(...opt),[preset,gpu,!!process.env.PORTRAITS,process.env.AA])
  assert.equal(mode,gpu?'WebGPU':'WebGL 2')
  for(const entry of (process.argv.length>3?process.argv.slice(3):['pier.wide','pier.two','pier.detail','pier.face','pier.close','studio.portrait','live.guest','live.wheel'])){
     const [where,shot,h=17.51,player=0,mouth=.34,t=.84]=entry.split('.')
     const stat=await page.evaluate(params=>window.rush(...params),[where,shot,+h,+player,+mouth,+t])
     console.log(entry,JSON.stringify(stat));log[entry]=stat
     assert.deepEqual(stat.issues,[])
+    if(process.env.AA?.includes('MSAA'))assert.equal(stat.samples,4)
     assert.ok(!stat.err&&stat.focus>.05)
     await snap('rush-'+preset+(gpu?'-gpu-':'-')+entry)
  }

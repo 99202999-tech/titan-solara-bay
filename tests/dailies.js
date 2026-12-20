@@ -9,10 +9,11 @@ import {story} from '../src/game/story.js'
 import {Simulation} from '../src/game/game.js'
 import {ShotList} from '../src/game/shots.js'
 import {scenes} from '../src/game/cinema.js'
-window.dailies=async(preset,gpu)=>{
+window.dailies=async(preset,gpu,portraits=false,aa='')=>{
  const hw=probe(),cfg=preferences(hw,true)
  applyPreset(cfg,preset)
- cfg.dynamic=false;cfg.scale=100;cfg.backend=gpu?'WebGPU':'WebGL 2'
+ if(aa)cfg.aa=aa
+ cfg.portraits=portraits;cfg.dynamic=false;cfg.scale=100;cfg.backend=gpu?'WebGPU':'WebGL 2'
  const issues=[]
  const r=await Renderer.create(document.getElementById('scene'),cfg,hw,msg=>{issues.push(msg);console.error(msg)})
  await r.surfaces.ready;if(r.surfaces.error)throw Error(r.surfaces.error)
@@ -36,6 +37,10 @@ window.dailies=async(preset,gpu)=>{
     sim.player.style=style;sim.player.accent=null
     sim.time=46.62
     const frame=new ShotList(sim,stage)
+    if(portraits){
+      await models.portraits.prepare(frame.actors)
+      if(models.portraits.problem)throw Error(models.portraits.problem)
+    }
     frame.cut(line)
     frame.playing=true
     const cam=frame.sample(at,mouth,innerWidth/innerHeight)
@@ -49,7 +54,7 @@ window.dailies=async(preset,gpu)=>{
     r.frames=0
     models.draw(sim,cam,1/60)
     if(r.backend.device)await r.backend.device.queue.onSubmittedWorkDone()
-    return {fov:cam.fov,near:cam.near,eye:cam.eye.map(v=>+v.toFixed(2)),focus:+cam.focus.toFixed(2),issues,tri:r.batch.triangles,
+    return {samples:r.backend.msaa?4:1,targetMiB:+(r.backend.targetBytes/1048576).toFixed(2),portraits:models.portraits.queue.length,fov:cam.fov,near:cam.near,eye:cam.eye.map(v=>+v.toFixed(2)),focus:+cam.focus.toFixed(2),issues,tri:r.batch.triangles,
          err:r.backend.gl?.getError(),calls:r.backend.calls,MB:+(r.backend.ram/1e6).toFixed(2)}
  }
  return r.backend.name

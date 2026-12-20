@@ -14,18 +14,19 @@ export class GPUBackend {
   this.format=navigator.gpu.getPreferredCanvasFormat()
   this.sampler=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'})
  }
- async init(sources){
+ async init(sources,wantMS=false){
   const d=this.device
   d.pushErrorScope('validation')
   this.context.configure({device:d,format:this.format,alphaMode:'opaque'})
   const VF=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT
   const constants=this.constantLayout=d.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{type:'uniform'}}]})
-  const makeLayout=types=>d.createBindGroupLayout({entries:[
+  const makeLayout=(types,multi=false)=>d.createBindGroupLayout({entries:[
    {binding:0,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}},
-   ...types.map((sampleType,i)=>({binding:i+1,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType}}))
+   ...types.map((sampleType,i)=>({binding:i+1,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType,multisampled:multi&&sampleType==='depth'}}))
   ]})
   const resources=this.resourceLayout=makeLayout(['float','float','depth','float','float','float'])
   const postTextures=this.postLayout=makeLayout(['float','depth'])
+  this.msPostLayout=makeLayout(['float','depth'],true)
   const alloc=()=>{
     const buffer=d.createBuffer({size:uniformSize*4,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST})
     const bind=d.createBindGroup({layout:constants,entries:[{binding:0,resource:{buffer}}]})
@@ -40,6 +41,7 @@ export class GPUBackend {
     {arrayStride:INSTANCE,stepMode:'instance',attributes:vAttr.slice(4)}
   ]
   this.materials=[null,null]
+  this.descriptors={}
   this.hdrPipes={}
   this.pipes={}
   await Promise.all(programs.map(async name=>{
@@ -60,6 +62,7 @@ export class GPUBackend {
       }
       descriptor.fragment={module:d.createShaderModule({code:shader.fs}),entryPoint:'fs',targets:[target]}
     }
+    this.descriptors[name]=descriptor
     this.pipes[name]=await d.createRenderPipelineAsync(descriptor)
     if(!shadow&&!post){
       descriptor.fragment.targets[0].format='rgba16float'
@@ -68,7 +71,39 @@ export class GPUBackend {
   }))
   const error=await d.popErrorScope()
   if(error)throw Error(error.message)
+  if(wantMS)await this.buildMS()
   return this
+ }
+ msDescriptors(){
+   const d=this.device
+   const out={}
+   for(const name of ['world','sky','blend']){
+     const desc=this.descriptors[name]
+     const color=desc.fragment.targets[0]
+     const variant=format=>({...desc,label:name+' 4× '+format,
+       fragment:{...desc.fragment,targets:[{...color,format}]},multisample:{count:4}})
+     out[name]=variant(this.format)
+     out[name+'Hdr']=variant('rgba16float')
+   }
+   const layout=d.createPipelineLayout({bindGroupLayouts:[this.constantLayout,this.msPostLayout]})
+   const shader=makeShader('post',true,true)
+   const {fragment}=this.descriptors.post
+   out.post={...this.descriptors.post,label:'4× post',layout,
+      fragment:{...fragment,module:d.createShaderModule({code:shader.fs})}}
+   return out
+ }
+ async buildMS(){
+   const pipes={}
+   await Promise.all(Object.entries(this.msDescriptors()).map(async([name,descriptor])=>{
+     pipes[name]=await this.device.createRenderPipelineAsync(descriptor)
+   }))
+   this.msPipes=pipes
+ }
+ ensureMS(){
+   // When changing a preset with the game already running, prepare only the
+   // MS variants. The shadow map and planar mirror always use single samples.
+   if(!this.msPipes)this.msPipes=Object.fromEntries(Object.entries(this.msDescriptors())
+      .map(([name,descriptor])=>[name,this.device.createRenderPipeline(descriptor)]))
  }
  upload(levels,bc){
   const d=this.device
@@ -97,23 +132,26 @@ export class GPUBackend {
   if(!m||!this.meshes.delete(m))return
   m.vb.destroy();m.ib.destroy();this.ram-=m.bytes
  }
- target(w,h,color=true){
-  const alloc=format=>{
-    const t=this.device.createTexture({size:[w,h],format,usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING})
+ target(w,h,color=true,ms=false){
+  const alloc=(format,sampleCount=1,transient=false)=>{
+    const t=this.device.createTexture({size:[w,h],format,sampleCount,usage:GPUTextureUsage.RENDER_ATTACHMENT|(transient?0:GPUTextureUsage.TEXTURE_BINDING)})
     this.targets.push(t)
     return t.createView()
   }
-  return {rgb:color?alloc(this.hdr?'rgba16float':this.format):null,depth:alloc('depth24plus')}
+  const format=this.hdr?'rgba16float':this.format
+  return {rgb:color?alloc(format):null,depth:alloc('depth24plus',ms?4:1),multi:ms?alloc(format,4,true):null}
  }
- resize(w,h,shadow,res,post,hdr=false){
+ resize(w,h,shadow,res,post,hdr=false,ms=false){
   this.hdr=hdr&&post
+  this.msaa=ms&&post
+  if(this.msaa)this.ensureMS()
   this.targets.forEach(t=>t.destroy())
   this.targets=[]
   this.w=this.canvas.width=w;this.h=this.canvas.height=h
   this.shadow=this.target(shadow||1,shadow||1,false)
   this.reflection=this.target(Math.max(1,Math.floor(w*res)),Math.max(1,Math.floor(h*res)))
-  this.main=this.target(w,h,post)
-  this.targetBytes=this.targets.reduce((n,t)=>n+t.width*t.height*(t.format==='rgba16float'?8:4),0)
+  this.main=this.target(w,h,post,this.msaa)
+  this.targetBytes=this.targets.reduce((n,t)=>n+t.width*t.height*t.sampleCount*(t.format==='rgba16float'?8:4),0)
   this.refreshBindings()
  }
  setMaterial(i,levels){
@@ -127,16 +165,23 @@ export class GPUBackend {
   const maps=this.materials.map(t=>t?.createView()||shared[0])
   this.worldGroup=group(this.resourceLayout,[...shared,this.reflection.rgb,...maps])
   this.mirrorGroup=group(this.resourceLayout,[...shared,shared[0],...maps])
-  this.postGroup=this.main.rgb?group(this.postLayout,[this.main.rgb,this.main.depth]):null
+  this.postGroup=this.main.rgb?group(this.msaa?this.msPostLayout:this.postLayout,[this.main.rgb,this.main.depth]):null
  }
  start(encoder,t,output){
   const desc={colorAttachments:[]}
-  if(output)desc.colorAttachments.push({view:output,loadOp:'clear',storeOp:'store',clearValue:{r:0.35,g:0.65,b:0.82,a:1}})
+  if(output)desc.colorAttachments.push({view:t?.multi||output,resolveTarget:t?.multi?output:undefined,
+    loadOp:'clear',storeOp:t?.multi?'discard':'store',clearValue:{r:0.35,g:0.65,b:0.82,a:1}})
   if(t?.depth)desc.depthStencilAttachment={view:t.depth,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}
+  this.isMulti=!!t?.multi
   return encoder.beginRenderPass(desc)
  }
+ pipe(name){
+   if(this.isMulti)return this.msPipes[name+(this.hdr?'Hdr':'')]
+   if(name==='post'&&this.msaa)return this.msPipes.post
+   return this.hdr&&this.hdrPipes[name]||this.pipes[name]
+ }
  drawPass(pass,batch,flags,name){
-  pass.setPipeline(this.hdr&&this.hdrPipes[name]||this.pipes[name])
+  pass.setPipeline(this.pipe(name))
   pass.setVertexBuffer(1,this.instances)
   for(const g of batch.draws){
     if(!(g.flags&flags))continue
@@ -148,7 +193,7 @@ export class GPUBackend {
   }
  }
  screen(pass,name){
-  pass.setPipeline(this.hdr&&this.hdrPipes[name]||this.pipes[name]);pass.draw(3)
+  pass.setPipeline(this.pipe(name));pass.draw(3)
   this.calls++
  }
  render(batch,frame){
@@ -167,6 +212,7 @@ export class GPUBackend {
     const p=this.start(encoder,this.shadow)
     p.setBindGroup(0,this.normal.bind)
     this.drawPass(p,batch,CAST,'shadow')
+    this.portraits?.draw(p,'shadow')
     p.end()
   }
   if(frame.mirror){
@@ -180,7 +226,9 @@ export class GPUBackend {
   const main=this.start(encoder,this.main,this.main.rgb||screen)
   main.setBindGroup(0,this.normal.bind);main.setBindGroup(1,this.worldGroup)
   this.drawPass(main,batch,MAIN,'world')
+  this.portraits?.draw(main,'solid')
   this.screen(main,'sky')
+  this.portraits?.draw(main,'glass')
   this.drawPass(main,batch,BLEND,'blend')
   main.end()
   if(this.postGroup){

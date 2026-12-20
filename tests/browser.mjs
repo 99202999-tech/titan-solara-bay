@@ -39,6 +39,6 @@ export async function testBrowser({width=1280,height=720,gpu=false,dev=false,fla
    await page.goto(url+suffix)
    await page.evaluate(()=>document.fonts.ready)
  }
- async function snap(name){return page.screenshot({path:path.join(result,name+'.png'),animations:'disabled'})}
+ async function snap(name){return page.screenshot({path:path.join(result,name+'.png'),animations:'disabled',timeout:145000})}
  return {page,browser,go,snap,errors,warnings,requests,close:()=>browser.close()}
 }

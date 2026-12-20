@@ -1,0 +1,1692 @@
+[
+  {
+    "id": "asphalt_02",
+    "index": 0,
+    "meters": 3.0,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.354811,
+        0.352138,
+        0.331407
+      ],
+      "linear": [
+        0.116191,
+        0.114345,
+        0.101954
+      ],
+      "nxy": [
+        0.496766,
+        0.497876
+      ],
+      "height": 0.627199,
+      "roughness": 0.770315,
+      "ao": 0.720499,
+      "estimatedReliefMeters": 0.017825
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 86,
+          "bytes": 99714,
+          "sha256": "d1bc73107ae5fc29fac19c6cda5bd80decba11f4add39c9ab82e9101a0bee7e8",
+          "rmse": [
+            3.058,
+            2.785,
+            3.458
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 78,
+          "bytes": 120096,
+          "sha256": "4d7d1e58a2ae3a4ad2934c042f6d7684b8590783fee97cb35be75da3f10fc64d",
+          "rmse": [
+            4.194
+          ]
+        },
+        "p": {
+          "width": 384,
+          "height": 1152,
+          "quality": 65,
+          "bytes": 72906,
+          "sha256": "839555cb4c17785c67d37bde8d5413e8e4c94f38b43ee7ce3a127674f9decf7f",
+          "rmse": [
+            5.491
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 67,
+          "bytes": 300754,
+          "sha256": "a4f7e7f67d0b70dfd19d838bed3187957a92fe907b295ab6980ec297a1867824",
+          "rmse": [
+            5.701,
+            5.476,
+            6.003
+          ]
+        },
+        "n": {
+          "width": 1024,
+          "height": 2048,
+          "quality": 65,
+          "bytes": 529924,
+          "sha256": "56165440a00d765ef5292d9435c7c89a001c3c07716fc5d008fab661a7d0b2ed",
+          "rmse": [
+            5.591
+          ]
+        },
+        "p": {
+          "width": 640,
+          "height": 1920,
+          "quality": 61,
+          "bytes": 222420,
+          "sha256": "a2667f0dfbfd5b11858be75243e12ccd2a31985da2c39f346bde3d6912a62426",
+          "rmse": [
+            5.833
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 63,
+          "bytes": 1169182,
+          "sha256": "26d12703e67c98a81c0ae7db35c92e7d0b939163af64e47c4b8274f06b794731",
+          "rmse": [
+            5.912,
+            5.714,
+            6.228
+          ]
+        },
+        "n": {
+          "width": 2048,
+          "height": 4096,
+          "quality": 51,
+          "bytes": 1862550,
+          "sha256": "94134be0092881f544540646a0c844738533b09b3464920882a7ff9ae10d0b28",
+          "rmse": [
+            6.501
+          ]
+        },
+        "p": {
+          "width": 768,
+          "height": 2304,
+          "quality": 57,
+          "bytes": 304056,
+          "sha256": "9fcecfec0c1b207480f5fa2eeb67170daa8a847e9f15df3886d1cb62775a696a",
+          "rmse": [
+            6.113
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "clean_asphalt",
+    "index": 1,
+    "meters": 2.1,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.269547,
+        0.274069,
+        0.275485
+      ],
+      "linear": [
+        0.060331,
+        0.062303,
+        0.062913
+      ],
+      "nxy": [
+        0.499951,
+        0.499438
+      ],
+      "height": 0.423869,
+      "roughness": 0.660232,
+      "ao": 0.891583,
+      "estimatedReliefMeters": 0.009733
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 92,
+          "bytes": 46846,
+          "sha256": "5070028e5627f2f2ca896e2e1433a26d471bd9f5a1bf5386ea4dd5f35a04dbc2",
+          "rmse": [
+            1.972,
+            1.842,
+            1.934
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 95,
+          "bytes": 94608,
+          "sha256": "be939369435e9ef222867cf4559082b19826b2aa2975fdb467cff72d2dcf36ec",
+          "rmse": [
+            1.324
+          ]
+        },
+        "p": {
+          "width": 384,
+          "height": 1152,
+          "quality": 93,
+          "bytes": 63754,
+          "sha256": "f218a1afc523212440e7ad1db0961607dee97abf2f33b97cd3519d6946a47583",
+          "rmse": [
+            1.545
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 83,
+          "bytes": 154368,
+          "sha256": "33526df55e1918182a28e3ae09419053601451eed063e86ef6c091c8c897d6c6",
+          "rmse": [
+            3.467,
+            3.355,
+            3.466
+          ]
+        },
+        "n": {
+          "width": 1024,
+          "height": 2048,
+          "quality": 85,
+          "bytes": 321142,
+          "sha256": "2c4d810dbb9de9c9427ad510711beaa149f1559f73c279e247bd83107dd2f931",
+          "rmse": [
+            2.869
+          ]
+        },
+        "p": {
+          "width": 512,
+          "height": 1536,
+          "quality": 84,
+          "bytes": 54712,
+          "sha256": "d0c5ae2103d106f32950bd3b2bd6535a29e83e2b6bbfb6bb39325005b656f867",
+          "rmse": [
+            2.604
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 77,
+          "bytes": 760118,
+          "sha256": "2a5fe98eae96c5b092383fd9825b9e403e53662285566cda56e5369ffd2a3ab4",
+          "rmse": [
+            4.523,
+            4.459,
+            4.606
+          ]
+        },
+        "n": {
+          "width": 1536,
+          "height": 3072,
+          "quality": 80,
+          "bytes": 718310,
+          "sha256": "e6949450c4334b95e71bbfaafa45c008bbaf1d2bd2988f8e216148729b95188a",
+          "rmse": [
+            3.736
+          ]
+        },
+        "p": {
+          "width": 768,
+          "height": 2304,
+          "quality": 78,
+          "bytes": 104884,
+          "sha256": "52e7e35441653450de051c259d94facb819e2fa067e145e41dfc39e60580fb16",
+          "rmse": [
+            3.465
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "aerial_asphalt_01",
+    "index": 2,
+    "meters": 30.0,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.400895,
+        0.384025,
+        0.404288
+      ],
+      "linear": [
+        0.141926,
+        0.130372,
+        0.14468
+      ],
+      "nxy": [
+        0.498252,
+        0.498399
+      ],
+      "height": 0.579764,
+      "roughness": 0.775399,
+      "ao": 0.752762,
+      "estimatedReliefMeters": 0.209572
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 86,
+          "bytes": 74662,
+          "sha256": "c60eb6175e9caf0bd6e37fcb4534e4ee003a1f731c1bec57cc9fdd897b1bf114",
+          "rmse": [
+            2.873,
+            2.781,
+            3.101
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 90,
+          "bytes": 78736,
+          "sha256": "9ad3b929f63686a42964ed154ff5596d93369a4e7c8ac276b46bfe345baaf157",
+          "rmse": [
+            1.965
+          ]
+        },
+        "p": {
+          "width": 384,
+          "height": 1152,
+          "quality": 86,
+          "bytes": 51152,
+          "sha256": "d76217a86126b3faf2c62e79087a67851ecd45fa003cc44cd47dff6eea6a1c24",
+          "rmse": [
+            2.413
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 70,
+          "bytes": 263046,
+          "sha256": "925bf2c393860309618e41a255308e76774c47a72dfca334011969f5d0c349e3",
+          "rmse": [
+            5.397,
+            5.333,
+            5.584
+          ]
+        },
+        "n": {
+          "width": 1024,
+          "height": 2048,
+          "quality": 83,
+          "bytes": 295536,
+          "sha256": "7ceca7cfb2fc02a2910fdd5e147b27e9a324bc9581593b5046b01cb883ef24cb",
+          "rmse": [
+            3.087
+          ]
+        },
+        "p": {
+          "width": 640,
+          "height": 1920,
+          "quality": 75,
+          "bytes": 84036,
+          "sha256": "bbb09ceb77091966ef7eb6856139dedc15984c5d86b15920dd172b6cc8fa08dc",
+          "rmse": [
+            3.894
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 65,
+          "bytes": 1125336,
+          "sha256": "05be228ddefd57cbcb6cff269b6114936fbdeca01761d206b81f75178499017c",
+          "rmse": [
+            5.646,
+            5.554,
+            5.776
+          ]
+        },
+        "n": {
+          "width": 1536,
+          "height": 3072,
+          "quality": 82,
+          "bytes": 770930,
+          "sha256": "242dfeeb0e74b187f56cead9b363bf28db26209ba5f0f948ba77d545f59d0632",
+          "rmse": [
+            3.27
+          ]
+        },
+        "p": {
+          "width": 1024,
+          "height": 3072,
+          "quality": 64,
+          "bytes": 210066,
+          "sha256": "650bbce0f78122f01480903569a1b5f6daa0302c9dcf05cae9172657c94da034",
+          "rmse": [
+            4.406
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "concrete_pavement_02",
+    "index": 3,
+    "meters": 1.8,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.526114,
+        0.482389,
+        0.434153
+      ],
+      "linear": [
+        0.24498,
+        0.203866,
+        0.164277
+      ],
+      "nxy": [
+        0.499623,
+        0.499979
+      ],
+      "height": 0.628122,
+      "roughness": 0.784424,
+      "ao": 0.917298,
+      "estimatedReliefMeters": 0.010624
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 82,
+          "bytes": 65494,
+          "sha256": "348c90e55d9f3f322bc8b24a984cb963121242e8af9f6451b181c191299882e8",
+          "rmse": [
+            4.419,
+            3.556,
+            5.436
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 79,
+          "bytes": 98700,
+          "sha256": "4aa05598d27d7459c00d423d51aee6636385e8b9c7ea50cf10a92d0c5b513864",
+          "rmse": [
+            3.976
+          ]
+        },
+        "p": {
+          "width": 320,
+          "height": 960,
+          "quality": 84,
+          "bytes": 17530,
+          "sha256": "37e1522e32dc347febc66a05060488cb170bcdb7d7ba287ff287906b654f7701",
+          "rmse": [
+            2.376
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 75,
+          "bytes": 239998,
+          "sha256": "a54c1cca45c81c3245790cdb6c73a982bfc89ca6c41c5eec1eb73cce083cedfc",
+          "rmse": [
+            5.787,
+            4.933,
+            6.919
+          ]
+        },
+        "n": {
+          "width": 1024,
+          "height": 2048,
+          "quality": 65,
+          "bytes": 525524,
+          "sha256": "542ca557e31bdddd50796a2749117378b9b5d5cb5f962eba49bc04a29e416a62",
+          "rmse": [
+            5.712
+          ]
+        },
+        "p": {
+          "width": 576,
+          "height": 1728,
+          "quality": 78,
+          "bytes": 52582,
+          "sha256": "95141c8365059dfd96ce2945326c4f3a08e96ca81c1ce360bc8df5e69a9d4f5d",
+          "rmse": [
+            3.249
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 68,
+          "bytes": 821122,
+          "sha256": "39c0484f725f8323546688488ea99da35be6c5011dbbd5c31305c88826c27ba3",
+          "rmse": [
+            5.987,
+            5.338,
+            6.695
+          ]
+        },
+        "n": {
+          "width": 2048,
+          "height": 4096,
+          "quality": 55,
+          "bytes": 1958488,
+          "sha256": "f790623c276a8805d4fad853900866577c61dfb0ff161639e958e54552ec6db3",
+          "rmse": [
+            6.335
+          ]
+        },
+        "p": {
+          "width": 768,
+          "height": 2304,
+          "quality": 76,
+          "bytes": 102634,
+          "sha256": "ff5b8863540db5b2f825274cad3f337ad078c937d25194f00e84eb8d58dc5388",
+          "rmse": [
+            3.64
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "gravel_concrete",
+    "index": 4,
+    "meters": 2.12,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.578715,
+        0.517449,
+        0.453783
+      ],
+      "linear": [
+        0.302259,
+        0.238101,
+        0.180549
+      ],
+      "nxy": [
+        0.49886,
+        0.500982
+      ],
+      "height": 0.556859,
+      "roughness": 0.761027,
+      "ao": 0.625954,
+      "estimatedReliefMeters": 0.015297
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 80,
+          "bytes": 61172,
+          "sha256": "94b64110ca3883d8f155d125416c263baa517914fb5df9a4d503f7c0a21d0c15",
+          "rmse": [
+            4.226,
+            3.892,
+            4.589
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 76,
+          "bytes": 134690,
+          "sha256": "9392cf5e972c07a1b6ae27aef55b3fca8fbd2990d08dbdb04ef17924a20d1d34",
+          "rmse": [
+            4.656
+          ]
+        },
+        "p": {
+          "width": 384,
+          "height": 1152,
+          "quality": 81,
+          "bytes": 59368,
+          "sha256": "ad2916bb4c7f7d3ff57cf6f0a7492e721ac812bfe2283a6682fce7b8d2beae36",
+          "rmse": [
+            3.281
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 68,
+          "bytes": 257368,
+          "sha256": "2921341027b3fd28eb65ef6b935ac71e73921993f4a843b579290b5beb1b5f7a",
+          "rmse": [
+            5.775,
+            5.504,
+            6.108
+          ]
+        },
+        "n": {
+          "width": 896,
+          "height": 1792,
+          "quality": 68,
+          "bytes": 423592,
+          "sha256": "23b507cc9ce8780c132d959941fb03e065215cb99f9c79148feb4deefd3a28ff",
+          "rmse": [
+            5.287
+          ]
+        },
+        "p": {
+          "width": 576,
+          "height": 1728,
+          "quality": 66,
+          "bytes": 109054,
+          "sha256": "1ab8c14d661f3c048520b2d2612dca55ebb1708a025f10fe2d9be942e257327a",
+          "rmse": [
+            4.831
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 63,
+          "bytes": 1016144,
+          "sha256": "176e5f0fa64e937a4dd6137857416333e0a87f76ae3010276225f9384dc5ee08",
+          "rmse": [
+            5.935,
+            5.693,
+            6.228
+          ]
+        },
+        "n": {
+          "width": 1408,
+          "height": 2816,
+          "quality": 56,
+          "bytes": 803748,
+          "sha256": "d59789314cbb2cbb0e3631e7e8c7e4d92ae461c0f5694679fc0810f9d397d9da",
+          "rmse": [
+            5.984
+          ]
+        },
+        "p": {
+          "width": 768,
+          "height": 2304,
+          "quality": 59,
+          "bytes": 189574,
+          "sha256": "3be7a6d7d6db304220ebb74dd337b2135012693e42358b831c06d67cf5e13637",
+          "rmse": [
+            5.331
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "coast_sand_04",
+    "index": 5,
+    "meters": 3.94,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.36952,
+        0.328667,
+        0.249766
+      ],
+      "linear": [
+        0.119668,
+        0.094883,
+        0.057397
+      ],
+      "nxy": [
+        0.501152,
+        0.498471
+      ],
+      "height": 0.380812,
+      "roughness": 0.805669,
+      "ao": 0.744151,
+      "estimatedReliefMeters": 0.067594
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 80,
+          "bytes": 66890,
+          "sha256": "026e16e006f9c69d2085e00835c854164346b8d631def76d23f728fe59015686",
+          "rmse": [
+            4.424,
+            3.872,
+            5.291
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 75,
+          "bytes": 138682,
+          "sha256": "fba4799c75c4298c1ad6e996cfea5f476718438fb229c18ecaa63e3a61f9e66e",
+          "rmse": [
+            4.886
+          ]
+        },
+        "p": {
+          "width": 384,
+          "height": 1152,
+          "quality": 81,
+          "bytes": 51024,
+          "sha256": "4a0e2deb084b200cfa28961be0d24879297abe3a45fb6deb3d86c646735eac8b",
+          "rmse": [
+            3.012
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 68,
+          "bytes": 221992,
+          "sha256": "78268cf4ce90e6d3d7b5c48d8fa26e91805bae7cc630a4b587fe68e185b342e6",
+          "rmse": [
+            5.841,
+            5.381,
+            6.6
+          ]
+        },
+        "n": {
+          "width": 960,
+          "height": 1920,
+          "quality": 63,
+          "bytes": 490360,
+          "sha256": "4ddd83120158962cd839a705c39faad6c3f6f6f0bca51a9b40f29286a8050b55",
+          "rmse": [
+            5.758
+          ]
+        },
+        "p": {
+          "width": 576,
+          "height": 1728,
+          "quality": 64,
+          "bytes": 80138,
+          "sha256": "e693fd4794b61e992787a02b0e5a3bcfe5ea7eef52984fb1f450e2560c7e8980",
+          "rmse": [
+            4.394
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 63,
+          "bytes": 871202,
+          "sha256": "9b6a852c92db63eae1d54e007cebbeeced5173ea06387c61e59f24c14dd8c04e",
+          "rmse": [
+            6.033,
+            5.696,
+            6.565
+          ]
+        },
+        "n": {
+          "width": 1792,
+          "height": 3584,
+          "quality": 56,
+          "bytes": 1418452,
+          "sha256": "409b9eef2c2076b21399e8ae06321e0366e73e061d93138118ef6decf6fff72d",
+          "rmse": [
+            6.129
+          ]
+        },
+        "p": {
+          "width": 896,
+          "height": 2688,
+          "quality": 60,
+          "bytes": 194312,
+          "sha256": "70491e634a240da2bf390b68c4e5417dfa01e3880104fa73f37f34e97b9e9280",
+          "rmse": [
+            4.656
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "damp_beach_sand",
+    "index": 6,
+    "meters": 2.0,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.425403,
+        0.378444,
+        0.301618
+      ],
+      "linear": [
+        0.152571,
+        0.119238,
+        0.074851
+      ],
+      "nxy": [
+        0.499711,
+        0.499467
+      ],
+      "height": 0.496462,
+      "roughness": 0.942335,
+      "ao": 0.904385,
+      "estimatedReliefMeters": 0.010076
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 92,
+          "bytes": 39786,
+          "sha256": "8ac386640e3bfc4e6814bf834998f59cb3bc9cef99f505078c924680a5ee13ca",
+          "rmse": [
+            2.08,
+            1.791,
+            2.105
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 95,
+          "bytes": 78106,
+          "sha256": "8a20e997e876db45c82f677a166b96f8030f45e1a8c40267e5e6dbf6695b9447",
+          "rmse": [
+            1.261
+          ]
+        },
+        "p": {
+          "width": 384,
+          "height": 1152,
+          "quality": 93,
+          "bytes": 60106,
+          "sha256": "e41d5e24f2315d560e1805706dd04a5a1031d40fc12e79351800a57783dafc82",
+          "rmse": [
+            1.422
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 86,
+          "bytes": 146608,
+          "sha256": "71c43ec6bf35b126d00c9ef5f59bb51c3854ab6cacc975dea94163081f7f34c2",
+          "rmse": [
+            3.063,
+            2.753,
+            3.097
+          ]
+        },
+        "n": {
+          "width": 1024,
+          "height": 2048,
+          "quality": 88,
+          "bytes": 266182,
+          "sha256": "ed7eb9aac7cccd2868750de715259b399f1786e3e7ce295ceb3150979b7fddd6",
+          "rmse": [
+            2.294
+          ]
+        },
+        "p": {
+          "width": 512,
+          "height": 1536,
+          "quality": 85,
+          "bytes": 50520,
+          "sha256": "f6ae75f9670cb642b4e0786e9d0d3c3bc70f9f8e746e6f5a6bbe792e09a6facf",
+          "rmse": [
+            2.319
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 81,
+          "bytes": 723716,
+          "sha256": "957e892fb0f63ff08133663aac2fad46c22bec174e1f3b3062623e4b7b82ff5b",
+          "rmse": [
+            3.836,
+            3.634,
+            3.955
+          ]
+        },
+        "n": {
+          "width": 1408,
+          "height": 2816,
+          "quality": 84,
+          "bytes": 411050,
+          "sha256": "d58e7a5eec66831efa3703be48f2c6557f86b2ef3e1ef00cd118bedf0688c218",
+          "rmse": [
+            2.929
+          ]
+        },
+        "p": {
+          "width": 768,
+          "height": 2304,
+          "quality": 82,
+          "bytes": 130720,
+          "sha256": "c7ab9d213262a762b10b0a3bbe43be59cf685787bcf3b186d60c69ad077846e4",
+          "rmse": [
+            2.785
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "grass_ground",
+    "index": 7,
+    "meters": 2.51,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.430871,
+        0.377758,
+        0.242631
+      ],
+      "linear": [
+        0.159334,
+        0.119848,
+        0.04983
+      ],
+      "nxy": [
+        0.499835,
+        0.500069
+      ],
+      "height": 0.343521,
+      "roughness": 0.936726,
+      "ao": 0.797936,
+      "estimatedReliefMeters": 0.008626
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 82,
+          "bytes": 41532,
+          "sha256": "e131551be8b16861417afac37865705e994d2ab36920ac9b40b9be1e448b614c",
+          "rmse": [
+            5.24,
+            3.583,
+            3.696
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 75,
+          "bytes": 122834,
+          "sha256": "d99c6bd2d016ae7ddee495235d5c7c3c8fdddb8d3c4951da73f85cc9292e31d7",
+          "rmse": [
+            4.796
+          ]
+        },
+        "p": {
+          "width": 384,
+          "height": 1152,
+          "quality": 81,
+          "bytes": 62492,
+          "sha256": "bdac091e158c26ad9033ee42146e4fbda8d806f9998163db1dab35d80a190d53",
+          "rmse": [
+            3.407
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 77,
+          "bytes": 156008,
+          "sha256": "ef630ab347953db2553efe7c3e9126afdfd3a9717b3586dc310b88aac5a5208d",
+          "rmse": [
+            5.791,
+            4.465,
+            4.548
+          ]
+        },
+        "n": {
+          "width": 960,
+          "height": 1920,
+          "quality": 63,
+          "bytes": 484892,
+          "sha256": "f5dad6d828c16917c812718b97f112b32a28bbc912f4be6fb653dada96620ea2",
+          "rmse": [
+            5.789
+          ]
+        },
+        "p": {
+          "width": 576,
+          "height": 1728,
+          "quality": 65,
+          "bytes": 103888,
+          "sha256": "2e7e81242aceae7f0aab2cb47c30469baec2c7117fdd22b985485d5d30ec59eb",
+          "rmse": [
+            5.024
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 72,
+          "bytes": 682534,
+          "sha256": "cc09edc8627637284a4b4b0a28b862d45b97db13ae306271c7cba8231b119af7",
+          "rmse": [
+            5.833,
+            5.099,
+            5.233
+          ]
+        },
+        "n": {
+          "width": 1664,
+          "height": 3328,
+          "quality": 58,
+          "bytes": 1521890,
+          "sha256": "cbfd4ccc9d415311244069c506cab92c2401d88c3dab82dd5c03d140104ebd8f",
+          "rmse": [
+            6.047
+          ]
+        },
+        "p": {
+          "width": 896,
+          "height": 2688,
+          "quality": 60,
+          "bytes": 259200,
+          "sha256": "5ab38ef39fb95f2292b7dc3d48d9bddbc22aa9a75f69622f0c203bb0049e5852",
+          "rmse": [
+            5.318
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "aerial_rocks_02",
+    "index": 8,
+    "meters": 50.0,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.430743,
+        0.362711,
+        0.205003
+      ],
+      "linear": [
+        0.174651,
+        0.123737,
+        0.052882
+      ],
+      "nxy": [
+        0.500019,
+        0.499428
+      ],
+      "height": 0.559423,
+      "roughness": 0.816509,
+      "ao": 0.782745,
+      "estimatedReliefMeters": 2.320598
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 86,
+          "bytes": 92196,
+          "sha256": "92d2cdabc12b07addada7d8abe857123b53748a89d35cc5bdcb19b210d05c4da",
+          "rmse": [
+            4.091,
+            3.266,
+            7.124
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 76,
+          "bytes": 138608,
+          "sha256": "f22844d2d971a76a7f63619afe0f4f5148d1d21339ff87f4afd412db0aee739e",
+          "rmse": [
+            4.533
+          ]
+        },
+        "p": {
+          "width": 384,
+          "height": 1152,
+          "quality": 69,
+          "bytes": 41004,
+          "sha256": "043a0504a3d7a869cc30ce0b2d5ab03937e9f8f4ba35f50f88efaacaa0d28e93",
+          "rmse": [
+            4.11
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 70,
+          "bytes": 211522,
+          "sha256": "0a527c690da9f9632f82b9c1dd7232ec8f747f5f63923d92e8d0aa1cefaeabd1",
+          "rmse": [
+            6.096,
+            5.406,
+            8.746
+          ]
+        },
+        "n": {
+          "width": 1024,
+          "height": 2048,
+          "quality": 66,
+          "bytes": 483592,
+          "sha256": "e2347316e05e68751f092787d279a81749193821bb41df184897f43decf8e0f0",
+          "rmse": [
+            5.352
+          ]
+        },
+        "p": {
+          "width": 704,
+          "height": 2112,
+          "quality": 66,
+          "bytes": 115048,
+          "sha256": "749d140eb1df4d6e2310a6da072613605c9971acb6b7dbfc2c24b952cb91c360",
+          "rmse": [
+            4.105
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 70,
+          "bytes": 810284,
+          "sha256": "bd11a810d66a8a1300bcc777831b7aa16c41f6638632fdbc82f2b21816644bad",
+          "rmse": [
+            5.651,
+            5.241,
+            7.901
+          ]
+        },
+        "n": {
+          "width": 1792,
+          "height": 3584,
+          "quality": 55,
+          "bytes": 1186484,
+          "sha256": "75f4f43f056d05a3ce968b099c052db817e1577b27f0b58d0c54013315c87e8e",
+          "rmse": [
+            6.019
+          ]
+        },
+        "p": {
+          "width": 1024,
+          "height": 3072,
+          "quality": 62,
+          "bytes": 203840,
+          "sha256": "64562c1b02f6565f91f2ea1fec4d9f33ea698964add7ea93a5b8ba4d134d83cf",
+          "rmse": [
+            4.06
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "white_stucco",
+    "index": 9,
+    "meters": 1.9981,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.843489,
+        0.82735,
+        0.814387
+      ],
+      "linear": [
+        0.680663,
+        0.651722,
+        0.629024
+      ],
+      "nxy": [
+        0.500014,
+        0.499961
+      ],
+      "height": 0.347121,
+      "roughness": 0.880679,
+      "ao": 0.982851,
+      "estimatedReliefMeters": 0.00493
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 93,
+          "bytes": 28642,
+          "sha256": "9ef028e95a61515816cb2c9986f10f861112ba9e1385b05b1b23958e83d4ab33",
+          "rmse": [
+            1.568,
+            1.572,
+            1.71
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 93,
+          "bytes": 142678,
+          "sha256": "49e088ba9063411de92df56a8d3e8468e1563a3492621e51247b5e2ec3c8a8ba",
+          "rmse": [
+            1.589
+          ]
+        },
+        "p": {
+          "width": 384,
+          "height": 1152,
+          "quality": 94,
+          "bytes": 72040,
+          "sha256": "005a4b1549c607eb3ea043e4c59ee136f20a9e477bfcf530942794dad8bc7daf",
+          "rmse": [
+            1.366
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 86,
+          "bytes": 90890,
+          "sha256": "d9638e242afeeffb739d8a342f8558bb7512ec79306cfedbeab80904858da556",
+          "rmse": [
+            2.407,
+            2.413,
+            2.526
+          ]
+        },
+        "n": {
+          "width": 1024,
+          "height": 2048,
+          "quality": 83,
+          "bytes": 452608,
+          "sha256": "21e04e36ae9ce41787732b1bfd35b2fb09439e70e6536b6566beabcf750c08a6",
+          "rmse": [
+            3.246
+          ]
+        },
+        "p": {
+          "width": 512,
+          "height": 1536,
+          "quality": 82,
+          "bytes": 45488,
+          "sha256": "cfc9aa721fafe42c662ed24b3ce7ed33bd725997e4eb31b065755bb16f327521",
+          "rmse": [
+            2.629
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 79,
+          "bytes": 248796,
+          "sha256": "05261a1caf96ec7d89358f396632db8848cd561660b25354b0cf70f6f1b93255",
+          "rmse": [
+            2.976,
+            2.98,
+            3.113
+          ]
+        },
+        "n": {
+          "width": 1792,
+          "height": 3584,
+          "quality": 80,
+          "bytes": 1187856,
+          "sha256": "a8e44f9940a04b6e9b7c10c0b57234d5592d5ac32c7c60c03696ab747f750044",
+          "rmse": [
+            3.556
+          ]
+        },
+        "p": {
+          "width": 768,
+          "height": 2304,
+          "quality": 80,
+          "bytes": 100352,
+          "sha256": "a2e1e30e70fde25586d829e7880f56947821a7616c7766034380212fd6e2ab8b",
+          "rmse": [
+            2.734
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "brick_wall_005",
+    "index": 10,
+    "meters": 1.44,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.522469,
+        0.41782,
+        0.331717
+      ],
+      "linear": [
+        0.255573,
+        0.166697,
+        0.108823
+      ],
+      "nxy": [
+        0.503592,
+        0.499989
+      ],
+      "height": 0.43083,
+      "roughness": 0.793508,
+      "ao": 0.887225,
+      "estimatedReliefMeters": 0.026833
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 83,
+          "bytes": 68172,
+          "sha256": "2b9356c51c0c69ef555c36f96892d3bd3fbc45972447855e004bb92655461561",
+          "rmse": [
+            4.585,
+            3.515,
+            5.119
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 75,
+          "bytes": 106284,
+          "sha256": "5d8a5de2d9d314db4b71f7cf88a620435c1b6f567383d40b1cc05179dd0df926",
+          "rmse": [
+            4.587
+          ]
+        },
+        "p": {
+          "width": 384,
+          "height": 1152,
+          "quality": 80,
+          "bytes": 42640,
+          "sha256": "fa906cd7e63b65c6ac52cc8a05be6e16731107e3f311115545a23ec5c2345d17",
+          "rmse": [
+            2.799
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 77,
+          "bytes": 181778,
+          "sha256": "118b9ad997b946077b7d5af7a70d49656404e4fc383b16f5d8723195dd214695",
+          "rmse": [
+            4.928,
+            4.257,
+            5.437
+          ]
+        },
+        "n": {
+          "width": 1024,
+          "height": 2048,
+          "quality": 65,
+          "bytes": 332704,
+          "sha256": "bfee217713f3018ed240d5269da5f0698822212ab1a76ccb3b7b926cdfe770bd",
+          "rmse": [
+            5.075
+          ]
+        },
+        "p": {
+          "width": 640,
+          "height": 1920,
+          "quality": 67,
+          "bytes": 69422,
+          "sha256": "c75f8e3680926bd202a146fc9e45de4d9affb69d10b6c5e8d0a50abc3e8ba621",
+          "rmse": [
+            3.386
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 76,
+          "bytes": 608640,
+          "sha256": "0833a61dc25d416ed72d5ae952070a834685c2525ff5a3e09d648c4e3bc60421",
+          "rmse": [
+            4.722,
+            4.279,
+            5.006
+          ]
+        },
+        "n": {
+          "width": 2048,
+          "height": 4096,
+          "quality": 63,
+          "bytes": 1105994,
+          "sha256": "7803592b1093e54be6d96766352fa4468a5d31bda237929f8510c5ad8475852f",
+          "rmse": [
+            5.171
+          ]
+        },
+        "p": {
+          "width": 1024,
+          "height": 3072,
+          "quality": 72,
+          "bytes": 165354,
+          "sha256": "5de126dd41a5eb9f3fab63f7a1e537a40ebffc6cfdbb481d0feb055eb678e386",
+          "rmse": [
+            3.161
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "denim_fabric",
+    "index": 11,
+    "meters": 0.1,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.311154,
+        0.450573,
+        0.563227
+      ],
+      "linear": [
+        0.103542,
+        0.194381,
+        0.297821
+      ],
+      "nxy": [
+        0.499927,
+        0.500153
+      ],
+      "height": 0.354438,
+      "roughness": 0.808354,
+      "ao": 0.596623,
+      "estimatedReliefMeters": 0.000955
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 86,
+          "bytes": 80146,
+          "sha256": "21e6fb051ec544edb8b6b2f612aed677e623e52f467f25b5d26076692452a831",
+          "rmse": [
+            4.273,
+            2.757,
+            4.318
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 93,
+          "bytes": 83444,
+          "sha256": "71206c58b12089261f310e2468cdd8cb891b47b0a75b2aae4e9ec0d7bc721c2d",
+          "rmse": [
+            1.518
+          ]
+        },
+        "p": {
+          "width": 320,
+          "height": 960,
+          "quality": 87,
+          "bytes": 36262,
+          "sha256": "cf3c6da01d4145ab3f57cafa0e50c780ba579655cb7701b597be341ef8f1f3ee",
+          "rmse": [
+            2.165
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 68,
+          "bytes": 318056,
+          "sha256": "5794af2d01436317f41a65531553057763ba8f9f985a1615c05baa0df6c80931",
+          "rmse": [
+            7.632,
+            5.447,
+            7.569
+          ]
+        },
+        "n": {
+          "width": 896,
+          "height": 1792,
+          "quality": 88,
+          "bytes": 219958,
+          "sha256": "9eff3f2f0c7f30809c5fd7ca08385b7822f0698b503ce68c75ad650415d9b666",
+          "rmse": [
+            2.203
+          ]
+        },
+        "p": {
+          "width": 512,
+          "height": 1536,
+          "quality": 80,
+          "bytes": 65364,
+          "sha256": "98ac26441d622bd22af8e8387cd2ffce338986d53dd1cdf66e2cfb9fb61b2909",
+          "rmse": [
+            3.203
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 57,
+          "bytes": 1461318,
+          "sha256": "777fa6f7c8bb59186ae950e94693018bde5697fc0217943bb11e0a597ed2ec45",
+          "rmse": [
+            8.053,
+            6.367,
+            8.612
+          ]
+        },
+        "n": {
+          "width": 1408,
+          "height": 2816,
+          "quality": 82,
+          "bytes": 407042,
+          "sha256": "c79865daf42e711d7c6e28321ade4154a8de231bbce4e26959e82642d18a4622",
+          "rmse": [
+            3.108
+          ]
+        },
+        "p": {
+          "width": 768,
+          "height": 2304,
+          "quality": 64,
+          "bytes": 105412,
+          "sha256": "aadcc6bc77b0775caa5aa9709df32512e18e032d76c4ba4da284f21ff7db45ee",
+          "rmse": [
+            4.526
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "fabric_leather_01",
+    "index": 12,
+    "meters": 0.4,
+    "sourcePixels": 2048,
+    "mean": {
+      "srgb": [
+        0.493535,
+        0.329786,
+        0.233588
+      ],
+      "linear": [
+        0.211628,
+        0.091615,
+        0.046733
+      ],
+      "nxy": [
+        0.499983,
+        0.500056
+      ],
+      "height": 0.31581,
+      "roughness": 0.644709,
+      "ao": 0.37507,
+      "estimatedReliefMeters": 0.003303
+    },
+    "levels": {
+      "512": {
+        "c": {
+          "width": 512,
+          "height": 512,
+          "quality": 89,
+          "bytes": 40812,
+          "sha256": "1e0ad574016780d33861540f77ced2c0962dc70fb25446096d4336b77c4b6d75",
+          "rmse": [
+            2.456,
+            2.231,
+            2.381
+          ]
+        },
+        "n": {
+          "width": 512,
+          "height": 1024,
+          "quality": 91,
+          "bytes": 84512,
+          "sha256": "d25e1d994a3ba5420d25dc25d61241313e1875a84bdb1e20a7b1f4571e3dd961",
+          "rmse": [
+            1.938
+          ]
+        },
+        "p": {
+          "width": 320,
+          "height": 960,
+          "quality": 79,
+          "bytes": 34654,
+          "sha256": "74ce9d0d3f929ea5e67a7e2ea49b82df55990323efa9701cccc083370a8e4def",
+          "rmse": [
+            3.588
+          ]
+        }
+      },
+      "1024": {
+        "c": {
+          "width": 1024,
+          "height": 1024,
+          "quality": 78,
+          "bytes": 175274,
+          "sha256": "627bb06b51597e6e92757b537c65e20bdc92617d22b657472c0555d5c01c1504",
+          "rmse": [
+            4.507,
+            4.266,
+            4.506
+          ]
+        },
+        "n": {
+          "width": 896,
+          "height": 1792,
+          "quality": 83,
+          "bytes": 271478,
+          "sha256": "e9190f13748ea4421ebd271375b6c9a5a9adaf0f84f8e698c10070b9a09923ca",
+          "rmse": [
+            3.227
+          ]
+        },
+        "p": {
+          "width": 512,
+          "height": 1536,
+          "quality": 68,
+          "bytes": 85788,
+          "sha256": "9eaa8df32612a4252ac03aa7ea6f920c2320f20c326d651855ab74b782ccc49b",
+          "rmse": [
+            5.118
+          ]
+        }
+      },
+      "2048": {
+        "c": {
+          "width": 2048,
+          "height": 2048,
+          "quality": 70,
+          "bytes": 798770,
+          "sha256": "03c6b55cf5b8873877216c6860422ad4db4302c95b894fec4c89e84d10b14005",
+          "rmse": [
+            5.412,
+            5.24,
+            5.604
+          ]
+        },
+        "n": {
+          "width": 1536,
+          "height": 3072,
+          "quality": 80,
+          "bytes": 783372,
+          "sha256": "65d3d9491b1d176a0d3f8c43051607b2fa534dc2bed7fbd7fb2ae5318a98b46e",
+          "rmse": [
+            3.578
+          ]
+        },
+        "p": {
+          "width": 896,
+          "height": 2688,
+          "quality": 65,
+          "bytes": 352828,
+          "sha256": "102235317e2c4e742d9040bf27d2b8101970f4d1cbe7c32ad08d1e0d9ccf2432",
+          "rmse": [
+            5.439
+          ]
+        }
+      }
+    }
+  }
+]

@@ -7,7 +7,7 @@ import {GPUBackend} from './gpu.js'
 import {uniformSize,fields} from './shaders.js'
 import {makeTextures,Surfaces} from './textures.js'
 import {lightAt} from './lighting.js'
-import {AutoScale} from '../core/config.js'
+import {AutoScale,wantsMSAA,wantsFXAA} from '../core/config.js'
 function uniforms(){
  const data=new Float32Array(uniformSize)
  const obj={data}
@@ -31,7 +31,7 @@ export class Renderer {
        if(!adapter)throw Error('No compatible WebGPU adapter')
        const requiredFeatures=adapter.features.has('texture-compression-bc')?['texture-compression-bc']:[]
        const device=await adapter.requestDevice({requiredFeatures})
-       backend=await new GPUBackend(canvas,adapter,device).init(textures)
+       backend=await new GPUBackend(canvas,adapter,device).init(textures,wantsMSAA(cfg.aa))
        device.lost.then(info=>{if(info.reason!=='destroyed')failure(info.message||'GPU connection lost')})
        device.addEventListener('uncapturederror',event=>failure(event.error.message))
      }catch(e){
@@ -72,11 +72,12 @@ export class Renderer {
    const ceiling=Math.min(1920/ww,1080/hh)
    const scale=Math.min(ceiling,this.auto.scale*fxScale*Math.min(dpr,ceiling))
    const w=Math.max(4,Math.round(ww*scale/2)*2),h=Math.max(4,Math.round(hh*scale/2)*2)
-   const post=Boolean(cfg.hdr||cfg.ssr||cfg.dof||cfg.shafts||cfg.aa==='FXAA'||cfg.ao||cfg.bloom||cfg.blur||cfg.brightness!==100||cfg.contrast!==104||cfg.saturation!==106||cfg.vignette!==15)
-   const key=[w,h,cfg.shadow,cfg.reflection,post,cfg.hdr,ww,hh].join()
+   const ms=wantsMSAA(cfg.aa)
+   const post=Boolean(ms||cfg.hdr||cfg.ssr||cfg.dof||cfg.shafts||wantsFXAA(cfg.aa)||cfg.ao||cfg.bloom||cfg.blur||cfg.brightness!==100||cfg.contrast!==104||cfg.saturation!==106||cfg.vignette!==15)
+   const key=[w,h,cfg.shadow,cfg.reflection,post,cfg.hdr,ms,ww,hh].join()
    if(this.sizeKey===key&&!force)return
    this.sizeKey=key;this.width=ww;this.height=hh;this.w=w;this.h=h;this.post=post
-   this.backend.resize(w,h,cfg.shadow,cfg.reflection,post,cfg.hdr)
+   this.backend.resize(w,h,cfg.shadow,cfg.reflection,post,cfg.hdr,ms)
  }
  model(fn){
    const m=new Mesh()
@@ -148,7 +149,7 @@ export class Renderer {
    u.weather.set([l.rain,l.cover,cfg.flashes?l.flash:0,1])
    this.mirror=!!(cfg.reflection&&cam.mirror!==false)
    u.view.set([this.w,this.h,cfg.shadow?1/cfg.shadow:0,this.mirror?cfg.reflection:0])
-   u.fx.set([cfg.ao*.01,cfg.bloom*.01,cfg.aa==='FXAA'?1:0,cfg.reduced?0:cfg.blur*.01*clamp(1/(Math.max(dt,.001)*60),.25,2)])
+   u.fx.set([cfg.ao*.01,cfg.bloom*.01,wantsFXAA(cfg.aa)||wantsMSAA(cfg.aa)&&!this.backend.msaa?1:0,cfg.reduced?0:cfg.blur*.01*clamp(1/(Math.max(dt,.001)*60),.25,2)])
    u.lamp.set(lights.pos||[0,0,0,0]);u.axis.set(lights.axis||[0,0,0,0])
    u.params.set([cfg.draw,clamp(l.night*1.4+l.rain*.48),cfg.shadow>=2048?1:0,1])
    u.tone.set([cfg.brightness*.01,cfg.saturation*.01,cfg.vignette*.01,cfg.contrast*.01]);u.misc.set([near,lights.damage||0,0,0])

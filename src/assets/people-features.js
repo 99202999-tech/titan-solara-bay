@@ -134,10 +134,11 @@ export function skinSurface(m,s,p){
   }
   const stubble=p.style===0||p.style===2||p.style===4||p.style===7
   const beard=p.style===12||p.style===8
+  let foundation=!!s.fineHair
   const whiskers=(x,y)=>{
     const shoulder=9+max(0,x-13)*.77+max(0,x-46)*.51-y
     const falloff=beard?9.8:23
-    if(!s.fineHair)return clamp(shoulder/falloff)
+    if(!foundation)return clamp(shoulder/falloff)
     const growth=shoulder+1.23*sin(.251*x)+.67*cos(.39*y+.61*x)
     return ease(-6,falloff+5,growth)
   }
@@ -179,7 +180,7 @@ export function skinSurface(m,s,p){
     if(beard||stubble){
       const strength=whiskers(u,y)
       const grain=.031*sin(u*1.34+.48*y)+.018*cos(u*2.05-.13*y)
-      const coverage=s.fineHair?beard?.76:.222:beard?.885:p.style===7?.224:p.style===0?.354:.311
+      const coverage=foundation?beard?.76:.222:beard?.885:p.style===7?.224:p.style===0?.354:.311
       c=blend(c,beard?hair:0x281a28,(coverage+grain)*strength)
     }
     const softness=.0085*sin(.94*x+.67*y)*sin(.43*y-.71*x)
@@ -203,6 +204,8 @@ export function skinSurface(m,s,p){
     return points
   })
   surface(m,rows,s.skin,0,true,null,3)
+  // Dialogue attachments use fixed sockets and stay identical for both grooms.
+  foundation=false
   return {at,colorAt,shape}
 }
 
