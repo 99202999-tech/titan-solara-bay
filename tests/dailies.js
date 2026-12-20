@@ -25,9 +25,9 @@ window.dailies=async(preset,gpu)=>{
  save.intro=true;save.choices={trust:'rafa',chair:'invite',isa:'witness',ending:'open'}
  const sim=new Simulation(s,cfg,save)
  sim.drawExtras=(models,c)=>fx.draw(models,sim,c,1/60)
- for(const n of ['arcade','rescue','camera','horizonte','radio'])models.props.request(n)
+ for(const n of ['arcade','rescue','camera','horizonte','radio','stage'])models.props.request(n)
  await Promise.all([...models.props.pending.values()])
- if(models.props.loaded.size!==5)throw Error('Missing props')
+ if(models.props.loaded.size!==6)throw Error('Missing props')
  let last=''
  window.rush=async(id,shot,h,style,mouth,at)=>{
     const stage=story.flatMap(j=>j.steps).find(st=>st.id===id)

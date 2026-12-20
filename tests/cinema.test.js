@@ -5,6 +5,8 @@ import {story,routeFor,crew} from '../src/game/story.js'
 import {scenes,applies,decisionKeys,cleanChoices,clipFor,endText} from '../src/game/cinema.js'
 import {ShotList} from '../src/game/shots.js'
 import {fresh,normalize} from '../src/game/profile.js'
+import {Mesh} from '../src/core/mesh.js'
+import {equipment} from '../src/assets/evidence.js'
 import {readGLB} from '../src/core/glb.js'
 import {game} from './fixture.js'
 
@@ -111,7 +113,7 @@ test('Existing v3 trips preserve their destination when new scenes are inserted'
   }
 })
 test('Local Blender files keep all required separately animated parts',()=>{
- const models={horizonte:['recorder','mic','vu','spool'],radio:['radio','radioDial','radioNeedle','cassette','cassetteSpool'],
+ const models={stage:['stage','stageDistant','stageYoke','stageSpot','stageKeys','stageGuitar'],horizonte:['recorder','mic','vu','spool'],radio:['radio','radioDial','radioNeedle','cassette','cassetteSpool'],
    rescue:['bollard','divemask','lantern','lifering'],camera:['camera','flash','roll','lens'],arcade:['arcade','arcadeStick']}
  for(const [name,nodes] of Object.entries(models)){
     const bytes=readFileSync('public/models/'+name+'.glb')
@@ -120,3 +122,114 @@ test('Local Blender files keep all required separately animated parts',()=>{
     for(const n of nodes)assert.ok(model.get(n)?.length>9,n)
  }
 })
+
+test('Evidence furniture is lightweight, has finite vertices and sits around the on-foot marks',()=>{
+   for(const stage of stages){
+     if(stage.id==='pier')continue
+     const m=new Mesh()
+     equipment(m,stage.id)
+     assert.ok(m.length>300&&m.length<12000,stage.id)
+     for(let i=0;i<m.count;i++){
+        const [x,y,z]=m.f.subarray(i*7,i*7+3)
+        assert.ok(Math.abs(x)<.66&&Math.abs(z)<.55&&y>-.01&&y<1.78,stage.id)
+     }
+   }
+})
+
+import {meeting,avoidEncounter,touchMeeting,evidenceAt,siteFor,tickMeeting} from '../src/game/meeting.js'
+import {distance,localPoint} from '../src/core/math.js'
+
+test('After a conversation people and their gear stay in place until the player leaves',()=>{
+  const sim=game('story',{people:0,traffic:0})
+  const {jobs}=sim
+  jobs.next()
+  const rafa=jobs.stage
+  assert.equal(rafa.who,'rafa')
+  const taxi=sim.vehicles.find(v=>v.key==='cab'&&distance(v,rafa)<14)
+  assert.ok(taxi&&taxi.owner==='public'&&!taxi.hidden)
+  assert.ok(!sim.walls.circle(taxi.x,taxi.z,taxi.y,.88,1.3),'Taxi fits its spot')
+  sim.moveTo(null,localPoint(rafa,1.41,.4,rafa.rot))
+  jobs.update(.1,{})
+  assert.ok(jobs.action())
+  jobs.next()
+  assert.equal(jobs.stage.type,'gate')
+  tickMeeting(sim)
+  assert.equal(meeting(sim),rafa)
+  assert.ok(touchMeeting(sim,rafa.x,rafa.z,sim.player.y,.28))
+  sim.player.x+=86
+  tickMeeting(sim)
+  assert.equal(meeting(sim),undefined)
+  assert.equal(touchMeeting(sim,rafa.x,rafa.z,sim.player.y,.28),null)
+})
+test('Witness marks, visitors and tables match their collision shapes at every location',()=>{
+   const sim=game('sandbox',{people:0,traffic:0})
+   sim.save.choices={chair:'invite',isa:'witness'}
+   for(const stage of stages){
+     sim.goodbye={stage}
+     const furniture=evidenceAt(stage),y=sim.floorAt(stage.x,stage.z)
+     const visitors=siteFor(sim,stage).visitors
+     assert.equal(visitors.length,stage.id==='live'?2:0)
+     for(const pos of [stage,furniture,...visitors]){
+       assert.ok(touchMeeting(sim,pos.x,pos.z,y,.28),stage.id)
+       assert.ok(touchMeeting(sim,pos.x+.29,pos.z,y,.91),stage.id)
+       assert.ok(!touchMeeting(sim,pos.x,pos.z,y+5,.9))
+       Object.assign(sim.player,{x:pos.x,z:pos.z,y,swimming:false,vx:1,vz:1,speed:Math.SQRT2})
+       avoidEncounter(sim)
+       assert.ok(distance(sim.player,pos)>.27,stage.id)
+       assert.ok(!touchMeeting(sim,sim.player.x,sim.player.z,y,.26),stage.id)
+     }
+     const spot=localPoint(stage,.42,1.69,stage.rot)
+     assert.ok(!touchMeeting(sim,spot.x,spot.z,y,.28),stage.id)
+   }
+})
+test('Speaker posture survives silence between words and gaze follows the actor taking a turn',()=>{
+   const sim=game('story',{people:0,traffic:0})
+   const stage=stages.find(st=>st.id==='pier')
+   const shot=new ShotList(sim,stage)
+   shot.cut(shot.scene.lines.find(l=>l.who==='rafa'))
+   shot.sample(.36,.8)
+   shot.sample(.04,0)
+   assert.equal(shot.actors[0].action,'talk')
+   assert.equal(shot.actors[0].mouth,0)
+   assert.ok(shot.actors[0].speaking>.9)
+   for(const actor of shot.actors){
+      assert.ok(actor.gaze.every(Number.isFinite))
+      assert.ok(actor.gaze[2]<-1.6&&Math.abs(actor.gaze[0])<.3)
+   }
+   shot.cut(shot.scene.lines.find(l=>l.who==='alex'))
+   shot.sample(.31,.6)
+   assert.ok(shot.actors[1].speaking>.9)
+   assert.ok(shot.actors[0].speaking<.1)
+})
+
+
+import {availableScenes,lookupScene,playback} from '../src/game/replay.js'
+test('The case file allows replays without touching the actual line of inquiry',()=>{
+ const sim=game('story',{people:0,traffic:0})
+ const state=sim.snapshot()
+ assert.deepEqual(story.flatMap(j=>availableScenes(state,j)),[])
+ assert.equal(lookupScene(state,'pier'),undefined)
+ assert.equal(lookupScene({...state,trip:{id:'story-0',step:1}},'pier'),undefined)
+ const mark=lookupScene({...state,trip:{id:'story-0',step:2}},'pier')
+ assert.equal(mark.id,'pier')
+ assert.equal(lookupScene(state,'live'),undefined)
+ const complete={...state,story:19}
+ assert.deepEqual(story.flatMap(j=>availableScenes(complete,j)),stages)
+ for(const st of stages){
+    const movie=playback(sim,st),shot=new ShotList(movie,st)
+    assert.equal(shot.actors[0].role,st.who)
+    movie.save.choices.trust='mira'
+    movie.save.ending='open'
+    movie.player.style=3
+    movie.time+=45
+    movie.frame+=2465
+    movie.weather.hour=12
+    assert.deepEqual(sim.save.choices,{})
+    assert.equal(sim.save.ending,'')
+    assert.notEqual(sim.player.style,movie.player.style)
+    assert.notEqual(sim.time,movie.time)
+    assert.equal(movie.saveNow,undefined)
+    assert.equal(movie.emit,undefined)
+ }
+})
+

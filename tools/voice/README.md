@@ -5,6 +5,7 @@ The browser plays the finished recordings. All synthesis and editing happen loca
 ## Recordings
 
 - `cast.json` is the release script for 153 generated conversation lines. Each actor has a fixed voice in `casting.py`. The two Alex options have separate performances. The guest recording is outside the generation list, and its filename is reserved.
+- `PICKUPS` in `casting.py` records three sentences separately for clearer consonants. Both Alex voices separate “splice” from “sounds”, and Teo releases the final consonant of “walked”. The pauses in `dialogue.py` preserve the scene timings without changing the speed of the recordings.
 - `takes.json` is the script for the seven recordings from 1969. Dani's call is rendered and treated as one continuous transmission. The first edit is at the final hiss of “lights”, so the second fragment starts with “on the quay”. The last syllable of “one” trails off at the damaged cut.
 - `studio.py` creates the marine receiver, booth reflections, tape effects and switches. It gives young Teo a slightly brighter, faster delivery than the same speaker twenty years later.
 - `dialogue.py` sets pauses between individual sentences, applies light room reflections for in-person lines and a separate dispatch channel for radio calls. The target is −21 LUFS integrated, mono. Scene audio is Ogg Opus and the tape archive is Ogg Vorbis.

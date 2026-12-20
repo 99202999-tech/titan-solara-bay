@@ -5,7 +5,7 @@ import {paint} from '../world/plan.js'
 import {spawnVehicle} from './vehicles.js'
 import {MAX,cityWidth} from '../world/geo.js'
 import {isTunnel} from '../world/terrain.js'
-import {approachTo,stopLine,leaveCrossing,mustWait,Neighbours} from './traffic.js'
+import {approachTo,stopLine,leaveCrossing,mustWait,Neighbours,slideDriver} from './traffic.js'
 import {crossAt,shoulderEnd,crossingSpeed,pedestrianStep,passParked} from './traffic-walk.js'
 
 export function newPlayer(style=0){
@@ -146,6 +146,15 @@ function roadAhead(sim,p,min,max,behind=false,rng=sim.rng){
   return r
  }
  return null
+}
+// A short-lived proximity list keeps each driver's and walker's steering loop
+// local. The lookup distance includes room for movement between sensor ticks.
+function nearby(items,actor,radius,out){
+ out.length=0
+ for(const o of items){
+   if(o===actor||o.hidden||Math.abs(o.x-actor.x)>radius||Math.abs(o.z-actor.z)>radius)continue
+   if(Math.abs(o.y-actor.y)<4&&d2(o,actor)<radius*radius)out.push(o)
+ }
 }
 // Keep the outer westbound lane free during the guided drive. The initial
 // population is constructed immediately before Jobs starts the first mission.
@@ -462,7 +471,8 @@ export class Population {
    if(v.stunned>0){
      v.stunned-=dt
      v.vx=damp(v.vx,0,4.6,dt);v.vz=damp(v.vz,0,4.6,dt)
-     v.x+=v.vx*dt;v.z+=v.vz*dt;v.speed=0;v.brake=true;v.blocked+=dt
+     slideDriver(sim,v,dt)
+     v.speed=0;v.brake=true;v.blocked+=dt
      if(v.stunned<=0){
        const r=sim.roads.nearest(v.x,v.z,35)
        if(r){v.e=r.e;v.t=r.t;v.sign=Math.cos(v.dir-r.dir)>=0?1:-1}
@@ -893,7 +903,7 @@ export class Pursuit {
    const desired=heading(v,dest)
    let turn=angle(desired-v.dir)
    const dx=Math.sin(v.dir),dz=-Math.cos(v.dir)
-   if((v.sense-=dt)<=0){this.traffic.find(sim.vehicles,sim.time,v,38,v.cars);v.sense=.13}
+   if((v.sense-=dt)<=0){nearby(sim.vehicles,v,38,v.cars);v.sense=.13}
    let speed=Infinity
    for(const o of v.cars){
      if(o.hidden||o===hero||Math.abs(o.y-v.y)>2.6)continue

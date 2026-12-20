@@ -26,6 +26,15 @@ SPOKEN = {
     "Isa": "Eesa", "Horizonte": "Oreezontay", "Cobre": "Coh-bray",
 }
 
+# A small pause keeps the adjacent s sounds in "splice sounds" separate.
+# For Teo, let the final t of "walked" release before "the service line".
+# The last column is the length scale of the replacement sentence.
+PICKUPS = {
+    "pier-14": (1, "a splice sounds", "a splice, sounds", 1.004),
+    "pier-14-f": (1, "a splice sounds", "[[ə sp lˈaɪs,]] sounds", .956),
+    "port-01": (0, "walked the", "[[wˈɔːk t]] the", .941),
+}
+
 # Pause for an answer, hesitate or take a breath in a particular scene.
 LENGTH = {
     "pier-03": 1.032, "pier-05": 1.074, "pier-08": 1.055,
@@ -71,12 +80,26 @@ def record_dialogue(rows, models, work):
         if not lines:
             continue
         actor = Voice(models, name, seed)
+        rate = actor.rate
+        performances = []
         for row in lines:
             key = row["id"]
             playback = length * LENGTH.get(key.removesuffix("-f"), 1)
             line = pronunciation(row["text"])
             phrases = actor.phrases(line, playback, noise, weight)
-            np.savez(work / (key + ".npz"), *phrases, rate=actor.rate, source=row["text"], role=role)
-            print(f"{key:16s} {sum(len(c) for c in phrases)/actor.rate:5.2f}s {line}", flush=True)
+            performances.append((row, line, phrases))
+            print(f"{key:16s} {line}", flush=True)
         del actor
+        # Record pickups separately to keep the actor's seeded sequence
+        # intact for the rest of the scene.
+        for row, line, phrases in performances:
+            key = row["id"]
+            if key in PICKUPS:
+                i, original, delivery, speed = PICKUPS[key]
+                sentences = re.split(r"(?<=[.!?])\s+", line)
+                if len(sentences) == len(phrases) and i < len(phrases) and original in sentences[i]:
+                    pickup = Voice(models, name, 19890617)
+                    phrases[i] = pickup.read(sentences[i].replace(original, delivery), speed, .353, .292)
+                    del pickup
+            np.savez(work / (key + ".npz"), *phrases, rate=rate, source=row["text"], role=role)
 

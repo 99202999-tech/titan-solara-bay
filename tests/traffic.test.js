@@ -166,6 +166,23 @@ for(const hz of [30,60]){
     assert.ok(cab.x>75&&Math.abs(cab.z-2.46)<.15)
   })
 
+  test(`A sideways impact cannot push an ambient car through a shop at ${hz} Hz`,()=>{
+    const {sim,driver}=encounter(82,12)
+    const car=driver('saloon',37,0,1,0)
+    const {width,length}=VEHICLES.saloon,arm=(length-width)*.5
+    Object.assign(car,{stunned:1.75,vz:69})
+    let peak=0
+    advance(sim,5,hz,()=>{
+      peak=Math.max(peak,car.z)
+      for(const f of [-arm,0,arm]){
+        const x=car.x+Math.sin(car.dir)*f,z=car.z-Math.cos(car.dir)*f
+        assert.equal(sim.walls.circle(x,z,car.y,width*.46,1.58),null,'Keep both bumpers and the cabin outside the facade')
+      }
+    })
+    assert.ok(peak>8&&peak<11,'Slide up to the wall without crossing it')
+    assert.ok(car.x>60&&Math.abs(car.z-2.46)<.15,'Recover in the original lane')
+  })
+
   test(`A freight truck can pass the acute Puerto Cobalto fork without clipping the waiting van at ${hz} Hz`,()=>{
     const {sim,driver}=encounter(-860,-1412)
     const node=sim.roads.nodeAt(-855,-1430)

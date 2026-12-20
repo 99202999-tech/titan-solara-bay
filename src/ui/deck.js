@@ -43,7 +43,8 @@ class Deck{
        if(this.lead)this.voice.load('archief/'+this.lead.lines.at(-1).clip)
     }
     const r=this.root=document.createElement('section')
-    r.className='faro';r.setAttribute('role','dialog');r.setAttribute('aria-label','Radio Horizonte · Reel-to-reel recorder')
+    r.className='faro';r.setAttribute('role','dialog');r.setAttribute('aria-modal','true')
+    r.setAttribute('aria-label','Radio Horizonte · Reel-to-reel recorder')
     const key=k=>esc(keyLabel(this.keys[k]))
     r.innerHTML=`<header>
          <div class="fd-brand"><i></i><div>Radio <em>Horizonte</em></div></div>
@@ -422,7 +423,8 @@ class Deck{
     b.dataset.state=mode
     b.setAttribute('aria-label',action+' · '+line.title)
     const info=cue.lead&&busy?this.lead.reel:counter(this.peaks[cue.i])+' s'
-    b.querySelector('small').textContent=missing?'Audio unavailable · Read transcript':
+    const cfg=this.app.cfg,muted=cfg.mute||!cfg.fx||!cfg.volume
+    b.querySelector('small').textContent=missing?(muted?'Sound off':'Audio unavailable')+' · Read transcript':
        line.speaker+' · '+(mode==='loading'?'Loading…':cue.paused?'Paused':info)
     b.lastChild.innerHTML=icon(busy?'pause':missing?'book':'play')
     if(missing||mode==='replay')b.style.removeProperty('--played')
@@ -609,7 +611,7 @@ class Deck{
     if(code==='Tab')return false
     if(e.repeat)return true
     if(code==='Escape'){if(down)this.close(this.done);return true}
-    if((code==='Enter'||code==='Space')&&e.target?.matches('button')&&e.target!==this.finishEl&&e.target.closest('.faro'))return false
+    if((code==='Enter'||code==='Space')&&e.target?.matches?.('button')&&e.target!==this.finishEl&&e.target.closest('.faro'))return false
     const k=this.keys
     const d=code==='ArrowLeft'||code===k.left?-1:code==='ArrowRight'||code===k.right?1:0
     if(d){

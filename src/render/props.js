@@ -1,3 +1,4 @@
+import {drawStudio} from './studio.js'
 // Hand-built Blender props. Bind points in object space, dimensions in metres.
 // Small scenes share meshes between the world, conversations and vehicle views.
 import {mat4} from 'gl-matrix'
@@ -6,6 +7,8 @@ import {transform,apply,PI,heading,angle,distance,localPoint} from '../core/math
 import {cabinets} from '../world/cabinets.js'
 import {piers} from '../world/plan.js'
 import {crew} from '../game/story.js'
+import {equipment} from '../assets/evidence.js'
+import {meeting,siteFor} from '../game/meeting.js'
 import {scenes} from '../game/cinema.js'
 import {landmark} from '../assets/landmarks.js'
 import {MAIN} from './batch.js'
@@ -77,6 +80,12 @@ export class Props{
    this.pending.set(key,job)
    return null
  }
+ loadScene(stage){
+   const key=kit[scenes[stage.id]?.prop]
+   const files=stage.id==='live'?[key,'stage']:[key]
+   for(const name of files)this.request(name)
+   return Promise.all(files.map(name=>this.pending.get(name)))
+ }
  recorder(root,t,playing=true,active=0){
    const meshes=this.request('horizonte'),m=this.m
    if(!meshes)return
@@ -115,7 +124,9 @@ export class Props{
  }
  insert(frame){
    const m=this.m,{prop,root,t,active,playing}=frame
-   m.local(m.get('flight',roadCase),root,0,0,0)
+   const id=frame.stage.id
+   const benchMesh=id==='pier'?m.get('flight',roadCase):m.get('evidence-'+id,mesh=>equipment(mesh,id))
+   m.local(benchMesh,root,0,0,0)
    m.flat(root[12],root[13]+.026,root[14],1.61,1.04,40,0x171828,.64,frame.dir-PI/2)
    const bench=(x,y,z,ry=0,s=1)=>mat4.multiply(this.roots,root,transform(x,flightTop+y,z,0,ry,0,s))
    const ext=this.request(kit[prop])
@@ -142,21 +153,34 @@ export class Props{
    const near=(x,z,r)=>Math.abs(ex-x)<r&&Math.abs(ez-z)<r
    const show=(x,y,z,rad)=>m.r.visible(x,y+.8,z,rad)
    const frame=cam.film
-   const mark=sim.jobs?.stage
+   const mark=meeting(sim)
    if(frame){
       this.insert(frame)
       for(const actor of frame.actors)m.person(actor,true)
    }else if(mark?.who&&near(mark.x,mark.z,65)){
       const p=sim.focus,d=distance(p,mark)
-      this.request(kit[scenes[mark.id]?.prop])
+      const site=siteFor(sim,mark)
+      const prop=scenes[mark.id]?.prop
+      this.request(kit[prop])
+      if(d<31&&show(mark.x,sim.floorAt(mark.x,mark.z),mark.z,2.4)){
+         const scene=site.desk
+         const base=transform(scene.x,sim.floorAt(scene.x,scene.z)+.026,scene.z,0,PI/2-mark.rot)
+         this.insert({stage:mark,prop,root:base,dir:mark.rot,t,active:0,playing:false})
+      }
       let x=mark.x,z=mark.z
-      if(!sim.vehicle&&d<.82){
-         const q=localPoint(p,0,-.82,d>.03?heading(mark,p):mark.rot)
+      if(!sim.vehicle&&d<.48){
+         const q=localPoint(p,0,-.50,d>.03?heading(mark,p):mark.rot)
          x=q.x;z=q.z
       }
       const y=sim.floorAt(x,z)
       const dir=mark.rot+angle(heading(mark,p)-mark.rot)*Math.min(1,Math.max(0,1.32-d*.08))
-      if(show(x,y,z,2))m.person({x,y,z,dir,style:crew[mark.who].style,phase:t*1.44,action:d<5?'listen':'idle'},true)
+      const since=sim.goodbye?.stage===mark?t-sim.goodbye.at:-1
+      const waving=since>.46&&since<3.36&&d<13
+      if(show(x,y,z,2))m.person({x,y,z,dir,style:crew[mark.who].style,phase:waving?since*3.46:t*1.44,action:waving?'wave':d<5?'listen':'idle'},true)
+      for(const guest of site.visitors){
+        const y=sim.floorAt(guest.x,guest.z)
+        if(show(guest.x,y,guest.z,2))m.person({...guest,y,style:crew[guest.role].style,phase:t*1.53,action:'listen'},true)
+      }
    }
    for(const {x,y,z,rot} of cabinets){
       if(!near(x,z,38))continue

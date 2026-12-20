@@ -3,8 +3,7 @@
 import {PI,apply,clamp,localPoint,transform,smooth} from '../core/math.js'
 import {crew} from './story.js'
 import {scenes} from './cinema.js'
-const gap=1.67
-const guests={ines:[-1.21,.17],skye:[-1.29,1.52]}
+import {separation as gap,company,evidenceAt} from './meeting.js'
 export class ShotList {
  constructor(sim,stage){
    this.stage=stage
@@ -22,14 +21,14 @@ export class ShotList {
       p.y=sim.floorAt(p.x,p.z)
       return p
    }
-   const obj=point(-.446,gap*.5)
+   const obj=evidenceAt(stage)
+   obj.y=sim.floorAt(obj.x,obj.z)
    this.root=transform(obj.x,obj.y+.026,obj.z,0,PI/2-this.dir)
    const cast=(name,pos,dir)=>({...pos,dir,style:crew[name]?.style??sim.player.style,accent:name==='alex'?sim.player.accent:null,
       cinema:true,action:'listen',phase:0,role:name})
    this.actors=[cast(stage.who,point(0,0),this.dir-.081),cast('alex',point(.015,gap),this.dir+PI+.094)]
-   if(stage.id==='live'){
-     if(sim.save.choices.chair==='invite')this.actors.push(cast('ines',point(...guests.ines),this.dir+1.24))
-     if(sim.save.choices.isa==='witness')this.actors.push(cast('skye',point(...guests.skye),this.dir+1.98))
+   for(const g of company(stage,sim.save.choices)){
+     this.actors.push(cast(g.role,{x:g.x,z:g.z,y:sim.floorAt(g.x,g.z)},g.dir))
    }
    this.playing=false
    this.reduced=sim.cfg.reduced
@@ -45,10 +44,24 @@ export class ShotList {
  sample(dt,mouth,aspect=16/9){
     this.t+=dt;this.age+=dt
     const {stage,prop,shot,line,t,age,actors,o,spot}=this
-    const speak=mouth!==0&&!!line.who
+    const speak=!!line.who
     this.active=mouth||0
+    const speaker=actors.find(a=>a.role===line.who)
     for(const [i,p] of actors.entries()){
+       // Eye contact follows the speaker. When the reel runs people look
+       // down at the machine. Move the eyes before bringing the head around.
+       const other=speaker&&speaker!==p?speaker:actors[i===0?1:0]
+       const evidence=shot==='detail'||(!speaker&&line.clip)
+       const dx=(evidence?this.root[12]:other.x)-p.x,dz=(evidence?this.root[14]:other.z)-p.z
+       const c=Math.cos(p.dir),s=Math.sin(p.dir)
+       const gaze=[dx*c+dz*s,(evidence?this.root[13]+1.14:other.y+1.613)-p.y,-dx*s+dz*c]
+       if(!p.gaze)p.gaze=gaze
+       else {
+         const f=1-Math.exp(-dt*11)
+         for(let k=0;k<3;k++)p.gaze[k]+=(gaze[k]-p.gaze[k])*f
+       }
        p.action=speak&&line.who===p.role?'talk':'listen'
+       p.speaking=(p.speaking||0)+(Number(speak&&line.who===p.role)-(p.speaking||0))*(1-Math.exp(-dt*13))
        p.mouth=line.who===p.role?mouth:0
        p.phase=t*(1.93+i*.16)+i*2.7+.86
        if(shot==='detail'&&i===0&&!line.who){

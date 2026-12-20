@@ -156,3 +156,33 @@ function collect(items,actor,radius,out,height){
     if(dx*dx+dz*dz<radius*radius&&Math.abs(o.y-y)<height)out.push(o)
   }
 }
+
+// A player impact temporarily takes a car off its rail. Sweep the whole
+// chassis in short steps so a heavy side impact cannot tunnel through a
+// storefront. Keep tangential velocity when sliding along a wall.
+export function slideDriver(sim,v,dt){
+  const {length,width,height}=VEHICLES[v.key]
+  const radius=width*.49,span=length-width
+  const dx=Math.sin(v.dir),dz=-Math.cos(v.dir)
+  const slices=Math.ceil(span/radius)
+  const steps=Math.max(1,Math.ceil(Math.hypot(v.vx,v.vz)*dt/(radius*.68)))
+  for(let i=0;i<steps;i++){
+    let x=v.x+v.vx*dt/steps,z=v.z+v.vz*dt/steps
+    for(let n=0;n<3;n++){
+      let hit=null
+      for(let j=0;j<=slices;j++){
+        const f=(j/slices-.5)*span
+        const part=sim.walls.circle(x+dx*f,z+dz*f,v.y,radius,height*.9)
+        if(part&&(!hit||part.depth>hit.depth))hit=part
+      }
+      if(!hit)break
+      const closing=v.vx*hit.nx+v.vz*hit.nz
+      if(closing<0){
+        v.vx-=hit.nx*closing*1.08;v.vz-=hit.nz*closing*1.08
+      }
+      if(n===2){x=v.x;z=v.z;break}
+      x+=hit.nx*(hit.depth+.004);z+=hit.nz*(hit.depth+.004)
+    }
+    v.x=x;v.z=z
+  }
+}

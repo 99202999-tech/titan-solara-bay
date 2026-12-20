@@ -5,7 +5,8 @@ import {jacket,hips,upperArm,lowerArm,hand,upperLeg,lowerLeg,trainingShoe} from 
 import {dismount} from './people-boarding.js'
 import {closeUp,expression} from './people-expression.js'
 import {portrait,hasGlasses} from './people-face.js'
-import {cream,ink,white,loft,surface,sweep,quad,tri,circle,sides} from './people-form.js'
+import {cream,sides} from './people-form.js'
+import {medium,distant,footContact} from './people-distance.js'
 import {transform, apply, ease, clamp, lerp} from '../core/math.js'
 
 const {sin, cos, PI, sqrt, abs, max, min, floor} = Math
@@ -41,90 +42,6 @@ const slot=id=>Number.isInteger(+id)&&id>=0&&id<STYLES.length?+id:0
 const width=s=>s.female ? .169 : .188
 const label=d=>d===1?'R':'L'
 
-// Eleven segments for the middle distance. Hands, pelvis and head are
-// baked into their neighbours. Both feet still articulate on the ground.
-const soleProxy=[[0,-1],[.98,-.53],[.76,1],[-.76,1],[-.98,-.53]]
-function medium(add,s){
-  const body=add('body'),w=width(s)*1000,f=s.female
-  const bare=s.role==='tourist'||s.role==='runner'
-  const shortSleeves=bare||s.role==='patrol'||s.role==='casual'
-  const h=s.hero,band=h?s.cut!=='bob':s.role==='runner'||s.role==='casual'
-  const hat=s.cut==='cap'||s.cut==='helmet'
-  const hair=hat?s.role==='patrol'?ink:s.trim:s.hair
-  loft(body,8,[
-    [-62,136,82,9,s.denim,11],
-    [76,181,119,4,s.denim,11],[145,w-12,112],
-    [250,w-21,106],[421,w+20,139,f?-10:-5],
-    [472,w+19,129],[532,w+18,108,0,band?s.trim:white,band?11:12],
-    [589,94,77]
-  ],white,12)
-  loft(body,5,[[566,61,65],[669,57,58,-16]],s.skin,0,0)
-  const rows=[[],[],[],[],[]]
-  const bob=s.cut==='bob'
-  for(const [x,z] of circle(8)){
-    const front=z<-.39,back=z>.39
-    rows[0].push([x*53,623,z*52-51])
-    rows[1].push([x*84,front?713:674,z*98-28])
-    rows[2].push([x*91,front?766:back?684:717,z*107-22])
-    rows[3].push([x*93,817,z*108-14])
-    rows[4].push([x*52,854,z*63-13])
-  }
-  surface(body,rows,s.skin,0,true,[[],[],[],[hair],[hair]],2)
-  if(hat)quad(body,[-75,759,-91],[75,759,-91],[72,763,-186],[-72,763,-186],hair)
-  if(hasGlasses(s))quad(body,[-74,709,-136],[74,709,-136],[72,750,-139],[-72,750,-139],s.lens||ink,3)
-  else for(const d of sides)tri(body,[18*d,727,-134],[53*d,732,-119],[28*d,737,-132],ink)
-  if(s.cut==='tail')sweep(body,[[0,805,54,39],[0,797,170,54],[0,594,216,13]],s.hair,4)
-  if(bob)loft(body,6,[[630,101,69,34],[766,111,83,29],[821,79,73,3]],hair,0,0)
-  if(h){
-    for(const d of sides)tri(body,[16*d,300,136],[111*d,386,125],[8*d,398,136],s.trim)
-  }
-  for(const d of sides){
-    const l=label(d)
-    const bareUpper=s.role==='runner'
-    loft(add('arm'+l),5,[
-      [-332,49,53],[-165,69,72,0,shortSleeves?s.skin:white,shortSleeves?0:12],
-      [-38,81,79,0,h?s.trim:bareUpper?s.skin:white,h?11:bareUpper?0:12],
-      [44,64,69,0,bareUpper?s.skin:white,bareUpper?0:12,-25*d]
-    ],white,12)
-    loft(add('fore'+l),5,[
-      [-401,29,39],[-259,38,44,0,h?ink:s.skin,0],
-      [-82,56,62],[26,56,59]
-    ],shortSleeves?s.skin:white,shortSleeves?0:12)
-    loft(add('thigh'+l),5,[
-      [-477,64,65],[s.role==='runner'?-162:-293,86,96,0,bare?s.skin:s.denim,bare?0:11],
-      [44,106,119,7]
-    ],s.denim)
-    loft(add('shin'+l),5,[
-      [-437,54,57],[-153,68,79,14],[29,64,67]
-    ],bare?s.skin:s.denim,bare?0:11,2)
-    loft(add('foot'+l),soleProxy,[
-      [-81,61,133,-61],[-21,64,131,-58],[34,54,71]
-    ],s.role==='patrol'||s.role==='office'||s.role==='worker'?ink:cream,11,1)
-  }
-}
-
-// A single silhouette at the far LOD. Feet carry a small static step.
-// Keep colour changes at the hems so clothing still reads at street scale.
-function distant(m,s){
-  const w=width(s)*1000,bare=s.role==='runner'||s.role==='tourist'
-  const hair=s.cut==='helmet'?s.trim:s.hair
-  loft(m,5,[[855,168,112],[1020,177,116,0,s.denim,11],[1399,w+24,132],[1514,w*.61,91]],white,12)
-  loft(m,5,[[1503,53,74,-24],[1651,96,115,-26],[1776,81,93,0,hair]],s.skin,0,2)
-  for(const d of sides){
-    const x=w*d
-    loft(m,4,[
-      [783,44,49,-117*d,s.skin,0,1.26*x],[1151,59,65,-33*d,bare?s.skin:white,bare?0:12,1.24*x],
-      [1486,83,82,0,white,12,x]
-    ],white,12,1)
-    loft(m,4,[
-      [4,64,88,133*d-62,s.denim,11,116*d],
-      [462,71,79,70*d,bare?s.skin:s.denim,bare?0:11,104*d],
-      [942,101,112,0,s.denim,11,94*d]
-    ],s.denim,11,1)
-  }
-}
-
-
 // LOD 0/1/2 are used on the street. LOD -1 is reserved for dialogue
 // close-ups and the portrait studio. It is generated only when requested.
 export function person(m,style=0,lod=0){
@@ -135,8 +52,8 @@ export function person(m,style=0,lod=0){
     parts.push({id,mesh})
     return mesh
   }
-  if(lod>=2)distant(add('body'),s)
-  else if(lod===1)medium(add,s)
+  if(lod>=2)distant(add,s,width(s))
+  else if(lod===1)medium(add,s,width(s))
   else{
     hips(add('pelvis'),s)
     jacket(add('body'),s,lod===-1?style:-1)
@@ -224,7 +141,7 @@ function step(leg,t,running,length){
   const pivot=angle<0 ? -.194 : .072
   z+=pivot*(1-cos(angle))+.081*sin(angle)
   const y=.081*cos(angle)+pivot*sin(angle)+lift
-  target(leg,(.097+.012*lift)*d,y,z,angle)
+  target(leg,(.097+.012*lift)*d,y,z,angle,lift)
 }
 
 // Roll about the long axis of the body after tilting into the water. In a
@@ -244,7 +161,7 @@ function swimmer(out,s,phase,lod) {
   const p=[0,-.153+.014*sin(phase*2),0]
   const body=rollSpine(place(out,'body',p,-1.333,.033*wave),.432*wave)
   const pelvis=rollSpine(place(lod?helper:out,'pelvis',p,-1.412,.021*wave),.147*wave)
-  if(!lod)place(out,'head',apply(body,[0,.64,-.006+.038*breath]),
+  if(lod<2)place(out,'head',apply(body,[0,.64,-.006+.038*breath]),
     -.48+.223*breath,-.86*breath+.031*wave,-.134*wave)
   for(const d of sides){
     const l=label(d)
@@ -253,7 +170,7 @@ function swimmer(out,s,phase,lod) {
     const upper=-1.436+.155*kick
     const q=place(out,'thigh'+l,h,upper,-.025*d)
     const r=place(out,'shin'+l,apply(q,[0,-thigh,0]),upper-.211-.156*curl,-.025*d)
-    place(out,'foot'+l,apply(r,[0,-shin,0]),-2.861+.155*curl)
+    if(lod<2)place(out,'foot'+l,apply(r,[0,-shin,0]),-2.861+.155*curl)
     // Keep the recovering hand low and close, leading with a bent elbow.
     const pull=max(0,wave*d),recover=max(0,-wave*d),along=cos(phase)*d
     const base=apply(body,[width(s)*d,shoulder,0])
@@ -268,15 +185,13 @@ function swimmer(out,s,phase,lod) {
 function tread(out,s,phase,lod) {
   const p=[0,-.603+.023*sin(phase*2),.013*cos(phase)]
   const body=place(out,'body',p,-.113,.104*cos(phase),.069*sin(phase))
-  if(!lod) {
-    place(out,'pelvis',p,-.07,.073*cos(phase))
-    place(out,'head',apply(body,[0,.636,-.02]),.023,.18*cos(phase))
-  }
+  if(!lod)place(out,'pelvis',p,-.07,.073*cos(phase))
+  if(lod<2)place(out,'head',apply(body,[0,.636,-.02]),.023,.18*cos(phase))
   for(const d of sides){
     const l=label(d)
     const q=place(out,'thigh'+l,[d*hip,p[1],p[2]],.42+.37*d*cos(phase),-.21*d,.31*d)
     const r=place(out,'shin'+l,apply(q,[0,-thigh,0]),-.386-.41*d*sin(phase),-.17*d,-.08*d)
-    place(out,'foot'+l,apply(r,[0,-shin,0]),-.91-.51*d*sin(phase),-.22*d)
+    if(lod<2)place(out,'foot'+l,apply(r,[0,-shin,0]),-.91-.51*d*sin(phase),-.22*d)
     const base=apply(body,[width(s)*d,shoulder,0])
     const upper=place(out,'arm'+l,base,.12,.17*d*cos(phase),d*(1.21+.215*cos(phase)))
     const lower=place(out,'fore'+l,apply(upper,[0,-arm,0]),1.53,.39*d*sin(phase),-.48*d)
@@ -298,17 +213,15 @@ function grip(out,key,p,d){
 function seated(out,s,lod,moto,phase){
   const p=[0,0,0]
   const body=place(out,'body',p,(moto?-.46:.053)+.006*sin(phase),.009*sin(2*phase))
-  if(!lod){
-    place(out,'pelvis',p,moto ? -.145 : .053)
-    place(out,'head',apply(body,[0,.636,-.024]),moto ? -.087 : -.043,.038*sin(phase))
-  }
+  if(!lod)place(out,'pelvis',p,moto ? -.145 : .053)
+  if(lod<2)place(out,'head',apply(body,[0,.636,-.024]),moto ? -.087 : -.043,.038*sin(phase))
   for(const d of sides){
     const l=label(d)
     const ankle=moto ? [d*.25,-.415,.038] : [d*.156,-.403,-.388]
     const wrist=moto ? [d*.325,.177,-.49] : [d*.135,.1,-.273]
     solve(out,'thigh'+l,'shin'+l,[d*hip,0,0],ankle,[d*(moto ? .283 : .071),.1,-1],thigh,shin,-d*.094)
     solve(out,'arm'+l,'fore'+l,apply(body,[width(s)*d,shoulder,0]),wrist,[d*.45,-.5,1],arm,forearm,-d*.12)
-    place(out,'foot'+l,ankle,moto ? -.152 : 0,-d*.073)
+    if(lod<2)place(out,'foot'+l,ankle,moto ? -.152 : 0,-d*.073)
     if(!lod)grip(out,'hand'+l,wrist,d)
   }
 }
@@ -344,7 +257,7 @@ function leaveMotorcycle(out,s,lod,t,side,hipHeight){
     side*.44*shift-.048*rest*up,-side*.156*shift+.01*rest*up)
   const pelvis=place(lod?helper:out,'pelvis',root,-.145*(1-up),
     side*.53*over+.044*rest*up,-side*.294*over-.017*rest*up)
-  if(!lod)place(out,'head',apply(body,[0,.636+.008*up,-.024+.004*up]),
+  if(lod<2)place(out,'head',apply(body,[0,.636+.008*up,-.024+.004*up]),
     lerp(-.087,-.043,up)-.127*shift,-.364*side*over+.136*up,-side*.067*shift)
   for(const d of sides){
     const l=label(d),outer=d===side
@@ -374,7 +287,7 @@ function leaveMotorcycle(out,s,lod,t,side,hipHeight){
     ],thigh+shin-.001)
     const pole=[d*(.283+.767*sweep-1.583*swing-.159*up+.34*stride),.1*(1-up)+.218*sweep+.487*swing,-1]
     solve(out,'thigh'+l,'shin'+l,start,ankle,pole,thigh,shin,-d*(.094+.573*sweep-.022*up))
-    place(out,'foot'+l,ankle,pitch,toe)
+    if(lod<2)place(out,'foot'+l,ankle,pitch,toe)
 
     const base=apply(body,[width(s)*d,shoulder,0])
     const letGo=ease(outer?.42:.154,outer?.808:.549,t)
@@ -403,7 +316,7 @@ function car(out,s,lod,t,side,phase,hipHeight){
   const root=[0,0,0]
   const body=place(out,'body',root,lean,yaw,-side*.264*duck+.01*up)
   const pelvis=place(lod?helper:out,'pelvis',root,.077*(1-up),-side*.411*twist+.044*up,-.01*up)
-  if(!lod)place(out,'head',apply(body,[0,.644-.014*(1-up)-.023*duck,-.02-.026*duck]),
+  if(lod<2)place(out,'head',apply(body,[0,.644-.014*(1-up)-.023*duck,-.02-.026*duck]),
     -.103-.21*duck+.061*up,-.826*twist*side+.025*sin(phase)+.15*up,-.047*side*duck)
   for(const d of sides){
     const l=label(d),outer=d===side
@@ -426,7 +339,7 @@ function car(out,s,lod,t,side,phase,hipHeight){
     ],thigh+shin-.001)
     const toe=-side*turn*.93-.091*d
     solve(out,'thigh'+l,'shin'+l,start,ankle,[d*.156+side*turn*.79,1-step*.91,-.283-.717*step],thigh,shin,toe)
-    place(out,'foot'+l,ankle,pitch,toe)
+    if(lod<2)place(out,'foot'+l,ankle,pitch,toe)
     // Keep each hand on the steering rim until it has a new job. Outside
     // arm extends to the handle, inside arm bears weight against the seat.
     const base=apply(body,[width(s)*d,shoulder,0])
@@ -488,14 +401,14 @@ function gesture(out,lod,d,l,base,body,head,action,phase){
   return true
 }
 
-// LOD 1 still needs temporary pelvis and head transforms for IK. Keep these
-// calculation matrices separate from the caller's visible joint dictionary.
+// Distant rigs use a virtual pelvis and sometimes the skull for a gesture.
+// Keep hidden transforms out of the visible joint dictionary.
 const helper={}
 // These working coordinates never escape pose(). Reusing them avoids
 // per-pedestrian arrays and object spreads at 60+ simulation steps per second.
-const legs=sides.map(d=>({d,start:[0,0,0],q:[0,0,0],angle:0}))
-function target(leg,x,y,z,angle){
-  leg.q[0]=x;leg.q[1]=y;leg.q[2]=z;leg.angle=angle
+const legs=sides.map(d=>({d,start:[0,0,0],q:[0,0,0],angle:0,lift:0}))
+function target(leg,x,y,z,angle,lift=0){
+  leg.q[0]=x;leg.q[1]=y;leg.q[2]=z;leg.angle=angle;leg.lift=lift
 }
 function movement(style,lod,action,phase,speed,out,hipHeight){
   const s=STYLES[style]||STYLES[0]
@@ -504,14 +417,6 @@ function movement(style,lod,action,phase,speed,out,hipHeight){
   const motor=action==='moto',sitting=action==='sit'
   const drive=action==='sitCar',enter=action==='enterCar',exit=action==='exitCar'
   const tCar=enter?1-clamp(phase):exit?clamp(phase):0
-  if(lod>=2){
-    const gait=action==='walk'||action==='run'||action==='panic'
-    const level=swimming?-.34:treading?-1.531:motor||sitting?-.92:drive||enter||exit||mounting||dismounting?-.93:0
-    const sway=gait?.018*sin(phase):0
-    out.body=transform(0,level+(gait?.014*abs(sin(phase)):0),swimming?.885:0,
-      swimming?-1.34:0,sway*2,sway,1,1,1,out.body)
-    return out
-  }
   if(mounting||dismounting){
     leaveMotorcycle(out,s,lod,mounting?1-clamp(phase):clamp(phase),speed>0?1:-1,hipHeight)
     return out
@@ -558,7 +463,7 @@ function movement(style,lod,action,phase,speed,out,hipHeight){
       else target(leg,-.124,.281+.031*cs,.385,-.93)
     }else if(dance){
       const kick=ease(.1,1,d*sn)
-      target(leg,d*(.171+.081*kick),.081+.107*kick,-.103*kick,-.436*kick)
+      target(leg,d*(.171+.081*kick),.081+.107*kick,-.103*kick,-.436*kick,.032*kick)
     }else target(leg,(s.female?.124:.139)*d,.081,d*.073*restSide,0)
     start[0]=pelvis[12]+pelvis[0]*d*hip
     start[1]=pelvis[1]*d*hip
@@ -572,18 +477,19 @@ function movement(style,lod,action,phase,speed,out,hipHeight){
   const roll=moving ? .041*sn : jump ? -.074 : dance ? .104*cs : restSide*(.018-.008*cs)
   const body=place(out,'body',root,lean,yaw,roll)
   let headMatrix
-  if(!lod||social){
+  if(lod<2||social){
     const nod=dance?.129*cos(phase*2):talk?.044*sin(phase*3)+.014*sn:
       listen?-.09*ease(.62,1,sin(phase*2)):.016*sn-.123*extend
     const focus=studio?-.196:near?.038*cs:reaching?.02*side:.136*cs+.032*sin(phase*2)
-    headMatrix=place(lod ? helper : out,'head',apply(body,[0,.644,-.02]),-.038+lean*.19+nod,
+    headMatrix=place(lod>=2?helper:out,'head',apply(body,[0,.644,-.02]),-.038+lean*.19+nod,
       moving ? yaw*.247 : jump ? .027 : look ? .592*sn : focus,roll*.42+(listen?.069*sn:talk?.035*cs:0))
   }
-  for(const {d,start,q,angle} of legs){
+  for(const {d,start,q,angle,lift} of legs){
     start[1]+=height
     const l=label(d)
     solve(out,'thigh'+l,'shin'+l,start,q,[.124*d,0,-1],thigh,shin,-.072*d)
-    place(out,'foot'+l,q,angle,-.091*d)
+    if(lod<2)place(out,'foot'+l,q,angle,-.091*d)
+    else if(!jump)footContact(out['thigh'+l],out['shin'+l],lift)
 
     // Contralateral arm swing. The wrist follows the two rigid links.
     let a=-.132+.031*sn*d-.037*d*restSide, b=.229+.029*cs*d+.061*d*restSide

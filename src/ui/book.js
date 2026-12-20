@@ -1,3 +1,4 @@
+import {availableScenes} from '../game/replay.js'
 import {scenes,endText} from '../game/cinema.js'
 import {crew,chapters,story,routeFor} from '../game/story.js'
 import {sections,icons,money,fmtTime,fmtDistance,asPoint} from '../game/catalog.js'
@@ -133,11 +134,13 @@ function caseFile(save){
       const answer=l.answers.find(([v])=>v===save.choices[l.key])
       return answer?`<div class="case-answer">${icon('check')}<span>${esc(answer[1])}</span></div>`:''
    })).join('')
+   const reels=availableScenes(save,j).map(st=>`<button class="case-replay" data-act="rewind:${st.id}"
+     title="Try a different reply without changing your story">${icon('play')} Replay scene<span>${esc(scenes[st.id].title)}</span></button>`).join('')
    const memo=completed?j.index===18?endText(save):j.ending:j.brief
    rows.push(`<article class="case-entry" style="--speaker:${person.color}">
      <div><img loading="lazy" src="art/people/${person.style}.png" alt=""><b>${esc(person.name)}</b></div>
      <section><small>${completed?'Filed':'In progress'} &nbsp; / &nbsp; ${pad(j.index+1)}</small><h3>${esc(j.title)}</h3>
-     <p>${esc(memo)}</p>${evidence}</section>
+     <p>${esc(memo)}</p>${evidence}${reels}</section>
      <button class="icon-key" data-act="jobfile:${j.id}" aria-label="View mission · ${esc(j.title)}">${icon('book')}</button>
    </article>`)
  }

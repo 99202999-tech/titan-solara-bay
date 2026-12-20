@@ -83,8 +83,9 @@ function lowestPoint(mesh,m){
   return low
 }
 test('At least one foot stays planted during walking, and running has a flight phase',()=>{
-  for(const lod of [0,1]){
-    const feet=assemble(0,lod).filter(p=>p.id.startsWith('foot'))
+  for(const lod of levels){
+    const feet=assemble(0,lod).filter(p=>p.id.startsWith(lod===2?'shin':'foot'))
+    assert.equal(feet.length,2)
     for(const [action,speed] of [['idle',0],['walk',1.4],['walk',3],['run',5.5],['panic',7]]){
       const sprint=speed>=5
       let min=Infinity, max=-Infinity
@@ -99,6 +100,30 @@ test('At least one foot stays planted during walking, and running has a flight p
       }
       assert.ok(Math.abs(min)<.002)
       assert.ok(sprint ? max>.01 : max<.002)
+    }
+  }
+})
+
+test('Changing street detail preserves the head, feet, and direction of the stride',()=>{
+  for(const style of [0,1,7,9,10]){
+    const middle=assemble(style,1),far=assemble(style,2)
+    assert.ok(middle.length<=12&&far.length<=9)
+    for(const action of ['walk','run','moto','exitMoto','swim','talk','sitCar']){
+      const nearPose=pose(style,0,action,.33,1.44)
+      const midPose=pose(style,1,action,.33,1.44)
+      for(const {id} of middle)assert.deepEqual(midPose[id],nearPose[id])
+    }
+    for(const action of ['walk','run','panic']){
+      for(const phase of [0,Math.PI]){
+        const midPose=pose(style,1,action,phase,1.57)
+        const farPose=pose(style,2,action,phase,1.57)
+        for(const side of ['L','R']){
+          const ankle=midPose['foot'+side][14]
+          const boot=apply(farPose['shin'+side],[0,-.43,0])[2]
+          assert.ok(Math.abs(boot)>.2&&Math.sign(boot)===Math.sign(ankle))
+          assert.deepEqual(farPose['fore'+side],midPose['fore'+side])
+        }
+      }
     }
   }
 })

@@ -1,3 +1,4 @@
+import {playback} from '../game/replay.js'
 import {by,esc} from './elements.js'
 import {icon} from './icons.js'
 import {crew} from '../game/story.js'
@@ -18,9 +19,12 @@ export function primeFilm(app){
  app.sound.primeStory(scene?.score||null)
  if(scene)app.voice.load(clipFor(scene.lines.find(l=>l.who&&applies(l,app.sim.save.choices)),app.sim.player.style))
 }
-export function openFilm(a,stage){
+export function openFilm(a,stage,replay=false){
  if(a.film||!scenes[stage.id])return
- const {sim,voice,sound,controls,cfg}=a
+ const {voice,sound,controls,cfg}=a
+ const sim=replay?playback(a.sim,stage):a.sim
+ const origin=document.activeElement
+ if(replay)a.panels.root.hidden=true
  const frame=new ShotList(sim,stage),scene=frame.scene
  a.state='film'
  controls.clear();controls.unlockPointer()
@@ -32,15 +36,17 @@ export function openFilm(a,stage){
  a.primed=null
  const root=document.createElement('section')
  root.id='film';root.tabIndex=-1
+ if(replay)root.className='is-replay'
  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true')
  root.setAttribute('aria-label',scene.title)
  root.innerHTML=`<header><div><i></i><b>${esc(scene.title)}</b><span>${esc(scene.place)}</span></div>
+    ${replay?' <button class="film-leave" title="Exit replay · Q">Exit replay</button>':''}
     <button class="film-cc" title="Subtitles · C"></button><button class="film-hold" title="Pause · Esc">${icon('pause')}<span>Pause</span></button></header>
    <div class="film-card" hidden><label>${esc(scene.place)}</label><strong>${esc(scene.title)}</strong></div>
    <div class="film-captions" role="status" aria-live="polite" hidden></div>
    <div class="film-pick" hidden></div>
    <div class="film-pause" hidden><button>${icon('play')} Resume</button></div>
-   <footer><span class="film-index">SOLARA BAY <em>/</em> 1989</span>
+   <footer><span class="film-index">${replay?'Replay <em>/</em> Your choices won’t be saved':'SOLARA BAY <em>/</em> 1989'}</span>
       <span class="film-progress" aria-hidden="true"><i></i></span>
       <button class="film-auto" title="Auto-advance · A"></button>
       <button class="film-repeat" title="Replay line · R">Replay</button>
@@ -52,7 +58,8 @@ export function openFilm(a,stage){
  const el=k=>root.querySelector('.film-'+k)
  const sub=el('captions'),choice=el('pick'),card=el('card'),hold=el('hold'),ccBtn=el('cc'),pause=el('pause')
  let index=-1,line,paused=false,prev=0,raf=0,nextFrame=0,spoken=false,hasVoice=false,age=0,endAt=0,focused=-1,ready=false
- const ctl=a.film={frame,get line(){return line},get paused(){return paused},key,toggle,close}
+ let loading=replay
+ const ctl=a.film={frame,replay,get line(){return line},get paused(){return paused},key,toggle,close}
  function captions(){
    el('auto').innerText=cfg.autoDialogue?'Auto':'Manual'
    el('auto').setAttribute('aria-pressed',String(cfg.autoDialogue))
@@ -89,7 +96,7 @@ export function openFilm(a,stage){
       pause.querySelector('button').focus({preventScroll:true})
    }else{
       root.focus({preventScroll:true})
-      nextFrame=0;raf=requestAnimationFrame(run)
+      nextFrame=0;if(!loading)raf=requestAnimationFrame(run)
    }
  }
  function close(advance=true){
@@ -98,6 +105,20 @@ export function openFilm(a,stage){
    voice.stop();sound.story(null)
    root.remove()
    a.film=null
+   if(replay){
+      sound.pause(true);voice.pause(true)
+      a.r.frames=0;a.state='panels'
+      a.panels.root.hidden=false
+      origin?.focus?.({preventScroll:true})
+      const {x,z}=a.sim.focus
+      a.stream.warm(x,z).then(()=>{
+        if(a.state==='panels'&&a.sim&&!a.film&&a.r){
+           a.models.draw(a.sim,a.camera.calculate(a.sim,0),0)
+           a.r.frames=0
+        }
+      }).catch(e=>{if(a.state==='panels')a.fail(e)})
+      return
+   }
    a.camera.reset(sim);a.r.frames=0
    a.resume()
    if(advance&&sim.jobs.stage===stage){sim.jobs.next();sim.saveNow()}
@@ -111,7 +132,7 @@ export function openFilm(a,stage){
     if(paused||!value)return
     sim.save.choices[line.key]=value
     if(line.key==='ending')sim.save.ending=value
-    sim.saveNow()
+    if(!replay)sim.saveNow()
     sound.ui('confirm')
     select(index+1)
  }
@@ -152,6 +173,8 @@ export function openFilm(a,stage){
  function key(code,down,e={}){
     if(code==='Tab')return false
     if(!down||e.repeat)return true
+    if(replay&&(code==='KeyQ'||loading&&code==='Escape')){close(false);return true}
+    if(loading)return true
     if(code==='KeyA'){toggleAuto();return true}
     if(code==='KeyC'){toggleCC();return true}
     if(code==='Escape'||code==='KeyP'){toggle();return true}
@@ -208,7 +231,7 @@ export function openFilm(a,stage){
        while(remaining>1e-6){
           const substep=Math.min(remaining,1/30)
           sim.time+=substep;sim.frame++
-          sim.population.update(substep)
+          if(!replay)sim.population.update(substep)
           sim.weather.flash=Math.max(0,sim.weather.flash-substep*3)
           remaining-=substep
        }
@@ -229,6 +252,17 @@ export function openFilm(a,stage){
  el('skip').onclick=jump
  el('next').onclick=next
  el('repeat').onclick=()=>{if(!paused&&line.who)select(index)}
- select(0)
- raf=requestAnimationFrame(run)
+ function begin(){
+    if(a.film!==ctl)return
+    loading=false
+    root.classList.remove('is-loading')
+    select(0)
+    if(!paused)raf=requestAnimationFrame(run)
+ }
+ if(replay){
+    el('leave').onclick=()=>close(false)
+    root.classList.add('is-loading')
+    Promise.all([a.stream.warm(stage.x,stage.z),a.models.props.loadScene(stage)])
+      .then(begin).catch(e=>{if(a.film===ctl){close(false);a.fail(e)}})
+ }else begin()
 }

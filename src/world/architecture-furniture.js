@@ -21,6 +21,8 @@ export function furnishings(type){
      palm(19.74,7.44);palm(-20.48,.5)
      break
    case 'radio':
+     add('studioBooth',-13.65,-11.095,10.3,3.05,5.19)
+     add('studioLibrary',12.46,12.365,8.85,.75,1.52)
      booth(-14.69,-1.62,3.98)
      add('records',-19.35,-7.85,3.27,1.23,1.18)
      add('records',16.28,5.76,3.27,1.23,1.18)

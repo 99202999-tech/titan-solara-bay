@@ -1,3 +1,5 @@
+import {openFilm} from './film.js'
+import {lookupScene} from '../game/replay.js'
 import {by,txt,html,hide,esc,pad,key,btn,metric,row,tab,toggle,range,choose,optionValue,download,playTime,prettyClock,toast} from './elements.js'
 import {icon} from './icons.js'
 import {settings,settingsAction,settingInput,bindCode} from './settings.js'
@@ -217,6 +219,11 @@ export class Panels {
       case 'job':this.args={id:v};this.refresh();break
       case 'category':if(this.view==='jobs')this.replace('jobs',{cat:v});else app.menu('jobs',{cat:v});break
       case 'start':startJob(this,v);break
+      case 'rewind':{
+         const stage=lookupScene(s.snapshot(),v)
+         if(stage)openFilm(app,stage,true)
+         break
+      }
       case 'jobfile':this.open('jobs',{cat:'story',id:v});break
       case 'logtab':this.replace('log',{tab:v});break
       case 'photo':app.resume();app.togglePhoto();break

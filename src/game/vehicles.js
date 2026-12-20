@@ -1,3 +1,4 @@
+import {touchMeeting} from './meeting.js'
 import {VEHICLES} from '../assets/vehicles.js'
 import {clamp,angle,approach,damp,TAU} from '../core/math.js'
 import {MAX} from '../world/geo.js'
@@ -87,7 +88,8 @@ function collideWalls(sim,v){
  for(let i=0;i<count;i++){
   const index=i%2===0?i*.5:count-1-(i-1)*.5
   const arm=extent*(1-2*index/(count-1))
-  const hit=sim.walls.circle(v.x+dx*arm,v.z+dz*arm,v.y,radius,height,Math.abs(v.speed)<6)
+  const x=v.x+dx*arm,z=v.z+dz*arm
+  const hit=sim.walls.circle(x,z,v.y,radius,height,Math.abs(v.speed)<6)||touchMeeting(sim,x,z,v.y,radius)
   if(!hit)continue
   if(air&&hit.hit.top<v.y+.45&&v.vy<=0){
     if(v.vy< -9)applyHit(sim,v,-v.vy,'landing')

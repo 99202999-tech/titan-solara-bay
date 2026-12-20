@@ -282,6 +282,12 @@ function studioClues(m,x,y,z){
  for(let i=-1;i<=1;i++)disc(m,cx+.144*i,y+.109,z+.195,.027,ivory,0,0,7)
 }
 
+export function studioGear(m,x,y,pz){
+ decks(m,x+9.8,y+1.144,pz)
+ studioClues(m,x+6.769,y+1.155,pz)
+ reelDeck(m,x+15.35,y+1.147,pz+.31)
+}
+
 // Solara FM, the permanent story studio. Presenter (429.8,306.78), listener
 // (429.8,310.4). The circular recording rug at (420,316) is fully walkable.
 function studio(m,b,c,rear){
@@ -329,9 +335,6 @@ function studio(m,b,c,rear){
    for(const a of sides)m.tube([x+s*3.35,y+4.834,z+2+a*3.35],[x+s*3.35,y+5.23,z+2+a*3.35],.052,5,black,0,.052,false)
  }
  const px=x+9.8,pz=z-d*.21
- decks(m,px,y+1.144,pz)
- studioClues(m,x+6.769,y+1.155,pz)
- reelDeck(m,x+15.35,y+1.147,pz+.31)
  const desk=new Face(m,px,y,pz+.75)
  desk.plate(0,.544,.041,2.41,.664,.076,black)
  neon(desk,'LIVE',0,.544,.141,1.772,.388,0xff5143,false,.145)

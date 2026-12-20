@@ -1,3 +1,4 @@
+import {avoidEncounter,tickMeeting} from './meeting.js'
 import {angle,TAU,PI,clamp,lerp,heading,localPoint,distance,d2,random,hash} from '../core/math.js'
 import {start,landings,serviceAreas,placeName} from '../world/geo.js'
 import {isTunnel,tunnelY} from '../world/terrain.js'
@@ -394,7 +395,7 @@ export class Simulation {
      this.ride.phase+=dt*.117
      if(this.ride.phase>1.5*PI){this.ride=null;this.emit('camera')}
    }else if(this.vehicle)drive(this,this.vehicle,input,dt)
-   else walk(this,this.player,input,dt)
+   else {walk(this,this.player,input,dt);avoidEncounter(this)}
    const o=this.focus
    const dist=Math.abs(o.speed)*dt
    const stats=this.save.stats
@@ -411,6 +412,7 @@ export class Simulation {
        if(o.air>0)o.airDistance=(o.airDistance||0)+dist
       }
    }
+   tickMeeting(this)
    this.population.update(dt);this.wanted.update(dt)
    for(const v of this.vehicles)if(v!==o&&!['traffic','law','rival'].includes(v.owner)){
       if(v.hidden&&v.returnWhenFar&&d2(v,o)>83*83){v.hidden=false;v.returnWhenFar=false}

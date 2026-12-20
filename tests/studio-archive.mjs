@@ -61,7 +61,9 @@ const code=(await build({write:false,bundle:true,target:'chrome113',format:'iife
     if(app.deck?.key(e.code,name==='keydown',e))e.preventDefault()
   })
  `}})).outputFiles[0].text
+const audioOnly=!!process.env.STUDIO_AUDIO_ONLY
 const {page,go,snap,errors,close}=await testBrowser({
+   flags:audioOnly?['--disable-webgl']:[],
    width:Number(process.env.WIDTH)||960,height:Number(process.env.HEIGHT)||600
 })
 page.setDefaultTimeout(75000)
@@ -74,9 +76,10 @@ const caption=()=>page.locator('.fd-caption span').textContent()
 async function open(channel,lite){
    await page.evaluate(([n,l])=>reel(n,l),[channel,lite])
    await wait(()=>app.deck.ready)
-   assert.match(await page.locator('.fd-engine').textContent(),lite?/WebGL 2/:/Unity/)
+   const engine=await page.locator('.fd-engine').textContent()
+   assert.match(engine,audioOnly?/Audio/:lite?/WebGL 2/:/Unity/)
    assert.equal(await page.locator('.fd-side h1').textContent(),cuts[channel].title)
-   console.log(cuts[channel].reel,lite?'WebGL 2':'Unity')
+   console.log(cuts[channel].reel,engine)
 }
 async function closeReel(){
    await press('Escape')
@@ -104,7 +107,7 @@ try{
    await page.addScriptTag({content:code})
    await page.click('#start')
    for(const n of [0,1,2]){
-      await open(n,n!==2)
+      await open(n,audioOnly||n!==2)
       const story=cuts[n]
       for(let i=0;i<3;i++){
          const line=story.lines[i]
@@ -118,7 +121,7 @@ try{
          assert.equal(await caption(),line.nl)
          assert.equal(await page.locator('.fd-caption').getAttribute('lang'),'nl')
          assert.equal(await page.locator('.fd-mark span').textContent(),'Mark')
-         if(i===2)await snap('studio-archive-'+n)
+         if(i===2&&!audioOnly)await snap('studio-archive-'+n)
          await cc('off')
          assert.equal(await caption(),'')
          await cc('en')
@@ -149,6 +152,15 @@ try{
    assert.equal(await caption(),cuts[1].lines[0].nl)
    await closeReel()
    assert.equal(await page.evaluate(()=>app.sim.jobs.step),3)
+   if(audioOnly){
+      await open(0,true)
+      for(let i=0;i<3;i++)await mark(0,i)
+      assert.ok(await page.evaluate(()=>app.deck.playEl.hidden))
+      assert.equal(await caption(),cuts[0].lines[2].nl)
+      await closeReel()
+      assert.equal(await page.evaluate(()=>app.sim.jobs.step),4)
+      assert.deepEqual(await page.evaluate(()=>app.sim.save.seen),['archive','relay','splice'])
+   }
    await page.route('**/cues/archief/starter.ogg',r=>r.fulfill({contentType:'audio/ogg',body:'invalid'}))
    await page.evaluate(()=>{app.cfg.mute=false;app.voice.cache.clear()})
    await open(1,true)
@@ -164,7 +176,7 @@ try{
          return b.width&&(b.x<-.5||b.y<-.5||b.right>innerWidth+.5||b.bottom>innerHeight+.5)
       }).map(el=>el.className))
       assert.deepEqual(overflow,[],String(width)+'×'+height)
-      if(width===412||width===844)await snap('studio-caption-'+width)
+      if(!audioOnly&&(width===412||width===844))await snap('studio-caption-'+width)
    }
    // Let an old decode job finish after release. It may populate the small
    // cache, but it must never start a voice in the next scene.

@@ -1,3 +1,4 @@
+import {leaveMeeting} from './meeting.js'
 import {catalog,generateWork,asPoint,fmtTime,money,sections} from './catalog.js'
 import {story,crew,routeFor} from './story.js'
 import {clamp,lerp,angle,heading,distance,d2,PI,localPoint} from '../core/math.js'
@@ -195,6 +196,7 @@ export class Jobs {
  next(){
   const q=this.live,stage=this.stage,sim=this.sim
   if(!q)return
+  if(stage.who)leaveMeeting(sim,stage)
   if(stage.line)sim.radio(q.job.voice,stage.line,7,stage.nl,q.job.category==='story'?'call-'+q.job.index+'-'+q.step:null)
   if(q.job.id==='story-0'&&q.step===0&&sim.cfg.trafficAssist&&sim.vehicle)sim.holdAtPier=true
   if(stage.type==='photo')sim.save.stats.photos++

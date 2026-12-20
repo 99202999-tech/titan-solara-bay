@@ -20,7 +20,11 @@ from studio import RATE, bell, clock, delayed, energy, filtered, level, noise, n
 # the next pickup. The dry recordings have different lead and tail lengths.
 BEATS = {
     "pier-03": (.232, .371), "pier-05": (.369,), "pier-08": (.19, .344, .411),
-    "pier-09": (.279,), "pier-10": (.299,), "studio-03": (.251,),
+    "pier-09": (.279,), "pier-10": (.299,),
+    # Match the scene timings after re-recording a sentence for each Alex
+    # and the opening question for Teo. Preserve the natural pitch of each.
+    "pier-14": (.206875,), "pier-14-f": (.203625,), "port-01": (.196625,),
+    "studio-03": (.251,),
     "studio-04": (.314,), "studio-07": (.196, .327, .278), "studio-08": (.177, .233),
     "print-05": (.342,), "port-06": (.276, .349), "hull-03": (.16,),
     "faro-01": (.319, .341), "faro-03": (.238, .236, .316), "faro-05": (.381,),
@@ -84,7 +88,7 @@ def spoken(row, path):
         names = [name for name in pack if name.startswith("arr_")]
         phrases = [read_phrase(int(pack["rate"]), pack[name], row, i, len(names))
                    for i, name in enumerate(names)]
-    beats = BEATS.get(key, ())
+    beats = BEATS.get(row["id"], BEATS.get(key, ()))
     radio = row["effect"] == "radio"
     parts = [silence(.062 if radio else .018)]
     for i, phrase in enumerate(phrases):

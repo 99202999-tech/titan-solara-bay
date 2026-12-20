@@ -55,3 +55,19 @@
  #film .film-pick button{padding:.5em .9em}
 }
 
+
+.case-entry .case-replay{display:flex;align-items:center;text-align:left;gap:.45em;flex-wrap:wrap;font:700 .94em/1.26 var(--ui);color:#ffc669;margin-top:.85em;padding:.14em 0;transition:color .18s}
+.case-replay span{font-weight:400;color:#c3d4e4}
+.case-entry .case-replay .icon{width:1em;height:1em}
+.case-entry .case-replay:hover,.case-entry .case-replay:hover span{color:var(--aqua)}
+#film.is-replay .film-leave{color:var(--gold);white-space:nowrap;position:relative;z-index:5}
+#film.is-replay header{z-index:4}
+#film.is-replay header>div{min-width:0}
+#film.is-replay header>div b,#film.is-replay header>div span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#film.is-replay .film-index{font-size:clamp(12px,1vw,18px)}
+#film.is-loading{background:#070c18}
+#film.is-loading:before{content:'Loading scene…';position:absolute;inset:30% 0;display:grid;place-items:center;font:600 clamp(21px,2.1vw,42px)/1.2 var(--narrow);color:#ffe7c6}
+#film.is-loading header>button:not(.film-leave),#film.is-loading footer{visibility:hidden}
+@media(max-width:980px){#film.is-replay header>div span,#film.is-replay .film-index{display:none}}
+@media(max-width:520px){#film.is-replay header{gap:.15em}#film.is-replay .film-leave{font-size:12px}}
+

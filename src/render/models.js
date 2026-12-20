@@ -1,3 +1,5 @@
+import {meeting} from '../game/meeting.js'
+import {drawStage} from './stage.js'
 import {Props} from './props.js'
 import {mat4} from 'gl-matrix'
 import {Mesh} from '../core/mesh.js'
@@ -55,7 +57,7 @@ export class Models {
    if(!this.rigs.has(id)){
      this.rigs.set(id,person(new Mesh(),style,lod).map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh.freeze())})))
    }
-   const frames=pose(style,lod,action||'idle',phase||0,speed||0,this.personTmp,actor.ground==null?undefined:y-actor.ground,actor.mouth)
+   const frames=pose(style,lod,action||'idle',phase||0,speed||0,this.personTmp,actor.ground==null?undefined:y-actor.ground,actor.mouth,actor.speaking)
    const root=base||transform(x,y,z,0,-dir,0,actor.scale||1)
    const flags=MAIN|(d<78?CAST:0)
    for(const p of this.rigs.get(id)){
@@ -179,6 +181,10 @@ export class Models {
        if(!main&&!cast&&!mirror)continue
        if(!cast&&!mirror&&s.horizon.covered(x,y,z,Math.max(1,rad*.32),rad*1.14)){s.occluded++;continue}
        const flags=(main?MAIN:0)|(cast?CAST:0)|(mirror?MIRROR:0)
+       if(!plants&&key==='stage'){
+         const set=d<132?this.props.request('stage'):this.props.loaded.get('stage')
+         if(set?.stage&&set.stageDistant){drawStage(this,set,o,flags,t,d);count++;continue}
+       }
        const near=clamp(rad*5.2,22,148)*quality
        const lod=plants?d<near*.85?0:d<near*2.35?1:2:d<near?0:1
        if(!plants&&(key==='wheel'&&d<326*quality||key==='turbine'&&d<300*quality)){
@@ -226,7 +232,7 @@ export class Models {
    this.station=sim.save?.radio??-1
    this.scenery(sim.time)
    const tr=sim.transfer
-   const frame=cam.film,spot=frame?.stage||sim.jobs?.stage
+   const frame=cam.film,spot=frame?.stage||meeting(sim)
    const crowdClear=!spot?.who?()=>true:p=>(p.x-spot.x)**2+(p.z-spot.z)**2>(frame?48:1.75)
    this.props.draw(sim,cam)
    for(const car of sim.vehicles)if(car!==v&&car!==tr?.car&&!car.hidden&&(!frame||crowdClear(car)))this.car(car,false,car.driver)
