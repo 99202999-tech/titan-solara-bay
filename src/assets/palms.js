@@ -6,7 +6,7 @@ const {sin,cos,PI,abs,max,min}=Math
 // The first two patches are unwrapped fans. In the next two the long
 // axis follows a rachis. The last two carry dead sheaths and a fruit truss.
 const patches=[
- [0,0,1024,512],[0,512,1024,512],[1024,0,1024,512],[1024,512,1024,512],
+ [0,0,1024,512],[0,512,1024,512],[1024,0,1024,512],[1024,512,1024,256],
  [1024,1024,256,512],[1280,1024,256,256]
 ]
 function card(m,rect,steps,ts,shape,baseColor,flip=1,fade=.62){

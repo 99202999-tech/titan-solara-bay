@@ -3,7 +3,7 @@ import {drawStudio} from './studio.js'
 // Small scenes share meshes between the world, conversations and vehicle views.
 import {mat4} from 'gl-matrix'
 import {readGLB} from '../core/glb.js'
-import {transform,apply,PI,heading,angle,distance,localPoint} from '../core/math.js'
+import {transform,apply,PI,heading,angle,distance,localPoint,clamp} from '../core/math.js'
 import {cabinets} from '../world/cabinets.js'
 import {piers} from '../world/plan.js'
 import {crew} from '../game/story.js'
@@ -180,10 +180,14 @@ export class Props{
       const dir=mark.rot+angle(heading(mark,p)-mark.rot)*Math.min(1,Math.max(0,1.32-d*.08))
       const since=sim.goodbye?.stage===mark?t-sim.goodbye.at:-1
       const waving=since>.46&&since<3.36&&d<13
-      if(show(x,y,z,2))m.person({x,y,z,dir,style:crew[mark.who].style,phase:waving?since*3.46:t*1.44,action:waving?'wave':d<5?'listen':'idle'},true)
+      // Aim in the witness's own basis. Respect a player who approaches
+      // from either side without rotating an eye through the socket.
+      const lx=p.x-x,lz=p.z-z,c=Math.cos(dir),s=Math.sin(dir)
+      const gaze=d<8?[lx*c+lz*s,clamp((p.y??y)-y+(sim.vehicle?1.12:1.55),.71,2.4),-lx*s+lz*c]:null
+      if(show(x,y,z,2))m.person({x,y,z,dir,principal:true,gaze,style:crew[mark.who].style,phase:waving?since*3.46:t*1.44,action:waving?'wave':d<5?'listen':'idle'},true)
       for(const guest of site.visitors){
         const y=sim.floorAt(guest.x,guest.z)
-        if(show(guest.x,y,guest.z,2))m.person({...guest,y,style:crew[guest.role].style,phase:t*1.53,action:'listen'},true)
+        if(show(guest.x,y,guest.z,2))m.person({...guest,y,principal:true,style:crew[guest.role].style,phase:t*1.53,action:'listen'},true)
       }
    }
    for(const {x,y,z,rot} of cabinets){

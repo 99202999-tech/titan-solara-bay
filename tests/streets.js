@@ -23,8 +23,8 @@ window.initStreet=async(gpu,preset,aa)=>{
  models.props.request('avenida')
  if(cfg.detail>=1){models.props.request('comet-dash');models.props.request('radio')}
  if(cfg.detail>1.08)models.props.request('vista')
- await Promise.all([models.palmLoad,...models.props.pending.values()])
- if(!models.palms)throw Error('Missing palm family')
+ const [coastal,mountain]=await Promise.all([models.palmLoad,models.forestLoad,...models.props.pending.values()])
+ if(!coastal||!mountain)throw Error('Missing palm or highland asset')
  if(cfg.detail>=1&&!models.props.loaded.has("comet-v1"))throw Error("C12 high detail model unavailable")
  const v={...start,y:5.09,key:'comet',paint:0xff3120}
  const sim={time:127,weather:{hour:17.52,rain:0,cloud:.1},vehicle:v,player:{style:0,dir:start.dir},vehicles:[v],people:[]}

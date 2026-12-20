@@ -7,7 +7,7 @@
     {
       "step": 2,
       "choice": "rafa",
-      "clips": 11
+      "clips": 15
     }
   ],
   "response": [
@@ -32,6 +32,10 @@
       200
     ],
     [
+      "pier-05.ogg",
+      200
+    ],
+    [
       "negen.ogg",
       200
     ],
@@ -40,7 +44,19 @@
       200
     ],
     [
+      "pier-05.ogg",
+      200
+    ],
+    [
+      "negen.ogg",
+      200
+    ],
+    [
       "pier-09.ogg",
+      200
+    ],
+    [
+      "pier-answer.ogg",
       200
     ],
     [

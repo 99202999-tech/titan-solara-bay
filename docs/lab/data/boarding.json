@@ -1,0 +1,35 @@
+{
+  "parked": {
+    "x": 280,
+    "y": 5.085,
+    "z": 714.4,
+    "dir": -1.5707963267948966,
+    "key": "comet",
+    "paint": 16726310,
+    "accent": 16770753,
+    "kit": 0,
+    "damage": 0,
+    "pitch": 0,
+    "owner": "player",
+    "nitro": 1,
+    "headlights": 0
+  },
+  "walked": 1.1934006487837872,
+  "autostop": {
+    "x": 272.19639915480104,
+    "y": 5.085,
+    "z": 714.4,
+    "dir": -1.5707963267948966,
+    "key": "comet",
+    "paint": 16726310,
+    "accent": 16770753,
+    "kit": 0,
+    "damage": 0,
+    "pitch": 0,
+    "owner": "player",
+    "nitro": 1,
+    "headlights": 0
+  },
+  "errors": [],
+  "warnings": []
+}

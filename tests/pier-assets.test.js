@@ -39,14 +39,22 @@ test('South Pier shop windows stay inside the old booth colliders, including Low
 })
 
 test('All six sellers face their own prompt when model loading is disabled',()=>{
- const actors=[],m={time:33,props:{request(){return null}},get:()=>({}),
+ const actors=[],shadows=[],m={time:33,props:{request(){return null}},get:()=>({}),
+   flat(...footprint){shadows.push(footprint)},
    person(actor){actors.push(actor)},r:{cam:{},cfg:{},atmo:{night:0},batch:{place(){}}}}
  for(const k of stalls){
    const o={x:k.x+2.25*Math.sin(k.dir),y:k.y,z:k.z,rot:k.dir}
    m.r.cam.eye=[k.x,k.y+1.62,k.z]
    for(const detail of [.5,.68,1.28]){
-     m.r.cfg.detail=detail
+     m.r.cfg.detail=detail;m.r.cfg.shadow=detail>1?2048:0
      assert.ok(drawPierKiosk(m,o,MAIN,2.77))
+     if(detail<1){
+        const footprint=shadows.pop()
+        assert.deepEqual(footprint.slice(0,3),[o.x,o.y+.025,o.z])
+        assert.equal(footprint[5],40)
+        assert.ok(footprint[7]>.1&&footprint[7]<.6)
+     }
+     assert.equal(shadows.length,0)
      const actor=actors.pop()
      assert.equal(actor.style,k.style)
      const forward=(k.x-actor.x)*Math.sin(actor.dir)-(k.z-actor.z)*Math.cos(actor.dir)

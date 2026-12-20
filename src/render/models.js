@@ -1,7 +1,7 @@
 import {StreetKit} from './street-kit.js'
 import {drawPier,drawPierKiosk} from './pier.js'
 import {drawRetirement} from './pier-life.js'
-import {loadPalms} from '../assets/palm-pack.js'
+import {nursery} from '../assets/palm-pack.js'
 import {drawLucero} from './lucero.js'
 import {omega} from '../game/lucero.js'
 import {drawFacades} from './facades.js'
@@ -33,8 +33,9 @@ export class Models {
    this.temp=transform();this.child=transform();this.shades=new Map();this.personTmp={}
    this.used=0;this.props=new Props(this);this.portraits=new Portraits(this);this.stones=new WeakMap()
    this.tailoring=new Map();this.fitted=new Set()
-   this.palms=null
-   this.palmLoad=loadPalms(this.props.abort.signal).then(p=>this.palms=p)
+   this.palms=nursery(this.props.abort.signal)
+   this.palmLoad=this.palms.palmLoad
+   this.forestLoad=this.palms.forestLoad
    primeComet(this)
  }
  get(id,make){
@@ -77,8 +78,23 @@ export class Models {
      this.rigs.set(key,original.map(p=>p.id==='head'?{id:p.id,mesh:this.r.backend.createMesh(head.mesh)}:p))
    }else this.rigs.set(key,parts.map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh)})))
  }
+ releaseFitting(style){
+   const key='cast:'+style
+   for(const part of this.rigs.get(key)||[])this.r.backend.free(part.mesh)
+   this.rigs.delete(key)
+   this.fitted.delete(style)
+ }
+ // Use the same Blender face and wardrobe in close third-person views
+ // as in the story. Walking never waits for the performer worker.
+ streamPrincipal(actor){
+   if(!actor||!castEnabled(this.r.cfg)||!portraitSlots.includes(actor.style))return
+   const key='cast:'+actor.style
+   if(this.rigs.has(key)&&this.portraits.loaded.has(actor.style))return
+   if(this.tailoring.has(key)||this.portraits.pending.has(actor.style)||this.portraits.failures.get(actor.style)>performance.now())return
+   this.prepareCast([actor],null)
+ }
  prepareCast(actors,stage){
-   const detailed=this.portraits.prepare(actors)
+   const detailed=this.portraits.prepare(actors,!!stage)
    if(!this.world.audition||this.r.cfg.detail<1.28)return detailed
    const jobs=[detailed]
    for(const actor of actors){
@@ -109,12 +125,17 @@ export class Models {
    const {cam,cfg,batch}=this.r
    const d=Math.hypot(x-cam.eye[0],z-cam.eye[2],y-cam.eye[1])
    if(!priority&&(d>115*cfg.detail+35||!this.r.visible(x,y+1,z,1.8)||this.world.horizon.covered(x,y,z,.6,2.1)))return
+   const principal=!cam.film&&!base&&(actor===this.walking||actor.principal)&&castEnabled(cfg)
+   if(principal&&d<26*cfg.detail)this.streamPrincipal(actor)
+   const roaming=principal&&d<13*cfg.detail&&this.rigs.has('cast:'+style)&&this.portraits.loaded.has(style)
    const lod=actor.cinema?-1:priority||d<15*cfg.detail?0:action==='moto'?1:d>40*cfg.detail?2:1
    const frames=pose(style,lod,action||'idle',phase||0,speed||0,this.personTmp,actor.ground==null?undefined:y-actor.ground,actor.mouth,actor.speaking)
-   if(actor.cinema&&actor.gaze)aimGaze(style,frames,actor.gaze)
+   if((actor.cinema||roaming)&&actor.gaze)aimGaze(style,frames,actor.gaze)
    const root=base||transform(x,y,z,0,-dir,0,actor.scale||1)
    const flags=MAIN|(d<78?CAST:0)
-   const real=actor.cinema&&this.portraits.pose(actor,root,frames.head)
+   // Locomotion phase follows distance, so it cannot drive blinking.
+   const closeActor=roaming?{...actor,phase:this.time*1.41+style*.21}:actor
+   const real=(actor.cinema||roaming)&&this.portraits.pose(closeActor,root,frames.head,roaming)
    const dressed=real&&portraitSlots.includes(style)
    if(dressed)costumePose(frames,action||'idle',phase||0,speed||0,actor.speaking)
    const fine=!real&&wantsStrands(cfg,actor,cam)
@@ -344,6 +365,7 @@ export class Models {
    this.ride=sim.ride
    this.scenery(sim.time)
    const tr=sim.transfer
+   this.walking=!cam.film&&!v&&!tr?sim.player:null
    this.portraits.begin(cam.film)
    const frame=cam.film,spot=frame?.stage||meeting(sim)
    this.rider=frame?null:sim.passenger

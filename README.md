@@ -9,7 +9,8 @@ Kies **Play** voor het verhaal of **Continue** om verder te spelen. Rijd westwaa
 | Toets | Functie |
 | --- | --- |
 | WASD of pijltjes | Rijden, sturen of lopen |
-| F, E | In- en uitstappen, gebruiken |
+| F | Uitstappen, weer instappen of tijdens het rijden automatisch stoppen en uitstappen |
+| E | Praten met een personage, bedienen of een winkel gebruiken |
 | Shift, spatie | Rennen of nitro, springen of handrem |
 | E, Q | Helikopter stijgen en dalen |
 | C, V, muis | Camera wisselen, achterom kijken, slepen om rond te kijken |
@@ -20,6 +21,8 @@ Kies **Play** voor het verhaal of **Continue** om verder te spelen. Rijd westwaa
 | K | Sandbox instellen |
 | R, X | Herstellen en opdracht stoppen |
 | Backquote | Prestatiemeter wisselen |
+
+Tijdens gesprekken hebben sommige toetsen een andere functie. **C** wisselt tussen Engels, Nederlands en ondertitels uit. **R** herhaalt de zin, **A** wisselt tussen handmatig en automatisch doorgaan en **spatie** gaat naar de volgende zin. **X** brengt je naar de volgende keuze of het einde van het gesprek. Kies met **1** of **2**. In Settings → Audio kun je de ondertiteling vooraf instellen.
 
 Opdrachten, uitrusting, tijdstip, statistieken, locaties en instellingen staan in lokale browseropslag. Foto’s staan in IndexedDB. Exporteer voortgang als JSON via Settings → Saves. Foto’s kun je vanuit het album bewaren. Wisselen van apparaat, domein of browserprofiel neemt de opslag niet mee. De broncodeback-up bevat geen persoonlijke spelgegevens.
 

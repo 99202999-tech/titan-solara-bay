@@ -56,7 +56,7 @@ export function drawRetirement(m,sim,cam){
  const posing=readyToPose(sim)
  const dir=halDirection(sim),ground=poseHeight(sim)
  const action=posing?'toes':state.photo?'wave':dist<16?'look':'idle'
- const actor={x,z,y:ground,ground,dir,style:5,accent:0x2559a9,action,phase:sim.time*1.14,speed:0}
+ const actor={x,z,y:ground,ground,dir,principal:true,style:5,accent:0x2559a9,action,phase:sim.time*1.14,speed:0}
  if(sim.pierVoice?.index===6){
     actor.speaking=sim.pierVoice.speaking;actor.mouth=sim.pierVoice.mouth
  }

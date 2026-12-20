@@ -51,10 +51,14 @@ export class Portraits {
    this.failures=new Map()
    this.queue=[]
    this.active=new WeakMap()
+   this.clock=0
+   this.stamps=new Map()
+   this.expected=new Set()
    this.closed=false
  }
  async load(style){
    if(!slots.has(style)||this.closed)return null
+   this.stamps.set(style,++this.clock)
    if(this.loaded.has(style))return this.loaded.get(style)
    if(this.pending.has(style))return this.pending.get(style)
    if(this.failures.get(style)>performance.now())return null
@@ -99,8 +103,29 @@ export class Portraits {
      for(const bitmap of textures)bitmap.close()
    }
  }
- prepare(actors){
+ // The film in progress and the cast currently being prefetched must
+ // survive eviction. Release cold portraits on a frame boundary, before
+ // recording any passes. Costume meshes are unique to the matching face.
+ trim(frame){
+   const cap=castEnabled(this.models.r.cfg)?(this.models.r.cfg.detail>1.5?6:4):0
+   if(this.loaded.size<=cap)return
+   const keep=new Set(cap?this.expected:[])
+   if(cap)keep.add(this.models.walking?.style)
+   if(frame)for(const id of this.active.get(frame)||[])keep.add(id)
+   const byAge=[...this.loaded.keys()].sort((a,b)=>(this.stamps.get(a)||0)-(this.stamps.get(b)||0))
+   for(const id of byAge){
+      if(this.loaded.size<=cap)break
+      if(keep.has(id))continue
+      const asset=this.loaded.get(id)
+      this.pipe.free(asset)
+      this.b.ram-=asset.bytes
+      this.loaded.delete(id)
+      this.models.releaseFitting?.(id)
+   }
+ }
+ prepare(actors,primary=true){
    if(!castEnabled(this.models.r.cfg))return Promise.resolve([])
+   if(primary)this.expected=new Set(actors.map(a=>a.style))
    return Promise.all(actors.map(a=>this.load(a.style)))
  }
  begin(frame){
@@ -114,12 +139,16 @@ export class Portraits {
       }
       this.active.set(frame,styles)
    }
+   this.trim(frame)
  }
- pose(actor,root,h){
+ pose(actor,root,h,roaming=false){
     const b=this.b,r=this.models.r
-    if(!actor.cinema||!this.active.get(r.cam.film)?.includes(actor.style))return false
+    if(roaming){
+       if(r.cam.film||!castEnabled(r.cfg))return false
+    }else if(!actor.cinema||!this.active.get(r.cam.film)?.includes(actor.style))return false
     const asset=this.loaded.get(actor.style)
-    if(!asset||!this.pipe)return false
+    if(!asset||!this.pipe||this.queue.includes(asset))return false
+    this.stamps.set(actor.style,++this.clock)
     this.pipe.prepare(asset,directExpression(asset.data,root,h,actor,r.u.sun[3]))
     this.queue.push(asset)
     r.batch.triangles+=asset.count/3

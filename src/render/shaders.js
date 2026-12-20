@@ -1,3 +1,4 @@
+import {ambientLib,ambient} from './contact.js'
 import {compactLighting,compactCanopy} from './compact.js'
 import {varnish} from './varnish.js'
 import {timber} from './timber.js'
@@ -338,7 +339,11 @@ const sceneFrag=`
   let lightDir:vec3f=u.sun.xyz;
   let cosL:f32=max(0.0,dot(n,lightDir));
   let cosV:f32=max(0.01,-dot(dir,n));
-  let shadow:f32=shadowFactor(w,n,cosL);
+  // Cloth and skin use wrapped light beyond the sun terminator. Keep
+  // sampling visibility there so a roof does not turn the rim into a stripe.
+  var shadowAngle:f32=cosL;
+  if(v.status.z>1.5 && dist<16.0){shadowAngle=max(.00001,cosL);}
+  let shadow:f32=shadowFactor(w,n,shadowAngle);
   let refl:vec3f=reflect(dir,n);
   let skyRatio:f32=0.82+0.2*n.y;
   let fill:vec3f=u.ambient.rgb*skyRatio*ao;
@@ -466,19 +471,7 @@ const postFrag=`
       col=mix(col,wide,0.86);
     }
   }
-  if(u.fx.x>0.0 && depth<0.9997){
-    let z:f32=u.misc.x/max(0.000001,1.0-depth);
-    let radius:f32=clamp(0.44*u.view.y/z,2.0,18.0);
-    var amount:f32=0.0;
-    for(var i:i32=0;i<8;i=i+1){
-      let phi:f32=f32(i)*2.39996;
-      let delta:vec2f=vec2f(cos(phi),sin(phi))*radius*(f32(i)+1.0)*0.125*px;
-      let nz:f32=u.misc.x/max(0.000001,1.0-depthRead(uv+delta));
-      let diff:f32=z-nz;
-      amount=amount+smoothstep(0.028,0.21,diff)*(1.0-smoothstep(0.32,1.6,diff));
-    }
-    col=col*(1.0-u.fx.x*amount*0.08);
-  }
+  ${ambient}
   ${wetReflections}
   if(u.fx.w>0.0001){
     let p:vec4f=u.inv*vec4f(uv*2.0-vec2f(1.0),depth*2.0-1.0,1.0);
@@ -543,7 +536,7 @@ const resourcesCode=(gpu,post)=>{
 export const texnames=post=>resources[post?'post':'main'].map(e=>e[0])
 export function glsl(s) {
  return s.replace(/fn (\w+)\(([^)]*)\)\s*->\s*(\w+)/g,(_,name,params,ret)=>ret+' '+name+'('+params.replace(/(\w+):\s*(\w+)/g,'$2 $1')+')')
-      .replaceAll('dpdx(','dFdx(').replaceAll('dpdy(','dFdy(')
+      .replaceAll('inverseSqrt(','inversesqrt(').replaceAll('dpdx(','dFdx(').replaceAll('dpdy(','dFdy(')
       .replace(/(?:var|let) (\w+):\s*(\w+)/g,'$2 $1')
       .replace(/\b(vec[234]f|mat4x4f|i32|u32|f32)\b/g,t=>types[t])
       .replace(/\ba\.(position|nrm|colour|tex|r0|r1|r2|tint|accent|state)\b/g,'in_$1').replace(/\bv\.clip/g,'gl_Position').replace(/\bv\./g,'io_')
@@ -552,7 +545,7 @@ export function makeShader(name,gpu,msaa=false) {
  const cube=name==='capture',masked=name==='palmShadow',shadow=name==='shadow'||masked,post=name==='post',screen=post||name==='sky'
  const vary=masked?{mask:'vec3f'}:shadow?{}:screen?screenOut:outputs
  const vert=masked?shadowVert+'v.mask=vec3f(a.tex,0.0); if(code==34){v.mask.z=1.0;}':shadow?shadowVert:screen?screenVert:vertex+(cube&&gpu?'v.clip.y=-v.clip.y;':'')
- const lib=name==='compact'?utilities+atmosphere+surfaceLib.slice(surfaceLib.indexOf('fn roadLight')):name==='leaves'?utilities+palmDecode:(name==='world'?foliageSample(gpu)+'\n':'')+utilities+(name==='sky'||name==='world'||name==='blend'?atmosphere:'')+(name==='world'?surfaceLib:name==='blend'?reflectionProbe:'')
+ const lib=post?utilities+ambientLib:name==='compact'?utilities+atmosphere+surfaceLib.slice(surfaceLib.indexOf('fn roadLight')):name==='leaves'?utilities+palmDecode:(name==='world'?foliageSample(gpu)+'\n':'')+utilities+(name==='sky'||name==='world'||name==='blend'?atmosphere:'')+(name==='world'?surfaceLib:name==='blend'?reflectionProbe:'')
  const frag=name==='compact'?compactLighting:name==='leaves'?compactCanopy:cube?capture:name==='sky'?skyFrag:post?postFrag:name==='blend'?transparentFrag:sceneFrag
  if(gpu){
    const header='diagnostic(off, derivative_uniformity);\nstruct Global {\n'+table(fields,(k,t)=>k+':'+t+',')+'\n}\n@group(0) @binding(0) var<uniform> u: Global;\n'

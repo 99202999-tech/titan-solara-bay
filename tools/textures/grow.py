@@ -1,6 +1,6 @@
 """Generate TITAN’s original, seeded plant textures.
 
-The upper row contains two radial fans and two pinnate leaves. The lower
+The upper row contains two radial fans, two pinnate leaves and a conifer shoot. The lower
 row holds repeating palm bark, dried sheaths, a fruit cluster, flowers,
 hardwood bark and two woody shoots. The origin is at the top left.
 No input photographs, libraries of assets or network access are required.
@@ -543,6 +543,37 @@ def smalltruss():
         out.append(np.asarray(Image.merge('RGBA',channels)))
     return tuple(out)
 
+def slender(pair):
+    # Preserve the 16-pixel atlas borders and the full horizontal position
+    # of each pinna when reducing the vertical space for the younger frond.
+    out=[]
+    for plate in pair:
+        channels=[Image.fromarray(plate[16:496,:,i]).resize((1024,224),Image.Resampling.LANCZOS)
+                  for i in range(4)]
+        packed=np.asarray(Image.merge('RGBA',channels))
+        out.append(np.pad(packed,((16,16),(0,0),(0,0)),mode='edge'))
+    out[0][:16,:,3]=16
+    out[0][-16:,:,3]=16
+    return tuple(out)
+
+
+def conifer():
+    # An entire tree remains a 3D hierarchy of boughs and overlapping
+    # fronds. This patch is a single evergreen shoot with lateral twigs.
+    from needles import shoot
+    tile=shoot().crop((14,0,1008,512)).resize((992,224),Image.Resampling.LANCZOS)
+    tex=np.zeros((256,1024,4),'f')
+    tex[16:240,16:1008]=np.asarray(tile)
+    mask=tex[:,:,3]/255.
+    rgb=tex[:,:,:3].copy()
+    light=(rgb[:,:,0]+2.*rgb[:,:,1]+rgb[:,:,2])/1020.
+    relief=ndi.gaussian_filter(mask*(.42+.73*light),.691)
+    ny,nx=np.gradient(relief)
+    ambient=.743+.241*light+.056*relief
+    rough=.733-.173*light
+    return finish(rgb,mask,-2.36*nx,-1.69*ny,ambient,rough)
+
+
 def generate(surfaces=ROOT/'public'/'surfaces',previews=None):
     global seed
     seed=np.random.default_rng(515351)
@@ -560,7 +591,8 @@ def generate(surfaces=ROOT/'public'/'surfaces',previews=None):
     part(0,0,fan(False))
     part(0,512,fan(True))
     part(1024,0,frond(False))
-    part(1024,512,frond(True))
+    part(1024,512,slender(frond(True)))
+    part(1024,768,conifer())
     part(0,1024,bark())
     part(1024,1024,dried(256,512,19))
     part(1280,1024,smalltruss())

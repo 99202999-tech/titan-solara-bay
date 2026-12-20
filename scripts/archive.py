@@ -29,7 +29,7 @@ def order(path):
     if path.startswith('public/atelier/'): return 3,path
     if path.startswith('public/cues/'): return 4,path
     return 5,path
-paths=sorted((f for f in git('ls-tree','-r','--name-only',rev).decode().splitlines() if include(f)),key=order)
+paths=sorted((f for f in git('ls-tree','-r','-z','--name-only',rev).decode('utf-8').split('\0') if include(f)),key=order)
 buf=io.BytesIO()
 snapshot=io.BytesIO(git('archive','--format=tar',rev,'--',*paths))
 with tarfile.open(fileobj=snapshot) as source,zipfile.ZipFile(buf,'w') as archive:

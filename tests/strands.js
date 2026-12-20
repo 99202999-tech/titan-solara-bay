@@ -27,7 +27,7 @@ window.strandTest=async(gpu,preset,style=0)=>{
   const {backend}=renderer,scene=new Stream(renderer)
   await scene.boot()
   const models=new Models(renderer,scene)
-  await models.palmLoad
+  await Promise.all([models.palmLoad,models.forestLoad])
   const sim=new Simulation(scene,cfg,{...fresh(),intro:true})
   const fx=new Effects()
   sim.drawExtras=(models,c)=>fx.draw(models,sim,c,1/60)
