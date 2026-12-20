@@ -1,6 +1,7 @@
 // TITAN • Solara Bay. One streamed radio channel, a small bank of decoded menu
 // cues, and a procedural sound stage. No samples are needed for simulation.
 import tracks from '../../public/audio/tracks.json' with {type:'json'}
+import {Horizonte,themes} from './horizonte-audio.js'
 import {city,cityParks} from '../world/geo.js'
 import {isTunnel,tunnelY} from '../world/terrain.js'
 
@@ -651,6 +652,8 @@ export class Sound {
     this.ctx=null
     this.scene=null
     this.stream=null
+    this.horizonte=null
+    this.theme=null
     this.index=0
     this.loaded=-1
     this.positions=tracks.map(()=>0)
@@ -700,7 +703,10 @@ export class Sound {
       this.duck=bus(ctx,this.music,1)
       this.fx=bus(ctx,comp)
       this.media=ctx.createMediaElementSource(a)
-      this.media.connect(this.duck)
+      this.station=bus(ctx,this.duck,1)
+      this.world=bus(ctx,this.fx,1)
+      this.media.connect(this.station)
+      this.horizonte=new Horizonte(ctx,this.music,this.fx,this.station,this.world)
     }catch{
       // A device without a Web Audio output can still play the radio.
       this.ctx?.close().catch(()=>{})
@@ -772,9 +778,11 @@ export class Sound {
     if(this.closed||!this.unlocked)return
     const {mute,volume:main,music,fx}=this.cfg
     const gain=volume(main),score=volume(music),effects=volume(fx)
-    const active=!this.tabHidden&&!mute&&gain>0&&(score>0&&this.index>=0||effects>0)
+    const world=!this.home&&!this.paused
+    const active=!this.tabHidden&&!mute&&gain>0&&(score>0&&(this.index>=0||world&&this.theme)||effects>0)
     if(!active){
       this.tune(false)
+      this.horizonte?.sync(this.theme,false,false,true)
       if(this.effects)this.stopEffects()
       if(this.ctx){
         const p=this.master.gain
@@ -801,12 +809,25 @@ export class Sound {
         this.cue('confirm')
         this.warm()
       }
-      if((this.paused||this.home)&&this.scene?.active)this.scene.reset()
+      this.horizonte?.sync(this.theme,world&&score>0,world&&effects>0)
+      if(!world&&this.scene?.active)this.scene.reset()
     }else this.stream.volume=clamp(gain*musicGain)
     this.tune(score>0&&this.index>=0)
   }
+  story(theme){
+    if(this.closed||theme!=null&&!themes.includes(theme))return false
+    this.theme=theme||null
+    if(!this.theme)this.horizonte?.clearTape()
+    this.sync()
+    return true
+  }
+  tape(name){
+    if(this.closed||!this.effects||this.home||this.paused)return false
+    return this.horizonte?.tape(name)??false
+  }
   menu(){
     if(this.closed)return
+    this.theme=null
     this.index=0
     this.home=true
     this.paused=true
@@ -872,7 +893,7 @@ export class Sound {
     if(!this.effects||this.closed)return
     const shutter=name==='shutter'||name==='photo'||name==='camera'
     if(!shutter&&(this.home||this.paused))return
-    if(!this.scene)this.scene=new Scene(this.ctx,this.fx,this.clips)
+    if(!this.scene)this.scene=new Scene(this.ctx,this.world,this.clips)
     if(shutter){this.scene.shutter();return}
     if(!this.scene.active){
       this.scene.active=true
@@ -882,12 +903,14 @@ export class Sound {
   }
   update(sim,dt,cam){
     if(!this.effects||this.paused||this.home||this.closed||!sim)return
-    if(!this.scene)this.scene=new Scene(this.ctx,this.fx,this.clips)
+    if(!this.scene)this.scene=new Scene(this.ctx,this.world,this.clips)
     this.scene.update(sim,dt,cam)
   }
   dispose(){
     if(this.closed)return
     this.closed=true
+    this.horizonte?.dispose()
+    this.horizonte=null;this.theme=null
     this.stopEffects()
     this.tune(false)
     this.abort.abort()

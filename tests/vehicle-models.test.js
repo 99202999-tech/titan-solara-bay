@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Mesh, STRIDE } from '../src/core/mesh.js'
 import {
-  VEHICLES, vehicle, wheel, rotor, accessory, cockpit, steering, speedNeedle
+  VEHICLES, vehicle, wheel, rotor, accessory, cockpit, steering, speedNeedle,
+  doorSpec, driverDoor
 } from '../src/assets/vehicles.js'
 
 const sub = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]]
@@ -61,6 +62,67 @@ test('vehicle catalogue includes every transport class',()=>{
   assert.ok(kinds.length>=12)
   inspect(speedNeedle,'instrument pointer')
 })
+
+function hitsPanel(mesh,origin,dir){
+  const {indices,f,length}=mesh
+  const point=i=>Array.from(f.subarray(7*indices[i],7*indices[i]+3))
+  for(let i=0;i<length;i+=3){
+    const a=point(i)
+    if(blocked(origin,dir,a,sub(point(i+1),a),sub(point(i+2),a)))return true
+  }
+  return false
+}
+
+test('only four-wheeled vehicles expose the two hinged doors',()=>{
+  assert.equal(doorSpec('missing'),null)
+  assert.equal(doorSpec('comet',0),null)
+  for(const [key,def] of Object.entries(VEHICLES)){
+    const left=doorSpec(key),right=doorSpec(key,1)
+    if(def.wheels.length!==4){
+      assert.equal(left,null)
+      assert.equal(right,null)
+      continue
+    }
+    for(const field of ['pivot','seat','stand']){
+      const [x,y,z]=left[field]
+      assert.deepEqual(right[field],[-x,y,z],key+' mirrored '+field)
+      assert.ok(left[field].every(Number.isFinite))
+    }
+    assert.equal(left.angle,-right.angle)
+    assert.ok(left.pivot[2]<left.seat[2]&&left.stand[2]>left.seat[2],key)
+    assert.ok(left.stand[0]<-def.width*.5-.6,key)
+    assert.ok(left.sill<left.seat[1],key)
+  }
+})
+
+for(const [key,v] of Object.entries(VEHICLES))if(doorSpec(key)){
+  test(key+' · passenger compartment, hinge sweep, opening and glass',()=>{
+    for(const side of [-1,1]){
+      const spec=doorSpec(key,side)
+      const [x,h,z]=spec.seat
+      const hip=[x,h+.128,z-.089],eye=[x,v.driver[1]-.067,z-.089]
+      const dir=[side,0,0],label=key+' '+side
+      const opened=new Mesh(),door=new Mesh(),shut=new Mesh(),down=new Mesh()
+      vehicle(opened,key,0,side)
+      driverDoor(door,key,side,'rally')
+      accessory(opened,key,'rally',side)
+      shut.add(door,spec.pivot)
+      opened.add(door,spec.pivot,[0,spec.angle,0])
+      vehicle(down,key,0,0,side)
+      assert.ok(hitsPanel(shut,hip,dir),label+' door panel spans hip')
+      assert.ok(hitsPanel(shut,eye,dir),label+' closed glass covers window')
+      assert.ok(!hitsPanel(opened,hip,dir),label+' driver can pass through open doorway')
+      assert.ok(!hitsPanel(opened,eye,dir),label+' no floating glass')
+      assert.ok(hitsPanel(down,hip,dir),label+' lowered window retains the door')
+      assert.ok(!hitsPanel(down,eye,dir),label+' lowered window reveals the driver')
+      const open=inspect(m=>m.add(opened),label+' open body')
+      const panel=inspect(m=>driverDoor(m,key,side,'street',true),label+' detached door')
+      assert.ok(open.triangles<12000,label+' close-up triangle budget')
+      assert.ok(panel.triangles<1250,label+' moving door budget')
+      assert.ok(panel.slots.has(1),label+' body colour stays on hinged panel')
+    }
+  })
+}
 for (const [key,v] of Object.entries(VEHICLES)) {
   test(key+' · exterior, moving parts, cockpits, kits and LOD budgets',()=>{
     for(const p of [v.driver,v.steering,v.gauge]){

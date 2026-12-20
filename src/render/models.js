@@ -53,7 +53,7 @@ export class Models {
    if(!this.rigs.has(id)){
      this.rigs.set(id,person(new Mesh(),style,lod).map(p=>({id:p.id,mesh:this.r.backend.createMesh(p.mesh.freeze())})))
    }
-   const frames=pose(style,lod,action||'idle',phase||0,speed||0,this.personTmp)
+   const frames=pose(style,lod,action||'idle',phase||0,speed||0,this.personTmp,actor.ground==null?undefined:y-actor.ground)
    const root=base||transform(x,y,z,0,-dir,0,actor.scale||1)
    const flags=MAIN|(d<78?CAST:0)
    for(const p of this.rigs.get(id)){
@@ -106,7 +106,7 @@ export class Models {
    }
    if(seating&&driver&&!transfer){
      const mount=mat4.multiply(new Float32Array(16),root,transform(...seating.seat))
-     this.person({...driver,action:'sit',speed:-1,phase:this.time*1.41,x,y,z},true,mount)
+     this.person({...driver,action:'sitCar',speed:-1,phase:this.time*1.41,x,y,z,ground:y-seating.seat[1]},true,mount)
    }
    if(driver&&spec.kind==='moto'&&!transfer){
      const mount=mat4.multiply(new Float32Array(16),root,transform(...spec.seat))

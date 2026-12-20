@@ -2,7 +2,7 @@
 import {readdir,readFile,stat} from 'node:fs/promises'
 import path from 'node:path'
 import {blake3} from '@noble/hashes/blake3.js'
-const mime={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',ogg:'audio/ogg',woff2:'font/woff2',svg:'image/svg+xml',webp:'image/webp',jpg:'image/jpeg',png:'image/png',zip:'application/zip',txt:'text/plain; charset=utf-8',md:'text/markdown; charset=utf-8'}
+const mime={glb:'model/gltf-binary',html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',ogg:'audio/ogg',woff2:'font/woff2',svg:'image/svg+xml',webp:'image/webp',jpg:'image/jpeg',png:'image/png',zip:'application/zip',txt:'text/plain; charset=utf-8',md:'text/markdown; charset=utf-8'}
 const root=process.argv[2]||'dist',assets=[]
 for(const file of (await readdir(root,{recursive:true})).sort()){
  if(file.endsWith('-4096.webp'))continue

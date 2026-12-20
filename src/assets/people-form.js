@@ -1,0 +1,111 @@
+// Character modelling tools. Use millimetres for the pattern pieces, metres
+// for the rig and renderer. All surfaces are built once, on the first instance.
+import {TAU,unit} from '../core/math.js'
+
+const {sin,cos,hypot}=Math
+export const sides=[-1,1]
+export const ink=0x17203a,cream=0xffefcf,chrome=0xcad3dc,black=0x111932
+export const cloth=11,dye=12,white=0xffffff
+const profiles=new Map()
+export function circle(n){
+  if(!profiles.has(n))profiles.set(n,Array.from({length:n},(_,i)=>[sin(i*TAU/n),-cos(i*TAU/n)]))
+  return profiles.get(n)
+}
+
+const delta=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+export const metres=p=>[p[0]*.001,p[1]*.001,p[2]*.001]
+export function dot(m,p,r,color,mat=0,n=6,k=3,roll=0){
+  m.ellipsoid(metres(p),metres(r),n,k,color,mat,0,0,roll)
+}
+export function quad(m,a,b,c,d,color,mat=0){
+  m.quad(metres(a),metres(b),metres(c),metres(d),color,mat)
+}
+export function tri(m,a,b,c,color,mat=0){
+  m.tri(metres(a),metres(b),metres(c),color,mat)
+}
+
+// A grid with one vertex per grid point. A change of fabric splits colour
+// and material only. Normals stay continuous over the pattern seams. Points
+// are [x, y, z, optional vertex colour, optional AO].
+export function surface(m,rows,color,mat=0,loop=false,bands=null,caps=0){
+  const n=rows[0].length,last=rows.length-1
+  let prevBase
+  for(let i=0;i<=last;i++){
+    const row=rows[i],lower=rows[i-1]||row,upper=rows[i+1]||row
+    const [c0=color,k0=mat]=bands?.[i]||[]
+    const [c1=color,k1=mat]=bands?.[i+1]||[]
+    const c=i?c0:c1,k=i?k0:k1
+    const split=i>0&&i<last&&(c0!==c1||k0!==k1)
+    const start=m.count
+    for(let j=0;j<n;j++){
+      const left=row[j-1]||(loop?row[n-1]:row[j])
+      const right=row[j+1]||(loop?row[0]:row[j])
+      const a=lower[j],b=upper[j],p=row[j]
+      const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
+      const tx=right[0]-left[0],ty=right[1]-left[1],tz=right[2]-left[2]
+      const x=dy*tz-dz*ty,y=dz*tx-dx*tz,z=dx*ty-dy*tx
+      const len=Math.sqrt(x*x+y*y+z*z)
+      const scale=len?1/len:1
+      const ao=p[4]??1
+      m.vert(p[0]*.001,p[1]*.001,p[2]*.001,x*scale,len?y*scale:1,z*scale,p[3]??c,k,0,0,ao)
+    }
+    if(i>0){
+      for(let j=0;j<n-(loop?0:1);j++){
+        const w=(j+1)%n
+        m.index(prevBase+j,start+j,start+w).index(prevBase+j,start+w,prevBase+w)
+      }
+    }
+    prevBase=start
+    if(split){
+      prevBase=m.count
+      for(let j=0;j<n;j++){
+        const p=row[j],q=(start+j)*28+12
+        m.vert(p[0]*.001,p[1]*.001,p[2]*.001,m.n[q]/127,m.n[q+1]/127,m.n[q+2]/127,p[3]??c1,k1,0,0,p[4]??1)
+      }
+    }
+    if((i===0&&(caps&1))||(i===last&&(caps&2))){
+      const axis=unit(cross(delta(row[1],row[0]),delta(row[2],row[0])))
+      const base=m.count,sign=i?-1:1
+      for(const p of row)m.vert(p[0]*.001,p[1]*.001,p[2]*.001,axis[0]*sign,axis[1]*sign,axis[2]*sign,p[3]??c,k,0,0,p[4]??1)
+      for(let j=1;j<n-1;j++){
+        if(i)m.index(base,base+j+1,base+j)
+        else m.index(base,base+j,base+j+1)
+      }
+    }
+  }
+}
+
+// Cut a garment with horizontal cross sections. Each section is
+// [height, xRadius, zRadius, zOffset, fabricBelow, matBelow, xOffset, AO].
+export function loft(m,profile,sections,color,mat=cloth,caps=3){
+  if(typeof profile==='number')profile=circle(profile)
+  const bands=[]
+  const rows=sections.map(([y,rx,rz,z=0,c=color,k=mat,x=0,ao=1])=>{
+    bands.push([c,k])
+    return profile.map(([u,v])=>[u*rx+x,y,v*rz+z,undefined,ao])
+  })
+  surface(m,rows,color,mat,true,bands,caps)
+  return rows
+}
+
+// A tapered tube with an elliptical cross section. Guide is the wide axis.
+// Parallel transport avoids visible twists at the crown of a curl.
+export function sweep(m,path,color,n=5,guide=[1,0,0],mat=0,caps=0){
+  const rows=[],bands=[]
+  for(let i=0;i<path.length;i++){
+    const [x,y,z,rx,ry=rx,c=color,k=mat,ao=1]=path[i]
+    const axis=unit(delta(path[i+1]||path[i],path[i-1]||path[i]))
+    let v=cross(axis,guide)
+    if(hypot(...v)<.001)v=cross(axis,Math.abs(axis[1])<.9?[0,1,0]:[1,0,0])
+    v=unit(v)
+    const u=guide=cross(v,axis)
+    bands.push([c,k])
+    rows.push(circle(n).map(([a,b])=>{
+      const r=rx*a,t=-ry*b
+      return [x+u[0]*r+v[0]*t,y+u[1]*r+v[1]*t,z+u[2]*r+v[2]*t,undefined,ao]
+    }))
+  }
+  surface(m,rows,color,mat,true,bands,caps)
+}
+

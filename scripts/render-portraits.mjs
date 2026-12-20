@@ -20,9 +20,9 @@ const dest=new URL('../public/art/people/',import.meta.url)
 
 function geometry(style){
   const actor=STYLES[style],parts=person(new Mesh(),style,0)
-  const phase=2.79+.41*cos(style*2.7)
-  const bones=pose(style,0,'idle',phase)
-  const az=2.475+.087*sin(style*2.4),el=-.034+.043*sin(style*1.6)
+  const phase=2.89+.31*cos(style*2.7)
+  const bones=pose(style,0,'portrait',phase)
+  const az=2.544+.085*sin(style*2.4),el=.027+.04*sin(style*1.6)
   const right=[cos(az),0,-sin(az)]
   const up=[-sin(az)*sin(el),cos(el),-cos(az)*sin(el)]
   const eye=[sin(az)*cos(el),sin(el),cos(az)*cos(el)]
@@ -78,7 +78,13 @@ function raster(triangles,shadowPass){
       if(z<=depth[i])continue
       depth[i]=z
       if(shadowPass)continue
-      color[i]=a.paint
+      // A face uses continuous skin tone, cheek colour and stubble painted
+      // at each vertex. Interpolate in sRGB, matching the in-game shaders.
+      const ca=a.paint,cb=b.paint,cc=c.paint
+      color[i]=ca===cb&&ca===cc?ca:(ca&0xff000000)
+        |(round(u*((ca>>16)&255)+v*((cb>>16)&255)+r*((cc>>16)&255))<<16)
+        |(round(u*((ca>>8)&255)+v*((cb>>8)&255)+r*((cc>>8)&255))<<8)
+        |round(u*(ca&255)+v*(cb&255)+r*(cc&255))
       for(let j=0;j<3;j++)normal[i*3+j]=facing*(u*a.n[j]+v*b.n[j]+r*c.n[j])
     }
   }
@@ -98,6 +104,7 @@ function contacts(x,y,i,depth,nx,ny,nz){
     const dz=depth[i+a[0]+a[1]*width]-depth[i]
     if(abs(dz)>.055)continue
     const dist=sqrt(a[4]+dz*dz)
+    if(!dist)continue
     sum+=max(0,(nx*a[2]+ny*a[3]+nz*dz)/dist-.055)*max(0,1-dist/.055)
   }
   return max(.54,1-sum*.088)
@@ -129,7 +136,10 @@ function shadePicture({triangles,eyeLine}){
         continue
       }
       const xx=(x+.5-width*.5)/scale,yy=(width*.5-y-.5)/scale
-      const nx=normal[3*i],ny=normal[3*i+1],nz=normal[3*i+2]
+      // Interpolating unit normals shortens them along a curved surface.
+      const ax=normal[3*i],ay=normal[3*i+1],az=normal[3*i+2]
+      const inv=1/(sqrt(ax*ax+ay*ay+az*az)||1)
+      const nx=ax*inv,ny=ay*inv,nz=az*inv
       const base=color[i],mat=base>>>24
       const edge=near-z>.016 ? .67 : 1
       const ao=contacts(x,y,i,depth,nx,ny,nz)

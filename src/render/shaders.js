@@ -1,3 +1,4 @@
+import {foliageSample,foliageShader} from '../assets/flora-shading.js'
 import {detailLib,normalMapping,clouds,windows,bounceLight,wetReflections,depthOfField,shafts,filmic} from './surface.js'
 // The portable subset of WGSL below has explicit types. The tiny lowering pass at
 // the end only maps these declarations, entry points and texture access to GLSL ES.
@@ -246,7 +247,7 @@ const sceneFrag=`
     }
   }else if(id==16){
     n=normalize(vec3f(n.x,0.39+0.56*abs(n.y),n.z));
-    color=color*(0.84+0.31*grain(w.xz*0.68+vec2f(w.y*0.22)).g);
+    ${foliageShader}
     emit=color*u.ambient.rgb*0.19;
   }else if(id==17 || id==18 || id==26){
     let wide:vec2f=grain(w.xz*0.023).gb;
@@ -461,7 +462,7 @@ export function makeShader(name,gpu) {
  const shadow=name==='shadow',post=name==='post',screen=post||name==='sky'
  const vary=shadow?{}:screen?screenOut:outputs
  const vert=shadow?shadowVert:screen?screenVert:vertex
- const lib=utilities+(name==='sky'||name==='world'?atmosphere:'')+(name==='world'?surfaceLib:'')
+ const lib=(name==='world'?foliageSample(gpu)+'\n':'')+utilities+(name==='sky'||name==='world'?atmosphere:'')+(name==='world'?surfaceLib:'')
  const frag=name==='sky'?skyFrag:post?postFrag:name==='blend'?transparentFrag:sceneFrag
  if(gpu){
    const header='diagnostic(off, derivative_uniformity);\nstruct Global {\n'+table(fields,(k,t)=>k+':'+t+',')+'\n}\n@group(0) @binding(0) var<uniform> u: Global;\n'

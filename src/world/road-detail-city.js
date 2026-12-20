@@ -66,14 +66,19 @@ export function cityStreet(m,e,lod){
    }
    strip(at+s*4.77,at+s*5.18,-.25*s,-outside*s,ivory)
    if(!full)continue
+   const path=(x,z)=>node.links.some(l=>(l.e.tx*x+l.e.tz*z)*l.sign>.68)
+   const straight=path(-s*tx,-s*tz)
    if(node.signal)for(const axis of lanes){
-     const x=-s*axis,tip=at+s*10.35
-     strip(tip+1.56*s,tip+4.85*s,x-.16,x+.16,ivory)
-     m.tri(p(tip,x,.021),p(tip+1.56*s,x-.88,.021),p(tip+1.56*s,x+.88,.021),ivory,18,undefined,up)
-     if(lanes.length===2&&node.links.length===4&&axis===lanes[1]){
-       const u=tip+3.1*s
-       strip(u,u+.29*s,x+.16*s,x-.67*s,ivory)
-       m.tri(p(u-.37*s,x-.67*s,.021),p(u+.88*s,x-.67*s,.021),p(u+.26*s,x-1.45*s,.021),ivory,18,undefined,up)
+     const x=-s*axis,tip=at+s*10.35,u=tip+3.1*s
+     strip(straight?tip+1.56*s:u,tip+4.85*s,x-.16,x+.16,ivory)
+     if(straight)m.tri(p(tip,x,.021),p(tip+1.56*s,x-.88,.021),p(tip+1.56*s,x+.88,.021),ivory,18,undefined,up)
+     for(const side of [-1,1]){
+       if(straight&&(lanes.length===1||side>0))continue
+       if(lanes.length===2&&(axis===lanes[0])!==(side>0))continue
+       const branch=s*side
+       if(!path(-tz*branch,tx*branch))continue
+       strip(u,u+.29*s,x+.16*branch,x+.67*branch,ivory)
+       m.tri(p(u-.37*s,x+.67*branch,.021),p(u+.88*s,x+.67*branch,.021),p(u+.26*s,x+1.45*branch,.021),ivory,18,undefined,up)
      }
    }
    // A grate drains the gutter to the outside of the white line.
@@ -205,5 +210,49 @@ export function signalPole(m,o,lod){
      const v=(t,d)=>p(Math.cos(t)*.263,h+Math.sin(t)*.263,d)
      m.quad(v(a,.201),v(b,.201),v(b,.47),v(a,.47),0x21242a)
    }
+ }
+}
+
+// Flush iron tree grates anchor the trunks to their actual planting
+// positions. These are inset surfaces with no collision or navigation cost.
+export function streetPlantings(m,tile,block,lod){
+ if(lod===2)return
+ const full=lod===0,near=[]
+ const soil=0x665342,rim=0x868179
+ for(const o of tile.foliage){
+   const {x,z,key}=o
+   if(key==='bush'){near.push(o);continue}
+   if(!full||!['oak','bloom','palm','fan','cypress'].includes(key))continue
+   const gap=Math.min(block.w*.5-Math.abs(x-block.x),block.d*.5-Math.abs(z-block.z))
+   if(gap<1||gap>4.1)continue
+   const y=block.y+.226,r=.69+o.s*.19,steps=12
+   const c=m.vert(x,y,z,0,1,0,soil,22)
+   for(let j=0;j<steps;j++){
+     const a=TAU*j/steps,u=Math.cos(a),v=Math.sin(a)
+     m.vert(x+u*r*.77,y,z+v*r*.77,0,1,0,0x64503b,22)
+     m.vert(x+u*r,y,z+v*r,0,1,0,j%2?0x5d5a50:0x9b9686,22)
+     const k=c+1+j*2,f=c+1+((j+1)%steps)*2
+     m.index(c,k,f).index(k,k+1,f).index(k+1,f+1,f)
+   }
+ }
+ // The five shrubs at each venue follow a single oblong planting bed.
+ if(near.length<3)return
+ const x=near[0].x,y=block.y+.236
+ const top=Math.max(...near.map(o=>o.z)),bottom=Math.min(...near.map(o=>o.z))
+ const points=[]
+ for(const s of [-1,1])for(let i=0;i<=6;i++){
+   const a=PI*i/6
+   points.push([Math.cos(a)*s,Math.sin(a)*s,s>0?top:bottom])
+ }
+ const at=(i,r,h=0)=>{
+   const [u,v,z]=points[i%points.length]
+   return [x+u*r,y+h,z+v*r]
+ }
+ const centre=[x,y,(top+bottom)*.5]
+ for(let i=0;i<points.length;i++){
+   m.tri(centre,at(i,1.66),at(i+1,1.66),0x72654a,22)
+   m.quad(at(i,1.66),at(i+1,1.66),at(i+1,1.7,.08),at(i,1.7,.08),0x766c60,26)
+   m.quad(at(i,1.7,.08),at(i+1,1.7,.08),at(i+1,1.88,.08),at(i,1.88,.08),0xd2c3ad,26)
+   m.quad(at(i,1.88,.08),at(i+1,1.88,.08),at(i+1,1.88,-.03),at(i,1.88,-.03),rim,26)
  }
 }

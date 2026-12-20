@@ -1,3 +1,4 @@
+import {paintFoliage} from '../assets/flora-shading.js'
 import {random,hash,smooth,lerp} from '../core/math.js'
 import {LABELS} from '../assets/labels.js'
 function flow(x,z,k) {
@@ -14,6 +15,7 @@ function noiseTexture(){
     data[i+2]=Math.min(255,255*(0.85*flow(x/4,y/4,64)+0.15*rng()))
     data[i+3]=255
  }
+ paintFoliage(data,size)
  return levels(data,size)
 }
 function labels(size) {

@@ -3,6 +3,7 @@ import {random,hash,clamp,lerp,PI,TAU,shade,DEG} from '../core/math.js'
 import {LANDMARKS} from '../assets/landmarks.js'
 import {FLORA} from '../assets/flora.js'
 import {Obstacles} from './collision.js'
+import {furnishings} from './architecture-furniture.js'
 export const HARBOR_Z=544
 export const paint=[0xf14935,0x357eb1,0x108883,0xe29d3c,0x202c46,0xffeee0,0x924154,0xababb7,0xf78229,0x5e4788,0x86bf9e]
 export const stucco=[0xf1d1b3,0xe8a68b,0xf2e5d6,0x8bc4ce,0xebe0cb,0xe5a46f,0xebe5db,0xd18d88,0x87bfae,0x9caec6]
@@ -66,6 +67,8 @@ export class Plan {
     for(const sig of [-1,1])this.walls?.add(x+(w+gap)*.25*sig,front,(w-gap)*.5,.4,y-.3,y+h)
     this.walls?.add(x,z,w,d,y+5.25,y+h,0,'building')
     this.walls?.add(x+w*.25,z-d*.21,w*.26,1.5,y,y+1.07,0,'counter')
+    b.furniture=furnishings(room.type)
+    for(const f of b.furniture)this.walls?.add(x+f.x,z+f.z,f.w,f.d,y+f.bottom,y+f.h,0,'furniture')
     this.terrain.addDeck(x,z,w,d,y+.05)
    }
    return b

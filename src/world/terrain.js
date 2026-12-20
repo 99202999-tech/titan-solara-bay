@@ -211,6 +211,18 @@ export class Terrain {
  }
 }
 
+// Miter the two unit normals. Road shoulders, lane markings and the
+// clearance calculation use identical offsets at the end of each chord.
+export function roadOffset(e,n){
+ const {tx,tz}=e
+ if(n.links.length!==2||n.grid)return [-tz,tx]
+ const link=n.links[0].e===e?n.links[1]:n.links[0]
+ const dir=(n===e.a?-1:1)*link.sign
+ const x=link.e.tx*dir,z=link.e.tz*dir
+ const denom=Math.max(.65,1+tx*x+tz*z)
+ return [-(tz+z)/denom,(tx+x)/denom]
+}
+
 // Render a local copy of the physics height field. Every vertex of a five
 // metre triangle which can touch a road must stay below that road, including
 // the triangles at a sharp bend and where two different gradients meet.
@@ -227,7 +239,7 @@ export function roadBed(terrain,x0,z0,size,links){
  if(links)for(const e of links){
    if(e.grid||e.tunnel)continue
    const {a,b,tx,tz,len,half}=e
-   const turn=n=>n.tx===undefined?0:Math.abs(n.tx*tz-n.tz*tx)
+   const turn=n=>{const [x,z]=roadOffset(e,n);return Math.abs(x*tx+z*tz)}
    const shift=half*Math.max(turn(a),turn(b))
    const grade=(b.y-a.y)/len
    const margin=half+reach,tail=reach+shift,pad=margin+shift
@@ -237,7 +249,7 @@ export function roadBed(terrain,x0,z0,size,links){
    const maxZ=Math.min(size,Math.ceil((Math.max(a.z,b.z)-z0+pad)/STEP))
    for(let j=minZ;j<=maxZ;j++)for(let i=minX;i<=maxX;i++){
      const x=x0+i*STEP,z=z0+j*STEP,dx=x-a.x,dz=z-a.z
-     if(isTunnel(x,z)||Math.abs(x)<=960&&z>=-840&&z<=720)continue
+     if((z< -1570&&z> -2330&&Math.abs(x)<24)||(Math.abs(x)<=960&&z>=-840&&z<=720))continue
      const along=tx*dx+tz*dz,cross=tx*dz-tz*dx
      if(along < -tail||along>len+tail||Math.abs(cross)>margin)continue
      const k=i+j*side

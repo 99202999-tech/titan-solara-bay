@@ -1,4 +1,7 @@
-import {cityBlock,signalPole} from './road-detail-city.js'
+import {promenade,beachTile,pier} from './road-detail-coast.js'
+import {whiteRelay} from './road-detail-span.js'
+import {foundation,furrows,verge} from './road-detail-land.js'
+import {cityBlock,signalPole,streetPlantings} from './road-detail-city.js'
 import {Mesh} from '../core/mesh.js'
 import {PI,TAU,lerp,clamp,hash,shade,mixColor} from '../core/math.js'
 import {tileID,tilePos,TILE,EDGE,block,district} from './geo.js'
@@ -156,32 +159,16 @@ function feature(m,o,lod,t){
     }
     break
   case 'boardwalk':
-    m.box(x,y-.13,z,w,.34,d,0xc9b492,26)
-    for(const s of [-1,1])m.box(x,y+.02,z+s*(d*.5-.26),w,.26,.56,0xefc791,26)
-    break
+    promenade(m,o);break
   case 'signal':
     signalPole(m,o,lod);break
   case 'bridgeTower':
     bridgeTower(m,x,y,z,lod);break
   case 'quay':
   case 'pier':
-    m.box(x,y-.29,z,w,.58,d,type==='pier'?0xa68062:0xb1a897,type==='pier'?29:26)
-    for(const s of [-1,1])for(let i=-d*.49;i<d*.5;i+=12){
-     const x1=x+(w*.5-.44)*s
-     m.box(x1,y*.5-2,z+i,.58,y+4,.58,0x6a4940)
-     if(near)m.box(x1,y+.19,z+i,.47,.38,.47,0xe2be7e)
-    }
-    if(full)for(let j=0;j<d;j+=2.4)m.box(x,y+.003,z-d*.5+j,w,.013,.046,0x604841)
-    break
+    pier(m,o,t,lod);break
   case 'farm':
-    for(let i=0;i<w;i+=6.5){
-      const x1=x-w*.5+i
-      for(let j=0;j<d;j+=15){
-        const z1=z-d*.5+j
-        m.box(x1,t.at(x1,z1),z1,4,1.1,14.8,(i%2===0?0xc8aa48:0x9a9844),22)
-      }
-    }
-    break
+    furrows(m,o,t,lod);break
   case 'helipad':
     m.box(x,y-.033,z,w,.072,d,0x404c57,17)
     for(let i=0;i<24;i++){
@@ -213,19 +200,30 @@ export function generateChunk(plan,key,lod=0){
  const m=new Mesh(lod?512:2600)
  let [min,h]=terrainTile(m,plan.terrain,i,j,lod)
  const tile=plan.tiles.get(key)
+ beachTile(m,plan.terrain,tile,i,j,lod)
  let max=Math.max(h,0)
  const roads=plan.roads.drawCells.get(key)
- if(roads)for(const e of roads){buildRoad(m,e,lod);min=Math.min(min,e.a.y-2,e.b.y-2);max=Math.max(max,e.a.y+(e.bridge?96:10))}
+ if(roads)for(const e of roads){
+   buildRoad(m,e,lod)
+   if(lod===0)verge(m,e,plan.terrain)
+   min=Math.min(min,e.a.y-2,e.b.y-2)
+   max=Math.max(max,e.a.y+(e.bridge?96:10))
+ }
  if(i===0&&(j===-14||j===-20)){
     const z=j===-14?-1570:-2330
-    tunnelGate(m,z,tunnelY(z),j===-14?1:-1)
+    tunnelGate(m,z,tunnelY(z),j===-14?1:-1,lod)
  }
  if(tile){
+   if(lod<2&&i===10&&j===5)for(const ship of tile.decor){
+     if(ship.key==='cargo')whiteRelay(m,ship.x+33.8*ship.s,ship.y+19.95*ship.s,ship.z,.57)
+   }
    for(const f of tile.objects){
       feature(m,f,lod,plan.terrain)
+      if(f.type==='block')streetPlantings(m,tile,f,lod)
       max=Math.max(max,f.y+f.h+4)
    }
    for(const b of tile.houses){
+      if(!block(i,j))foundation(m,b,plan.terrain,lod)
       buildHouse(m,b,lod)
       max=Math.max(max,b.y+b.h*1.14+(b.style==='spire'?96:16))
    }
