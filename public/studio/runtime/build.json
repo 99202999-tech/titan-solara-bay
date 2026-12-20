@@ -1,0 +1,38 @@
+{
+  "version": "6000.7.1f1",
+  "files": {
+    "wasm": {
+      "raw": 12065397,
+      "bytes": 4056439,
+      "sha256": "68d3f3d3096f4e14b172075a27d9113b39f52f89944a6ed307e08a47c9f5a0eb",
+      "parts": [
+        "wasm-68d3f3d3096f-0.bin",
+        "wasm-68d3f3d3096f-1.bin"
+      ]
+    },
+    "data": {
+      "raw": 2228480,
+      "bytes": 1018185,
+      "sha256": "1974c5165bae3953b45ceab74f87067f9099328ce83e506753c7c6440befa279",
+      "parts": [
+        "data-1974c5165bae-0.bin"
+      ]
+    },
+    "framework.js": {
+      "raw": 296740,
+      "bytes": 70779,
+      "sha256": "0460fedcb74a9ffd45297320ba3a3ddb64d96d996a38cceaf4394018f45d7612",
+      "parts": [
+        "framework-js-0460fedcb74a-0.bin"
+      ]
+    },
+    "loader.js": {
+      "raw": 20541,
+      "bytes": 7685,
+      "sha256": "1e89e01da51c9c5bf4fae32e3ac0d8624db5c6df3d3ff2f502fc38bf1a13aa88",
+      "parts": [
+        "loader-js-1e89e01da51c-0.bin"
+      ]
+    }
+  }
+}

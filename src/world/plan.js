@@ -4,6 +4,7 @@ import {LANDMARKS} from '../assets/landmarks.js'
 import {FLORA} from '../assets/flora.js'
 import {Obstacles} from './collision.js'
 import {furnishings} from './architecture-furniture.js'
+import {towerRoof,roofSolids} from './architecture-roofs.js'
 export const HARBOR_Z=544
 export const paint=[0xf14935,0x357eb1,0x108883,0xe29d3c,0x202c46,0xffeee0,0x924154,0xababb7,0xf78229,0x5e4788,0x86bf9e]
 export const stucco=[0xf1d1b3,0xe8a68b,0xf2e5d6,0x8bc4ce,0xebe0cb,0xe5a46f,0xebe5db,0xd18d88,0x87bfae,0x9caec6]
@@ -71,6 +72,8 @@ export class Plan {
     for(const f of b.furniture)this.walls?.add(x+f.x,z+f.z,f.w,f.d,y+f.bottom,y+f.h,0,'furniture')
     this.terrain.addDeck(x,z,w,d,y+.05)
    }
+   b.roof=towerRoof(b)
+   if(this.walls&&b.roof)roofSolids(this.walls,b.roof)
    return b
  }
  feature(type,x,y,z,w,d,h=0,rot=0,col=0xffffff,extra=null) {
@@ -311,7 +314,7 @@ export class Plan {
      let depth=117
      for(let k=0;k<=117;k+=3){
        const y=t.at(x-45,z+16+k)
-       if(y<3.2||Math.abs(y-t.at(x-45,z+19+k))>2.35){depth=Math.max(0,k-1);break}
+       if(y<3.2||Math.abs(y-t.at(x-45,z+19+k))>2.35){depth=Math.max(0,k-3);break}
      }
      for(let j=0;j<14;j++){
        const pz=z+16+depth*j/13

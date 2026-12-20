@@ -80,9 +80,44 @@ function initial(x,z) {
  if(z<-780&&x>-1040&&x<1130)h=lerp(5,h,ease(-845,-1060,z))
  return h
 }
+// On a tight Y-junction the shoulders can meet again beyond the initial
+// tangent. Compare the next few actual spline chords and extend the trim to
+// a point where both outer edges have cleared one another.
+function clearFork(n){
+ const extend=arm=>{
+   const out=[]
+   for(let l=arm;l&&out.length<5;l=l.to.links.find(q=>q.e!==l.e)){
+     out.push(l)
+     if(l.to.junction||l.to.grid)break
+   }
+   return out
+ }
+ const arms=n.links.filter(l=>!l.e.grid&&!l.e.bridge&&!l.e.tunnel)
+ for(const a of arms)for(const b of arms){
+   if(a===b||a.sign*b.sign*(a.e.tx*b.e.tx+a.e.tz*b.e.tz)<.58)continue
+   const other=extend(b),p={}
+   for(const {e,sign} of extend(a)){
+     const key=sign===1?'trimA':'trimB'
+     const start=e[key]||0
+     for(let k=0;k<16;k++){
+       const t=1-k/16
+       if(t<=start)break
+       const u=sign===1?t:1-t
+       const x=lerp(e.a.x,e.b.x,u),z=lerp(e.a.z,e.b.z,u)
+       if(!other.some(({e:f})=>{
+         projectSegment(x,z,f.a,f.b,p)
+         return p.dist2<sq(e.half+f.half+3.45)
+       }))continue
+       e[key]=Math.min(1,t+1/16)
+       break
+     }
+   }
+ }
+}
+
 // Uphill branches used to diverge in elevation at their shared node. A
 // vehicle crossing the angle bisector would instantly gain or lose up to
-// 1.8 metres. Level the overlapping carriageways, then ease their vertical
+// 1.97 metres. Level the overlapping carriageways, then ease their vertical
 // profiles back to the authored spline. The worker and the simulation both
 // construct a RoadNet, so both apply the same deterministic node adjustment.
 const graded=new WeakMap()
@@ -93,6 +128,7 @@ function gradeForks(roads){
  const proposals=new Map()
  for(const n of roads.junctions){
    if(n.links.every(l=>l.e.grid)||n.links.some(l=>l.e.type==='bridge'||l.e.tunnel))continue
+   clearFork(n)
    const grade=Math.max(...n.links.map(l=>Math.abs(l.to.y-n.y)/l.e.len))
    if(grade<.012)continue
    for(const arm of n.links){
@@ -102,7 +138,7 @@ function gradeForks(roads){
        const cos=arm.sign*other.sign*(arm.e.tx*other.e.tx+arm.e.tz*other.e.tz)
        if(cos<=0)continue
        // Distance along this arm before its outer edge clears the other.
-       const overlap=(other.e.half+arm.e.half*cos)/Math.sqrt(Math.max(.04,1-cos*cos))
+       const overlap=(other.e.half+.8+(arm.e.half+.8)*cos)/Math.sqrt(Math.max(.04,1-cos*cos))
        flat=Math.max(flat,Math.min(overlap+.35,26))
      }
      let link=arm,total=0,level=0
@@ -154,7 +190,6 @@ function gradeShoulders(data,roads){
    }
  }
 }
-
 
 export function generateHeight(roads) {
  const data=new Float32Array(SIDE*SIDE)

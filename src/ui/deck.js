@@ -1,0 +1,416 @@
+import {clamp} from '../core/math.js'
+import {cuts,practice,peaks,nearPeak,inBand,counter} from '../game/tapes.js'
+import {keyLabel} from '../core/config.js'
+import {by,esc} from './elements.js'
+import {icon} from './icons.js'
+import {createFaro} from '../render/faro.js'
+
+const origin=location.origin
+const at=(r,n)=>r.querySelector('.fd-'+n)
+const controls=(k,text,btn,klass='')=>`<button type="button" class="fd-${btn} ${klass}" data-faro="${btn}"><kbd>${k}</kbd><span>${text}</span></button>`
+const arrows=`<svg width="20" height="15" viewBox="0 0 20 15" fill="currentColor" aria-hidden="true"><path d="M1 0L10 7.5L1 15ZM10 0L19 7.5L10 15Z"/></svg>`
+export function openDeck(app,options={}){
+  if(app.deck||!app.sim||!app.canDrive)return
+  const p=!!options.practice
+  const i=clamp(Math.trunc(options.channel||0),0,2)
+  const deck=app.deck=new Deck(app,p?practice[i]:cuts[i],p)
+  deck.open()
+}
+class Deck{
+ constructor(app,tape,p){
+    this.app=app;this.audio=app.sound;this.tape=tape;this.practice=p
+    this.keys=app.cfg.bindings;this.peaks=peaks[tape.channel]
+    this.cursor=this.strength=this.count=this.moving=0
+    this.playing=false;this.ready=false;this.closed=false;this.target=false
+    this.abort=new AbortController()
+    this.resetView()
+ }
+ resetView(){this.zoom=.86;this.yaw=0;this.pitch=.107;this.send('reset')}
+ get done(){return this.count===3}
+ open(){
+    const a=this.app,t=this.tape
+    a.state='studio';a.controls.clear();a.controls.unlockPointer()
+    a.hud.root.hidden=true;a.monitor.hide();a.persist()
+    a.sound.pause(false);a.sound.story('studio')
+    const r=this.root=document.createElement('section')
+    r.className='faro';r.setAttribute('role','dialog');r.setAttribute('aria-label','Radio Horizonte · Bandrecorder')
+    const key=k=>esc(keyLabel(this.keys[k]))
+    r.innerHTML=`<header>
+         <div class="fd-brand"><i></i><div>Radio <em>Horizonte</em></div></div>
+         <p>${this.practice?'Oefenband':'Geluidsarchief'} <i>/</i> ${t.reel}</p>
+         <button class="fd-leave" data-faro="leave"><kbd>Esc</kbd> Terug ${icon('close')}</button>
+      </header>
+      <div class="fd-core">
+       <div class="fd-stage">
+        <div class="fd-surface"></div>
+        <div class="fd-light"></div>
+        <div class="fd-intro">
+         <h2>FARO <strong>HR-9</strong></h2>
+         <p>Studio voorbereiden</p><div><i></i></div>
+         <button data-faro="lite">Lichte 3D-versie openen</button>
+        </div>
+        <div class="fd-lens"><span>Sleep om te draaien · Scrol om in te zoomen</span><button data-faro="reset" aria-label="Camera herstellen">${icon('camera')}</button></div>
+        <span class="fd-engine"></span>
+       </div>
+       <div class="fd-side">
+        <div class="fd-reel"><span>${t.date}</span><b>${t.reel}</b></div>
+        <h1>${esc(t.title)}</h1>
+        <p>Zoek de drie pieken op de band. Markeer ze zodra het signaal sterk is.</p>
+        <div class="fd-lines" aria-live="polite">${t.lines.map((l,i)=>`<div><b>0${i+1}</b><span>Fragment ${i+1}</span></div>`).join('')}</div>
+        <div class="fd-status" role="status">Signaal zoeken</div>
+       </div>
+      </div>
+      <div class="fd-mixer">
+       <div class="fd-bars">
+        <div class="fd-timer"><span>Tijd</span><strong>00,00</strong> <b>/ 17 s</b></div>
+        <div class="fd-scope" role="slider" aria-label="Bandpositie" aria-valuemin="0" aria-valuemax="17" aria-valuenow="0" tabindex="0">
+          <canvas width="1120" height="88"></canvas>
+          <div class="fd-needle"></div>
+        </div>
+        <div class="fd-amplitude"><small>Signaal</small><span></span><div><i></i></div></div>
+       </div>
+       <div class="fd-buttons">
+        ${controls(key('left'),arrows+'<em>Terugspoelen</em>','back')}
+        ${controls(key('right'),arrows+'<em>Vooruitspoelen</em>','forward')}
+        ${controls(key('jump'),icon('play')+' Afspelen','play')}
+        ${controls(key('use'),'Markeren','mark','hot')}
+        ${this.practice?controls('N','Volgende band','next',''):''}
+        ${controls('Enter','Verder','finish','hot')}
+       </div>
+      </div>`
+    by('game').append(r)
+    for(const n of ['stage','surface','intro','engine','lines','status','scope','needle','amplitude','play','mark','back','forward','finish','next','timer','lens'])this[n+'El']=at(r,n)
+    for(const button of [this.finishEl,this.nextEl])if(button)button.hidden=true
+    this.timeline=this.scopeEl.querySelector('canvas')
+    this.amp=this.amplitudeEl.querySelector('i');this.digital=this.timerEl.querySelector('strong')
+    this.readout=this.amplitudeEl.querySelector('span')
+    this.scopeEl.focus({preventScroll:true})
+    this.drawWave();this.render(0,0)
+    this.bind()
+    this.unity()
+ }
+ bind(){
+    const signal=this.abort.signal
+    window.addEventListener('message',e=>this.receive(e),{signal})
+    window.addEventListener('blur',()=>this.idle(),{signal})
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.idle()},{signal})
+    const r=this.root,s=this.stageEl,t=this.scopeEl
+    r.onpointerdown=e=>{
+       const b=e.target.closest('button')
+       if(!b)return
+       e.preventDefault()
+       if(b===this.backEl||b===this.forwardEl){
+         b.setPointerCapture(e.pointerId)
+         this.turn(b===this.backEl?-1:1)
+       }
+    }
+    for(const b of [this.backEl,this.forwardEl]){
+       b.onlostpointercapture=()=>this.turn(0)
+    }
+    r.onclick=e=>{
+       const b=e.target.closest('button')
+       if(!b)return
+       switch(b.dataset.faro){
+        case 'leave':this.close(this.done);break
+        case 'lite':this.light();break
+        case 'mark':this.mark();break
+        case 'play':this.toggle();break
+        case 'back':case 'forward':
+           if(!e.detail)this.seek(this.cursor+(b===this.backEl?-1:1)*.017)
+           break
+        case 'reset':this.resetView();break
+        case 'finish':this.close(true);break
+        case 'next':this.nextTape();break
+       }
+    }
+    const seek=e=>{
+       const box=t.getBoundingClientRect()
+       this.seek(clamp((e.clientX-box.x)/box.width))
+    }
+    t.onpointerdown=e=>{t.setPointerCapture(e.pointerId);seek(e)}
+    t.onpointermove=e=>{if(t.hasPointerCapture(e.pointerId))seek(e)}
+    s.onwheel=e=>{
+       this.zoom=clamp(this.zoom+clamp(e.deltaY,-150,150)*.0011,.47,1.46)
+       this.send('zoom:'+this.zoom);e.preventDefault()
+    }
+    let drag
+    s.onpointerdown=e=>{
+       if(e.target.closest('button'))return
+       drag={x:e.clientX,y:e.clientY,yaw:this.yaw,pitch:this.pitch}
+       s.setPointerCapture(e.pointerId)
+    }
+    s.onpointermove=e=>{
+       if(!drag||!s.hasPointerCapture(e.pointerId))return
+       this.yaw=clamp(drag.yaw-(e.clientX-drag.x)*.006,-1.03,1.03)
+       this.pitch=clamp(drag.pitch+(e.clientY-drag.y)*.006,-.07,.79)
+       this.send(`pan:${this.yaw}:${this.pitch}`)
+    }
+ }
+ unity(){
+    if(!window.WebAssembly||!window.DecompressionStream||typeof WebGL2RenderingContext==='undefined'){
+       this.light()
+       return
+    }
+    const frame=this.frame=document.createElement('iframe')
+    frame.title='Faro HR-9 · Unity';frame.tabIndex=-1
+    frame.src='./studio/player.html'
+    this.surfaceEl.append(frame)
+    this.timeout=setTimeout(()=>{if(!this.ready&&!this.closed)this.light()},27000)
+ }
+ send(command){
+    if(this.ready&&this.frame)this.frame.contentWindow.postMessage({target:'faro',command},origin)
+ }
+ receive(e){
+    if(!this.frame||e.source!==this.frame.contentWindow||e.origin!==origin||e.data?.source!=='faro')return
+    const {type,value:v,extra:x,kind}=e.data
+    if(type==='failed'){this.light();return}
+    if(type==='progress'){
+       this.introEl.querySelector('i').style.width=Math.round(v*100)+'%'
+       return
+    }
+    if(type==='ready'){
+       clearTimeout(this.timeout);this.ready=true;this.introEl.hidden=true
+       this.engineEl.textContent='Unity • HR-9'
+       this.send('load:'+this.tape.channel)
+       this.replayPosition()
+       return
+    }
+    if(!this.ready||type!=='signal'||!Number.isFinite(v+x))return
+    if(kind===1)this.render(v,x)
+    if(kind===2)this.reveal(v,x)
+    if(kind===3)this.miss(x)
+    if(kind===4)this.idle()
+ }
+ replayPosition(){
+    this.send(`pan:${this.yaw}:${this.pitch}`)
+    this.send('zoom:'+this.zoom)
+    if(this.cursor>0)this.send('seek:'+this.cursor)
+    if(this.playing)this.send('play:1')
+    if(this.moving)this.send('turn:'+this.moving)
+ }
+ stopFrame(){
+    const f=this.frame
+    if(!f)return
+    this.frame=null
+    f.contentWindow?.postMessage({target:'faro',close:true},origin)
+    f.style.visibility='hidden'
+    // Keep the frame connected during UnityInstance.Quit so it can dispose
+    // of its WebGL context cleanly even when the studio is closed repeatedly.
+    f.style.cssText='position:fixed;inset:auto 0 0 -3px;width:1px;height:1px;visibility:hidden'
+    const stop=e=>{
+      if(e&&(e.origin!==origin||e.source!==f.contentWindow||e.data?.source!=='faro'||e.data.type!=='quit'))return
+      window.removeEventListener('message',stop)
+      clearTimeout(timer);f.remove()
+      if(this.closed)this.root.remove()
+    }
+    const timer=setTimeout(()=>stop(),1800)
+    window.addEventListener('message',stop)
+ }
+ async light(){
+    if(this.lite||this.closed)return
+    this.lite=true;this.ready=false
+    clearTimeout(this.timeout);this.stopFrame()
+    this.introEl.querySelector('button').hidden=true
+    const canvas=document.createElement('canvas')
+    canvas.setAttribute('aria-label','Faro HR-9 · WebGL 2')
+    this.surfaceEl.append(canvas)
+    try{
+       this.model=await createFaro(canvas,this.abort.signal)
+       if(this.closed){this.model.dispose();return}
+       this.engineEl.textContent='WebGL 2 • HR-9'
+       this.introEl.hidden=true
+    }catch{
+       if(this.closed)return
+       this.engineEl.textContent='Audio • HR-9'
+       this.introEl.querySelector('p').textContent='Audio actief · 3D niet beschikbaar'
+       this.introEl.querySelector('p+div').hidden=true
+       this.lensEl.hidden=true
+    }
+    this.ready=true
+    let last=0
+    const update=now=>{
+       if(this.closed)return
+       this.animation=requestAnimationFrame(update)
+       if(now-last<39)return
+       const dt=Math.min(.1,(now-last)/1000);last=now
+       if(!this.done)this.cursor=clamp(this.cursor+dt*(this.moving*.22+(this.playing?1/17:0)))
+       if(this.cursor>=1&&this.playing)this.idle()
+       this.render(this.cursor,this.done?0:nearPeak(this.cursor,this.peaks[this.count]))
+       this.model?.draw({cursor:this.cursor,strength:this.strength,playing:this.playing,moving:this.moving,
+            yaw:this.yaw,pitch:this.pitch,zoom:this.zoom,done:this.done,time:now/1000})
+    }
+    this.animation=requestAnimationFrame(update)
+ }
+
+ drawWave(){
+    const c=this.timeline.getContext('2d')
+    const {width:w,height:h}=this.timeline
+    c.clearRect(0,0,w,h)
+    c.fillStyle='#192e3d'
+    for(let i=0;i<18;i++)c.fillRect(Math.floor(w*i/17),0,1,h)
+    for(let i=0;i<w;i+=4){
+       const f=i/w
+       const env=this.peaks.reduce((sum,n)=>sum+nearPeak(f,n),0)
+       const a=.1+.045*Math.cos(36*f)+.86*env
+       const k=(Math.sin(54*i)*1543.58)%1
+       const v=Math.floor((.45+Math.abs(k)*.55)*a*h*.48)+1
+       c.fillStyle=this.peaks.slice(0,this.count).some(n=>Math.abs(n-f)<.031)?'#43f7cd':env>.71?'#ffc169':'#9daeb4'
+       c.fillRect(i,h*.5-v,2,v*2)
+    }
+ }
+ render(v,s){
+    this.cursor=v;this.strength=s
+    this.needleEl.style.left=v*100+'%'
+    this.scopeEl.setAttribute('aria-valuenow',(v*17).toFixed(2))
+    this.digital.textContent=counter(v)
+    this.amp.style.width=Math.round(s*100)+'%'
+    this.readout.textContent=this.done?'3 / 3':Math.round(s*100)+'%'
+    if(this.done)return
+    const strong=s>.744
+    const changed=this.target!==strong
+    if(changed){
+       this.target=strong
+       this.root.classList.toggle('on-signal',strong)
+       if(strong&&performance.now()>(this.beepTime||0)){
+         this.beepTime=performance.now()+850
+         this.audio.tape('signal')
+       }
+    }
+    const now=performance.now()
+    const active=this.linesEl.children[this.count]
+    if(!active.classList.contains('seeking')){
+       active.classList.add('seeking')
+       active.lastChild.textContent='Op zoek naar fragment '+(this.count+1)
+    }
+    if(!strong&&this.messageTime>now)return
+    const label=strong?'Sterk signaal · Markeer dit punt':v>=.998?'Einde band · Spoel terug':
+            v>this.peaks[this.count]?'Signaal voorbij · Spoel terug':'Speel af of sleep over de band'
+    if(this.statusEl.textContent!==label)this.statusEl.textContent=label
+ }
+ setPlay(state){
+    if(this.playing===state)return
+    this.playing=state
+    this.audio.tape(state?'play':'stop')
+    this.playEl.lastChild.innerHTML=icon(state?'pause':'play')+(state?' Pauze':' Afspelen')
+ }
+ idle(){
+    if(!this.playing&&!this.moving)return
+    this.turn(0);this.setPlay(false);this.send('play:0')
+ }
+ toggle(){
+    if(!this.ready||this.done)return
+    if(this.moving)this.turn(0)
+    if(this.cursor>=.998)this.seek(0)
+    this.setPlay(!this.playing);this.send('play:'+Number(this.playing))
+ }
+ turn(n){
+    if(!this.ready||this.done||this.moving===n)return
+    this.moving=n
+    this.backEl.classList.toggle('active',n<0);this.forwardEl.classList.toggle('active',n>0)
+    this.setPlay(false);this.send('turn:'+n)
+    this.audio.tape(n?'rewind':'stop')
+ }
+ seek(n){
+    if(!this.ready||this.done)return
+    this.idle()
+    this.cursor=clamp(n)
+    this.send('seek:'+this.cursor)
+    if(!this.frame)this.render(this.cursor,nearPeak(this.cursor,this.peaks[this.count]))
+ }
+ mark(){
+    if(this.done){this.close(true);return}
+    if(!this.ready)return
+    // Freeze first to ensure the visual cue remains usable on a slow GPU.
+    this.idle()
+    if(this.frame){this.send('mark');return}
+    const goal=this.peaks[this.count]
+    if(inBand(this.cursor,goal))this.reveal(this.count+1,goal)
+    else this.miss(this.cursor>goal?-1:1)
+ }
+ miss(d){
+    this.audio.tape('cut')
+    this.statusEl.textContent=d<0?'Te ver · Spoel een stukje terug':'Nog te vroeg · Iets verder'
+    this.messageTime=performance.now()+1300
+ }
+ reveal(n,v){
+    if(n!==this.count+1||n>3)return
+    this.idle()
+    this.count=n;this.messageTime=performance.now()+1800
+    this.target=false
+    this.root.classList.remove('on-signal')
+    const l=this.linesEl.children[n-1]
+    l.className='found';l.firstChild.innerHTML=icon('check')
+    l.lastChild.textContent=this.tape.lines[n-1]
+    this.audio.tape(n===3?'onair':'cut')
+    this.drawWave();this.render(v,0)
+    this.statusEl.textContent=this.done?'De drie fragmenten zijn hersteld':'Fragment '+n+' gevonden · Speel verder'
+    if(this.done){
+       this.root.classList.add('complete')
+       for(const el of [this.backEl,this.forwardEl,this.playEl,this.markEl])el.hidden=true
+       for(const el of [this.nextEl,this.finishEl])if(el)el.hidden=false
+       this.finishEl.focus({preventScroll:true})
+       const s=this.app.sim.save
+       if(!s.seen.includes(this.tape.id)){
+         s.seen.push(this.tape.id)
+         if(this.practice){
+           this.app.sim.earn(175,35,false)
+           this.statusEl.textContent='Band hersteld · +$ 175 en 35 XP'
+         }
+       }
+       this.app.persist()
+    }
+    this.linesEl.scrollTop=Math.max(0,l.offsetTop+l.offsetHeight-this.linesEl.clientHeight)
+ }
+ nextTape(){
+    if(!this.practice||!this.done)return
+    const i=(this.tape.channel+1)%3
+    this.tape=practice[i];this.peaks=peaks[i]
+    this.count=0;this.messageTime=0;this.root.classList.remove('complete')
+    for(const el of [this.backEl,this.forwardEl,this.playEl,this.markEl])el.hidden=false
+    for(const el of [this.nextEl,this.finishEl])el.hidden=true
+    at(this.root,'reel').firstChild.textContent=this.tape.date
+    at(this.root,'reel').lastChild.textContent=this.tape.reel
+    this.root.querySelector('header p').lastChild.textContent=' '+this.tape.reel
+    this.root.querySelector('h1').textContent=this.tape.title
+    Array.from(this.linesEl.children).forEach((l,i)=>{
+       l.className='';l.firstChild.textContent='0'+(i+1)
+       l.lastChild.textContent='Fragment '+(i+1)
+    })
+    this.linesEl.scrollTop=0;this.send('load:'+i);this.render(0,0);this.drawWave()
+    this.scopeEl.focus({preventScroll:true})
+ }
+ key(code,down,e={}){
+    if(code==='Tab')return false
+    if(e.repeat)return true
+    if(code==='Escape'){if(down)this.close(this.done);return true}
+    if((code==='Enter'||code==='Space')&&e.target?.matches('button')&&e.target!==this.finishEl&&e.target.closest('.faro'))return false
+    const k=this.keys
+    const d=code==='ArrowLeft'||code===k.left?-1:code==='ArrowRight'||code===k.right?1:0
+    if(d){
+       if(down||this.moving===d)this.turn(down?d:0)
+    }else if(down){
+       if(code==='KeyN'&&this.practice&&this.done)this.nextTape()
+       else if(code==='Enter'||code===k.use)this.mark()
+       else if(code==='Space'||code===k.jump||code==='ArrowUp')this.toggle()
+       else if(code==='Home')this.seek(0)
+       else if(code===k.reset)this.resetView()
+    }
+    return true
+ }
+ close(success){
+    if(this.closed)return
+    this.closed=true;this.abort.abort();this.idle()
+    clearTimeout(this.timeout);cancelAnimationFrame(this.animation)
+    this.model?.dispose()
+    const a=this.app,j=a.sim.jobs
+    if(this.frame){
+       this.root.hidden=true;this.root.inert=true
+       this.stopFrame()
+    }else this.root.remove()
+    a.deck=null;a.sound.story(null)
+    a.resume()
+    if(!this.practice&&success&&this.done&&j.stage?.type==='studio')j.next()
+    a.persist()
+ }
+}
+

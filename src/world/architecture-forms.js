@@ -75,6 +75,28 @@ export function shell(m,x,z,w,d,r,steps,bottom,top,col,mat=0,lids=0,bay=0,rows=1
  }
 }
 
+// Tapered elliptical bands form the observation gallery. Use the actual
+// slope of the profile for smooth normals on both the soffit and the roof.
+export function oval(m,x,z,w,d,bottom,top,a,b,steps,col,mat,roof=null){
+ const first=m.count,dx=w*.5,dz=d*.5,slope=(a-b)/(top-bottom)
+ const bays=Math.round(PI*(w+d)*.5/2.39),rows=Math.max(1,Math.round((top-bottom)/3.41))
+ for(let i=0;i<=steps;i++){
+   const angle=i*TAU/steps,ux=Math.sin(angle),uz=Math.cos(angle)
+   const xx=dx*ux,zz=dz*uz,nx=ux/dx,nz=uz/dz,k=1/Math.hypot(nx,nz,slope)
+   const u=bays*i/steps
+   const j=m.vert(x+xx*a,bottom,z+zz*a,nx*k,slope*k,nz*k,col,mat,u,rows,.83)
+   m.vert(x+xx*b,top,z+zz*b,nx*k,slope*k,nz*k,col,mat,u,0)
+   if(i)m.index(j-2,j,j+1).index(j-2,j+1,j-1)
+ }
+ if(roof===null)return
+ const origin=m.count
+ for(let i=0;i<steps;i++){
+   const p=(first+i*2+1)*7
+   const j=m.vert(m.f[p],top,m.f[p+2],0,1,0,roof,MAT.METAL)
+   if(i>1)m.index(origin,j-1,j)
+ }
+}
+
 // Local coordinates on any cardinal wall, including the inside of a room.
 // u grows towards the viewer's right, v upwards and t out of the wall.
 export class Face {
@@ -164,6 +186,40 @@ export function awning(face,u,v,t,w,projection,drop,col,striped=true){
  const l=u-w*.5,r=u+w*.5
  m.tri(face.p(l,b,t),face.p(l,b,e),face.p(l,v,t),shade(col,.82))
  m.tri(face.p(r,b,e),face.p(r,b,t),face.p(r,v,t),shade(col,.82))
+}
+
+// Original TITAN wordmark from the main menu. Its geometry is split into
+// horizontal trapezoids so the sunset stripes stay crisp at street level.
+const marqueeBands=[[0,72,0xfff6dc],[74,84,0xffb349],[86,95,0xff743e],[97,106,0xff3854]]
+const distantBand=[[0,106,0xffdb94]]
+export function titan(f,u,v,t,width,height,detail=true){
+ const p=(x,y)=>f.p(u+width*((x*.978+21-y*.1944)/490-.5),v+height*(.5-y/106),t)
+ const slices=detail?marqueeBands:distantBand
+ const strip=(y0,y1,l0,r0,l1=l0,r1=r0)=>{
+   for(const [low,high,tint] of slices){
+     const a=Math.max(y0,low),b=Math.min(y1,high)
+     if(a>=b)continue
+     const v0=(a-y0)/(y1-y0),v1=(b-y0)/(y1-y0)
+     const left=l1-l0,right=r1-r0
+     f.m.quad(p(l0+v1*left,b),p(r0+v1*right,b),p(r0+v0*right,a),p(l0+v0*left,a),tint,MAT.STRIP)
+   }
+ }
+ strip(1,29,1,108)
+ strip(29,105,36,73)
+ strip(1,105,115,153)
+ strip(1,29,160,273,160,260)
+ strip(29,105,195,233)
+ const left=y=>280-45*(y-1)/104,right=y=>326+43*(y-1)/104
+ strip(1,28,280,326,left(28),right(28))
+ strip(28,63,left(28),300.5,left(63),287)
+ strip(28,63,300.5,right(28),314,right(63))
+ strip(63,88,left(63),right(63),left(88),right(88))
+ strip(88,105,left(88),278,235,272)
+ strip(88,105,323,right(88),329,369)
+ strip(1,53,373,409,373,441)
+ strip(1,53,441,476)
+ strip(53,105,373,407)
+ strip(53,105,407,476,439,476)
 }
 
 // Monoline neon lettering for the handful of landmark marquees. Paths are

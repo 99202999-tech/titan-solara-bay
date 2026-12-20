@@ -236,9 +236,14 @@ try{
     sound.hidden(false)
     await listen(220)
     const silent=measured()
+    const before=sound.ctx.currentTime
     sound.pause(false)
+    const after=sound.ctx.currentTime
     const resumed=[...deck.voices].find(v=>v.kind==='signal'&&!v.ending)
-    const drift=Math.abs((sound.ctx.currentTime-resumed?.start)-offset)
+    // The hardware clock may advance between the call and our assertion.
+    // The saved offset must put the new start within the call itself.
+    const expected=resumed?.start+offset
+    const drift=Math.max(0,before-expected,expected-after)
     await listen(720)
     const long=measured()
     sound.pause(true)
@@ -248,7 +253,7 @@ try{
     return {offset,silent,drift,long,forgotten:!deck.bookmark&&!deck.voices.size}
   })
   console.log('Recording interrupted by pause and tab switch',interruption)
-  assert.ok(interruption.offset>.55&&interruption.offset<2.1&&interruption.drift<.04)
+  assert.ok(interruption.offset>.55&&interruption.offset<2.1&&interruption.drift<1/24000)
   assert.ok(interruption.silent.peak<.00015&&interruption.long.rms>.004&&interruption.forgotten)
   await page.evaluate(()=>{
     cfg.music=55;sound.radio(0)

@@ -32,6 +32,7 @@ export const STYLES=[
   passer('office','Reiziger',0x9c3e62,0x904c40,0x181625,'bob',true,0x303047,0xfae8c6,0xe3bb8c),
   passer('casual','Wandelaar',0xecd297,0xb27558,0xdbc2ac,'sweep',false,0x44404b,0x863b45,0x8ca895,0x353048),
   passer('casual','Student',0xc54972,0xcc8f74,0x4c2634,'tail',true,0x44597e,cream,0xf87959),
+  passer('office','Radiopionier',0x316c77,0xbe785e,0xbb9774,'bob',true,0x293d54,0xffe6c6,0xdc804b),
 ]
 
 const width=s=>s.female ? .169 : .188

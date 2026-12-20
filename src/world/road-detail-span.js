@@ -293,4 +293,3 @@ export function tunnelGate(m,z,y,s,lod){
  m.box(0,y+11.44,z+s*2.84,16.9,2.89,.32,0x143e58)
  if(lod<2)tunnelSign(m,z,y,s)
 }
-

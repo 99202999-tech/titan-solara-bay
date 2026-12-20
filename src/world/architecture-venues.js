@@ -102,17 +102,21 @@ function facade(m,b,lod,c){
    side.plate(0,3.29,.04,8.48,2.45,.22,frame)
    side.label(0,3.29,.294,8.18,2.12,mark)
  }
- if(type==='radio'){
-   // Red and ivory transmitter above the studio, visible on approach.
-   const mast=x-14.4
-   for(let i=0;i<5;i++){
-     m.tube([mast,y+6.85+i*2.35,z],[mast,y+9.2+i*2.35,z],.41-.057*i,6,i%2?ivory:red,0,.353-.057*i,false)
-   }
-   m.tube([mast,y+18.6,z],[mast,y+19.2,z],.21,6,red,MAT.GLOW)
-   if(full)for(let k=0;k<3;k++){
-     const arm=1.53-k*.31
-     m.tube([mast-arm,y+12.6+k*2,z],[mast+arm,y+12.6+k*2,z],.081,6,ivory,MAT.METAL)
-   }
+}
+
+// Solara FM broadcasts from a red and ivory mast above the studio.
+function transmitter(m,part,lod){
+ const {x,z,w,bottom,top}=part,tip=top-.6
+ const count=lod===2?1:5
+ for(let i=0;i<count;i++){
+   const a=i/count,b=(i+1)/count
+   m.tube([x,bottom+(tip-bottom)*a,z],[x,bottom+(tip-bottom)*b,z],
+     w*.5-.285*a,lod?5:7,i%2?ivory:red,0,w*.5-.285*b,false)
+ }
+ m.tube([x,tip,z],[x,top,z],.21,6,red,MAT.GLOW)
+ if(lod===0)for(let k=0;k<3;k++){
+   const arm=1.53-k*.31,y=bottom+5.8+k*2
+   m.tube([x-arm,y,z],[x+arm,y,z],.081,6,ivory,MAT.METAL)
  }
 }
 
@@ -572,6 +576,7 @@ function arcadeHall(m,b,c,rear){
 
 export function service(m,b,lod){
  const c=venues[b.room.type]
+ if(b.roof?.[0].kind==='aerial')transmitter(m,b.roof[0],lod)
  if(lod===2){
    shell(m,b.x,b.z,b.w,b.d,0,0,b.y-.32,b.y+b.h,c.wall,MAT.FACADE,TOP,4.21)
    return

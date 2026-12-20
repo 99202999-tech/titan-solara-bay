@@ -50,6 +50,9 @@ public static class StudioBuilder
         var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
            scenes = new [] {path}, target=BuildTarget.WebGL, options=BuildOptions.None, locationPathName="Web"
         });
+        var surface=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Resources/Studio.shader");
+        if(surface==null||ShaderUtil.ShaderHasError(surface))
+           throw new Exception("TITAN studio shader did not compile");
         Debug.Log("TITAN build result "+report.summary.result+" / bytes "+report.summary.totalSize);
         if(report.summary.result!=BuildResult.Succeeded)
            throw new Exception("Studio Web build failed. Inspect the Editor log.");

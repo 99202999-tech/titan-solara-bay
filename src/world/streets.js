@@ -59,7 +59,6 @@ export function buildRoad(m,e,lod){
  }
  const strip=(u,v,x0,x1,y=0,col=asphalt,mat=17)=>section(u,v,x0,x1,y,y,col,mat)
  const span=(s0,s1,y,col,mat=17)=>strip(0,1,s0,s1,y,col,mat)
- const wall=(s0,s1,y0,y1,col,mat=0)=>section(0,1,s0,s1,y0,y1,col,mat)
  for(const n of [a,b])if(n.junction&&!n.grid&&n.links[0].e===e)intersection(m,n)
  const approach=e.name==='Autovía Azul'
  const distance=z=>Math.min(Math.abs(z+2330),Math.abs(z+1570))
@@ -67,9 +66,10 @@ export function buildRoad(m,e,lod){
  // endpoints and are stable even where road grade and curvature change at
  // the same time. Phase comes from route distance across chunk boundaries.
  const repeat=(u,v,period,paintLength,draw)=>{
+   const cut=k=>k<=u*len+.00038?u:k>=v*len-.00038?v:k/len
    for(let k=-(e.offset%period);k<v*len;k+=period){
-     const left=Math.max(u,k/len),mid=Math.min(v,(k+paintLength)/len)
-     const end=Math.min(v,(k+period)/len)
+     const left=cut(k),mid=cut(k+paintLength)
+     const end=cut(k+period)
      if(left<mid)draw(left,mid,true)
      if(Math.max(left,mid)<end)draw(Math.max(left,mid),end,false)
    }
@@ -138,10 +138,28 @@ export function buildRoad(m,e,lod){
    const edge=h*s,outer=(h+1.49)*s
    if(hi>lo){
      const col=type==='gravel'?0x9c835d:type==='pass'?0x897e70:0x99978c
-     section(lo,hi,edge,outer,0,-.048,col,type==='gravel'?23:26)
-     section(lo,hi,outer,outer+s*.36,-.048,-2.86,0x897c70,24)
+     if(!lo&&hi===1){
+       section(lo,hi,edge,outer,0,-.048,col,type==='gravel'?23:26)
+       section(lo,hi,outer,outer+s*.36,-.048,-2.86,0x897c70,24)
+     }else{
+       // Taper the shoulder down to the road edge where two routes meet.
+       const rim=(q,f)=>[p(q,edge),p(q,edge+1.49*s*f,-.048),p(q,edge+1.85*s*f,-2.86)]
+       const taper=(a,b)=>{
+         m.quad(a[0],a[1],b[1],b[0],col,type==='gravel'?23:26)
+         m.quad(a[1],a[2],b[2],b[1],0x897c70,24)
+       }
+       const u=lo?lo+Math.min((hi-lo)*.49,3.8/len):lo
+       const v=hi<1?hi-Math.min((hi-lo)*.49,3.8/len):hi
+       const aa=rim(u,1),bb=rim(v,1)
+       if(lo)taper(rim(lo,.014),aa)
+       taper(aa,bb)
+       if(hi<1)taper(bb,rim(hi,.014))
+     }
    }
-   if(lo>0||hi<1)wall(edge,edge,-2.86,0,0x7d7774,26)
+   if(lo>0||hi<1){
+     section(0,lo,edge,edge,-2.86,0,0x7d7774,26)
+     section(Math.max(lo,hi),1,edge,edge,-2.86,0,0x7d7774,26)
+   }
    if(near&&approach&&distance(a.z)<125){
      // The blue reflectors in the mountain rescue mission continue past
      // the tunnel mouth to the northern checkpoint.

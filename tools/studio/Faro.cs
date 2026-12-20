@@ -68,6 +68,7 @@ public sealed class Faro : MonoBehaviour {
             Surface("Signaalstrook",new Vector3(side*(.24f+.077f*(i%4)),.187f,.45f),
                     new Vector3(.055f,.006f,.009f),col,4);
         }
+        FinishRoom();
         PositionCamera(.1f);
         StudioOut(0,1,channel);
     }
@@ -96,19 +97,34 @@ public sealed class Faro : MonoBehaviour {
         part.AddComponent<MeshRenderer>().sharedMaterial=finish;
         return part.transform;
     }
+    // Batch the acoustic wall, desk and coloured trim into one static mesh.
+    // Unity can then strip all colliders from this build.
+    readonly List<Vector3> corners=new List<Vector3>(),directions=new List<Vector3>();
+    readonly List<Vector2> surfaces=new List<Vector2>();
+    readonly List<Color32> tints=new List<Color32>();
+    readonly List<int> faces=new List<int>();
     void Surface(string name,Vector3 position,Vector3 size,Color32 tint,int kind){
-        var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
-        Destroy(cube.GetComponent<Collider>());
-        cube.name=name;
-        cube.transform.SetParent(table,false);
-        cube.transform.localPosition=position;
-        cube.transform.localScale=size;
-        Mesh m=cube.GetComponent<MeshFilter>().mesh;
-        var colors=new Color32[m.vertexCount];
-        var data=new Vector2[m.vertexCount];
-        for(int v=0;v<m.vertexCount;v++){colors[v]=tint;data[v]=new Vector2(kind,1);}
-        m.colors32=colors;m.uv=data;
-        cube.GetComponent<MeshRenderer>().sharedMaterial=finish;
+        var axis=new Vector3[]{Vector3.right,Vector3.up,Vector3.forward};
+        for(int i=0;i<3;i++){
+           Vector3 a=axis[i],u=axis[(i+1)%3],v=axis[(i+2)%3];
+           for(int s=-1;s<=1;s+=2){
+               int first=corners.Count;
+               foreach(var z in new []{-1,1}){
+                 foreach(var x in new []{-1,1}){
+                   corners.Add(position+Vector3.Scale(.5f*size,s*a+s*x*u+z*v));
+                   directions.Add(s*a);surfaces.Add(new Vector2(kind,1));tints.Add(tint);
+                 }
+               }
+               foreach(int n in new []{0,1,3,3,2,0})faces.Add(first+n);
+           }
+        }
+    }
+    void FinishRoom(){
+        var m=new Mesh{name="Studio"};
+        m.SetVertices(corners);m.SetNormals(directions);m.SetColors(tints);
+        m.SetUVs(0,surfaces);m.SetTriangles(faces,0);m.UploadMeshData(true);
+        meshes.Add(m.name,m);
+        Place("Studio",Vector3.zero);
     }
     static float Number(string s){
         float.TryParse(s,NumberStyles.Float,CultureInfo.InvariantCulture,out float v);

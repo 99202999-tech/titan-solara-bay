@@ -84,8 +84,9 @@ export function arrange(theme){
     }
     const lead=night||indoor?'tine':urgent?'string':'felt'
     for(const [t,n,len,v=1] of phrases[lines[i]]){
-      const note=soft&&i<2||indoor&&i<4?n-12:n
-      put(lead,t,note,len,v*(soft?.91:urgent?.77:1),.065)
+      const note=soft&&i<2||indoor&&i<4||pier&&i===0?n-12:n
+      const swing=night&&(Math.floor(t)&1)?.083:0
+      put(lead,t+swing,note,len,v*(soft?.91:urgent?.77:1),.065)
       if((pier||bright)&&second&&len>=1.8)put('string',t+.11,n-12,len*.93,v*.27,-.23)
     }
     // Chord bloom, with the highest strings entering slightly after the lows.
@@ -153,17 +154,11 @@ export function arrange(theme){
 }
 
 
-// Harmonic spectra. Each note has a body, a slightly mistuned second bank
-// and/or a short strike. Quieter strikes lose upper partials first.
+// Harmonic spectra for bass, bowed parts, kick and the supporting pads.
 const spectra={
-  felt:[1,.62,.22,.11,.08,.063,.029,.008,.015,.011],
-  hammer:[.07,.24,.64,.82,.39,.35,.29,.12,.17,.13,.06,.02,.025,.02],
   nylon:[1,.46,.39,.19,.015,-.09,-.116,-.094,-.032,.011,.04,.031],
-  nail:[.14,.085,.23,.25,.081,-.63,-.52,-.42,-.22,.04,.24,.2,.06,-.07,-.12],
-  tine:[1,.097,.15,.043,.15,.014,.025],
-  reed:[.12,.28,.09,.04,.52,.025,.71,.12,.17,.031],
   pad:[1,.29,.24,.073,.064,.04,.021,.022,.009],
-  string:[1,.41,.38,.27,.11,.21,.08,.073,.085,.057,.051,.041,.018,.036,.011],
+  string:[1,.46,.31,.16,.12,.115,.051,.047,.03,.021,.027,.014,.006,.011,.007],
   bass:[1,.56,.27,.117,.058,.086,.036,.026,.008,.02],
   thump:[1,.27,.142,.08,.022]
 }
@@ -176,8 +171,7 @@ function gain(ctx,dest,value=1){
 // Keep the arithmetic self-contained for both the inline worker and the
 // cooperative fallback. No external URL, network permission or build step.
 function mixer(RATE,cycle,spectra){
-  // Small band-limited wavetables. The highest pitched hammer plays MIDI 81,
-  // keeping the last partial below the 12 kHz Nyquist limit at 24 kHz.
+  // Band-limited tables keep upper partials below Nyquist at 24 kHz.
   const TABLE=4096
   const hz=midi=>440*2**((midi-69)/12)
   const TAU=2*Math.PI,beat=17/32
@@ -214,7 +208,7 @@ function mixer(RATE,cycle,spectra){
     // Small blocks share a tape speed. Bowed parts also vary intonation.
     for(let offset=0;offset<length;offset+=128){
       const t=(offset+start)/RATE
-      const wow=.00103*Math.sin(TAU*t*.74)+(bow?.0021*Math.sin(TAU*4.37*t):0)
+      const wow=.00103*Math.sin(TAU*t*.74)+(bow?.0027*Math.sin(TAU*(4.38+pan*.53)*t+freq):0)
       const advance=step*(1+wow),end=Math.min(length,offset+128)
       for(let i=offset;i<end;i++){
         if(i<rise)level=(i+1)/rise
@@ -232,18 +226,112 @@ function mixer(RATE,cycle,spectra){
   }
 
   function brush(l,r,start,v,pan,rnd){
-    const n=RATE*.43
+    const n=RATE*.287
     const a=Math.sqrt(.5*(1-pan)),b=Math.sqrt(.5*(1+pan))
     let lp=0,lo=0,swell=0,j=start%duration
     for(let i=0;i<n;i++){
       const u=i/n
       if(i%127===0)swell=rnd()*.41+.83
-      lp+=.71*(rnd()-lp)
+      lp+=.53*(rnd()-lp)
       lo+=.33*(lp-lo)
-      const tick=(lp-lo)*swell*Math.min(1,u*7)*(1-u)**3*v*.167
+      const tick=(lp-lo)*swell*Math.min(1,u*7)*(1-u)**3*v*.076
       l[j]+=tick*a;r[j]+=tick*b
       if(++j>=duration)j=0
     }
+  }
+
+  // One short mono work buffer is reused for every note. Damped two-pole
+  // recurrences combine each sinusoidal partial with its own decay, so the
+  // tight loop performs no trigonometry, no branches and no stereo panning.
+  const body=new Float32Array(RATE*5)
+  function mode(freq,volume,angle,attack,decay,gate,release){
+    if(freq>11000||volume<.0004)return 0
+    const w=TAU*freq/RATE,C=2*Math.cos(w)
+    const slow=Math.exp(-1/(RATE*decay)),fast=Math.exp(-1/(RATE*release))
+    const b=C*slow,c=slow*slow,y=C*fast,z=fast*fast
+    const audible=Math.log(volume/.000021)
+    const length=Math.min(body.length,Math.ceil(RATE*(gate+Math.max(0,audible-gate/decay)*release)),Math.ceil(RATE*decay*audible))
+    const fall=Math.min(length,Math.ceil(gate*RATE))
+    const rise=Math.min(fall,Math.ceil(attack*RATE))
+    let p=volume*Math.sin(angle),q=volume*Math.sin(angle-w)/slow
+    for(let i=0;i<rise;i++){
+      const s=b*p-c*q
+      q=p;p=s
+      body[i]+=s*i/rise
+    }
+    for(let i=rise;i<fall;i++){
+      const s=b*p-c*q
+      q=p;p=s
+      body[i]+=s
+    }
+    q*=slow/fast
+    for(let i=fall;i<length;i++){
+      const s=y*p-z*q
+      q=p;p=s
+      body[i]+=s
+    }
+    return length
+  }
+  function panNote(l,r,start,length,pan){
+    const left=Math.sqrt(.5*(1-pan)),right=Math.sqrt(.5*(1+pan))
+    let j=start%duration
+    for(let i=0;i<length;i++){
+      l[j]+=left*body[i];r[j]+=right*body[i]
+      body[i]=0
+      if(++j>=duration)j=0
+    }
+  }
+
+  // A felt piano, a lightly fingered nylon string and a tine piano share
+  // dampers. The upper modes decay faster. Steel strings stretch the upper
+  // partials slightly sharp while a plucked string loses energy at its nodes.
+  function strings(l,r,start,freq,v,gate,pan,part,rnd){
+    const guitar=part==='nylon',tine=part==='tine',felt=part==='felt'
+    const range=Math.pow(350/freq,.32)
+    const strength=(guitar?.104:tine?.098:.119)*v*range
+    const length=guitar?.44:tine?.93:.86
+    const pedal=gate+(guitar?.09:tine?.145:.15)
+    const angle=rnd()*.41,contact=.169+.018*rnd()
+    let last=0
+    const hit=(f,p,a,d,end=pedal,release=.09,phase=angle)=>{
+      last=Math.max(last,mode(f,p*strength,phase,a,d,end,release))
+    }
+    const tone=guitar?[1,.58,.35,.19,.15,.13,.094,.069,.061,.041]:
+      tine?[1,.117,.088,.045,.02,.063,.071,.016]:
+      [1,.51,.28,.16,.17,.115,.063,.029,.016,.047,.034,.028]
+    const bend=guitar?.000009:tine?.00012:.00017/range
+    for(let i=0;i<tone.length;i++){
+      const k=i+1
+      const node=guitar?Math.sin(k*contact*Math.PI)/Math.sin(contact*Math.PI):1
+      const power=tone[i]*node*(i<2?1:.35+.62*v)
+      const decay=length*range/(1+i*(guitar?.43:tine?.37:.97))
+      const modeHz=freq*k*Math.sqrt(1+bend*(k*k-1))
+      hit(modeHz,Math.abs(power),.004+.005/k,decay,pedal,.126,
+        angle+(felt&&i>0?1.63:.21)*rnd()+(node<0?Math.PI:0))
+    }
+    if(!guitar){
+      const offset=1.0025+.0009*rnd()
+      hit(freq*offset,felt?.54:.39,.024,length*range*1.25,pedal,.225,-.47)
+      if(!tine){
+        hit(freq*.9977,.32,.018,length*range*1.4,pedal,.19,.86)
+        hit(freq*1.994,.21,.01,length*.57,pedal,.17,-1.62)
+        hit(freq*3.014,.14,.006,length*.35,pedal,.13,1.3)
+        hit(93+4*rnd(),.18,.007,.046)
+        hit(119+11*rnd(),.12,.006,.052)
+      }else hit(freq*6.992,.21,.003,.098)
+    }
+    hit((guitar?108:157)+21*rnd(),.18,.003,.031)
+    hit((guitar?289:344)+17*rnd(),.114,.002,.023)
+    // Hammer and finger noise radiated by the soundboard.
+    let low=0
+    for(let i=0;i<1250;i++){
+      const a=rnd()
+      low+=.35*(a-low)
+      const s=1-i/1250
+      const contact=felt?low*.55:(a-low*.4)*(guitar?.15:.081)
+      body[i]+=contact*s**3*strength*Math.min(1,i/39)
+    }
+    panNote(l,r,start,Math.max(1250,last),pan)
   }
 
   function playNote(l,r,w,note,rnd){
@@ -258,30 +346,20 @@ function mixer(RATE,cycle,spectra){
     switch(part){
       case 'brush':brush(l,r,start,v,pan,rnd);break
       case 'felt':
-        play('felt',1,.157,.008,.55,.13,.54)
-        play('felt',1.0024,.069,.015,.72,.15,.67,pan+.09,.0041)
-        play('hammer',1.001,.059*v,.002,.071,0,.094,pan,.0013)
-        break
-      case 'nylon':
-        play('nylon',1,.168,.006,.374,.047,.32)
-        play('nail',1.003,.053*v,.0025,.062,0,.084,pan-.043,.0007)
-        break
       case 'tine':
-        play('tine',1,.132,.007,.77,.07,.63)
-        play('tine',.9979,.074,.011,1.068,.064,.7,pan-.2,.004)
-        play('reed',1.012,.045*v,.0025,.135,.002,.18)
-        break
+      case 'nylon':
+        strings(l,r,start,freq,v,gate,pan,part,rnd);break
       case 'pad':
       case 'string':{
         const bowed=part==='string'
         const attack=Math.min(.57*gate,bowed?.19:.54)
-        play(part,.99839,bowed?.131:.108,attack,.83,bowed?.58:.76,bowed?1.13:1.71)
-        play('pad',1.0024,.098,attack*1.37,.89,.73,1.47,-pan+.027,.017)
+        play(part,.99839,bowed?.101:.081,attack,.83,bowed?.58:.76,bowed?1.13:1.71)
+        play('pad',1.0024,.078,attack*1.37,.89,.73,1.47,-pan+.027,.017)
         break
       }
       case 'bass':
-        play('bass',1,.169,.022,.48,.29,.32)
-        play('nylon',2.001,.036,.009,.19,.008,.22)
+        play('bass',1,.131,.022,.48,.29,.32)
+        play('nylon',2.001,.027,.009,.19,.008,.22)
         break
       case 'thump':
         play('thump',.66,.142,.005,.054,0,.12)
@@ -293,7 +371,7 @@ function mixer(RATE,cycle,spectra){
   // the stereo reflections, even at the seam in the tape.
   function* room(l,r,theme){
     const dry=theme==='studio',soft=theme==='loss'
-    const rt=dry?.86:soft?2.36:1.75,wet=dry?.114:soft?.266:.194
+    const rt=dry?.99:soft?2.57:2.08,wet=dry?.176:soft?.38:.295
     const loss=n=>.5*Math.exp(-6.908*n/(RATE*rt))
     const a=new Float32Array(907),b=new Float32Array(1097),c=new Float32Array(1259),d=new Float32Array(1499)
     const ga=loss(a.length),gb=loss(b.length),gc=loss(c.length),gd=loss(d.length)
@@ -497,7 +575,7 @@ function recorder(RATE,levels,tapeCues){
       [[.063,76,.276,.9],[.537,78,.293,.8],[1.036,73,1.074,1]]
     for(const [offset,n,duration,strength] of phrase){
       const first=offset*RATE|0,length=duration*RATE|0,step=TAU*hz(n)/RATE
-      let phase=0,air=0,noisy=0,pressure=0
+      let phase=0,air=0,noisy=0,pressure=0,x=0,y=0
       const end=Math.min(a.length-first,length)
       for(let i=0;i<end;i++){
         const t=i/RATE,rem=duration-t
@@ -507,8 +585,8 @@ function recorder(RATE,levels,tapeCues){
         const attack=clamp(t/(fog?.19:broadcast?.009:.042))
         const release=clamp(rem/(fog?.27:broadcast?.19:.076))
         const breath=attack*release
-        const bend=broadcast?1:1-(fog?.087:.048)*(1-breath)**2
-        const warble=fog?.0011*Math.sin(TAU*t*2.84):.0036*Math.sin(TAU*t*4.766)
+        const bend=broadcast?1:1-(fog?.087:.092)*(1-breath)**2
+        const warble=fog?.0011*Math.sin(TAU*t*2.84):.004*Math.sin(TAU*t*4.766)
         phase+=step*(bend+warble+.011*pressure+.0014*Math.sin(TAU*t*9.41))
         let value
         if(fog){
@@ -519,9 +597,12 @@ function recorder(RATE,levels,tapeCues){
           const chime=Math.sin(phase)+.4*Math.sin(phase*2.006)+.28*Math.sin(phase*2.998)
           value=chime*Math.exp(-3.45*t)+.18*Math.sin(phase*5.41)*Math.exp(-15*t)
         }else{
-          const wind=.24*(air-noisy)*(1.36-breath)+.21*pressure
-          const tone=Math.sin(phase)+.25*Math.sin(2*phase+.3)+.093*Math.sin(3*phase+.54)
-          value=tone*(.74+.11*Math.sin(27*t)+.9*pressure)+wind
+          // An airy fundamental and puff of filtered wind crossing the reed.
+          const s=.097*v+1.909*x-.944*y
+          y=x;x=s
+          const wind=(.32*(air-noisy)+.19*x)*(1.63-breath)+.31*pressure
+          const tone=Math.sin(phase)+.19*Math.sin(2*phase+.3)+.127*Math.sin(3*phase+.54)
+          value=tone*(.74+.073*Math.sin(27*t)+1.2*pressure)+wind
         }
         a[i+first]+=value*breath*strength
       }

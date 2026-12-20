@@ -66,11 +66,40 @@ export function terrainMask(m,plan,i,j){
 // Coplanar paint and pavement are cut from one slab. A sweep over the
 // stripe endpoints creates disjoint rectangles, including the runway IDs.
 export function paintedSlab(m,o,y,col,marks){
- const [x0,x1,z0,z1]=edges(o)
+ // Snap endpoints once to GPU precision. The same stroke can come from
+ // two independently calculated glyphs. Sub-ULP differences would split
+ // their common x edge, collapsing it again only on upload.
+ const [x0,x1,z0,z1]=edges(o).map(Math.fround)
+ for(const a of marks)for(let i=0;i<4;i++)a[i]=Math.fround(a[i])
  const xList=[...new Set([x0,x1,...marks.flatMap(a=>[a[0],a[1]])])].sort((a,b)=>a-b)
+ // Paired strip edges use the same vertices as both neighbours. A single
+ // 1,185 m edge meeting many short dashes would otherwise leave pinholes.
+ const edge=new Map()
+ for(const x of xList){
+   const stops=new Set([z0,z1])
+   for(const [a,b,u,v] of marks)if(a<=x&&x<=b){stops.add(u);stops.add(v)}
+   edge.set(x,[...stops].sort((a,b)=>a-b))
+ }
  const rect=(a,b,u,v,pigment=col,mat=17)=>{
    if(b-a<.0005||v-u<.0005)return
-   m.quad([a,y,v],[b,y,v],[b,y,u],[a,y,u],pigment,mat)
+   const left=edge.get(a),right=edge.get(b)
+   let i=0,j=0
+   while(left[i]<=u+.0001)i++
+   while(right[j]<=u+.0001)j++
+   const add=(x,z)=>m.vert(x,y,z,0,1,0,pigment,mat)
+   let l=add(a,u),r=add(b,u),lc=u,rc=u
+   while(lc<v||rc<v){
+     const x=Math.min(v,left[i]??v),z=Math.min(v,right[j]??v)
+     if(lc<v&&(x<=z||rc===v)){
+       const n=add(a,x)
+       m.index(l,n,r)
+       i++;l=n;lc=x
+     }else{
+       const n=add(b,z)
+       m.index(l,n,r)
+       j++;r=n;rc=z
+     }
+   }
  }
  marks.sort((a,b)=>a[2]-b[2])
  for(let j=0;j<xList.length-1;j++){

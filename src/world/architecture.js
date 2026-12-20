@@ -1,6 +1,6 @@
 import {MAT} from '../core/mesh.js'
 import {clamp,mixColor,shade} from '../core/math.js'
-import {Face,arch,awning,bronze,ivory,ink,neon,shell,TOP,BOTH} from './architecture-forms.js'
+import {Face,arch,awning,bronze,ivory,ink,neon,titan,shell,oval,TOP,BOTH} from './architecture-forms.js'
 import {service} from './architecture-venues.js'
 export {sign} from './architecture-forms.js'
 
@@ -65,6 +65,31 @@ function displayWindows(f,width,lobby,landmark,mark,trim,lamp){
      f.medallion(u,v,.13,1.05,1.05,graphite,0,0,12)
      f.medallion(u,v,.143,.784,.784,lamp,MAT.STRIP,.81,12)
      f.medallion(u+.115,v+.101,.161,.117,.117,ivory,0,0,7)
+   }else if(mark===16||mark===30){
+     f.medallion(u+.55,v-.09,.093,.51,.51,bronze,0,.61,12)
+     f.m.quad(f.p(u-.389,v-.493,.139),f.p(u+.389,v-.493,.139),f.p(u+.61,v+.137,.139),f.p(u-.61,v+.137,.139),ivory)
+     f.panel(u,v-.597,.13,1.437,.112,bronze)
+     for(let k=-1;k<=1;k++){
+       const a=u+.23*k
+       f.m.quad(f.p(a-.099,v+.269,.111),f.p(a-.01,v+.269,.111),f.p(a+.145,v+.661,.111),f.p(a+.063,v+.661,.111),lamp,MAT.LAMP)
+     }
+   }else if(mark>=18&&mark<=20){
+     f.medallion(u,v,.071,1.761,1.761,ivory)
+     f.medallion(u,v,.101,1.639,1.639,ink)
+     f.medallion(u,v,.127,1.379,1.379,0x657481,0,.91)
+     f.medallion(u,v,.149,.71,.71,trim,0,.21)
+     f.panel(u+.17,v-.53,.19,.794,.081,lamp,MAT.STRIP)
+   }else if(mark===23){
+     f.panel(u,v,.069,2.1,1.38,ink)
+     for(const a of opposite){
+       f.panel(u+a*.475,v,.091,.87,.824,a>0?trim:ivory)
+       for(let j=-4;j<=4;j++)f.panel(u+j*.231,v+.566*a,.109,.147,.117,lamp,MAT.LAMP)
+     }
+   }else if(mark===25){
+     const p=(a,b,t)=>f.p(u+a,v+b,t)
+     f.m.tri(p(0,-.852,.096),p(.721,.716,.096),p(-.721,.716,.096),0xffb644)
+     f.panel(u,v+.638,.11,1.504,.186,0xe57942)
+     for(let j=-1;j<=1;j++)f.medallion(u+.299*j,v+Math.abs(j)*.419-.152,.127,.271,.271,0xbe4f3d,0,0,9)
    }else{
      f.medallion(u,v,.074,1.305,1.305,bronze,0,.852,12)
      f.medallion(u,v,.091,.949,.949,trim,0,0,10)
@@ -87,7 +112,8 @@ function marquee(f,lobby,mark,col,lamp,full,round,name=''){
  shell(m,x,z,f.dx?2.1:length+1.64,f.dx?length+1.64:2.1,round?.81:.23,round?3:1,y-.171,y,col,0,BOTH)
  f.plate(0,lower+.5*ht,.012,length+.32,ht+.054,1.79,ink)
  if(name){
-   neon(f,name,0,lower+.5*ht,1.889,length*.71,ht*.61,0xffcf8a,false,.135)
+   if(name==='TITAN')titan(f,0,lower+.5*ht,1.89,length*.77,ht*.68)
+   else neon(f,name,0,lower+.5*ht,1.889,length*.71,ht*.61,0xffcf8a,false,.135)
    for(const s of opposite){
      f.panel(s*length*.441,lower+.5*ht,1.881,.102,ht*.76,lamp,MAT.LAMP)
      f.panel(0,lower+ht*(.5+s*.441),1.848,length,.059,0xff9766,MAT.LAMP)
@@ -106,7 +132,8 @@ function storefront(m,b,lobby,lod,stone,trim,lamp,style){
  const {x,y,z,w,d,side,mark,seed}=b
  const landmark=isVista(b),mirage=isMirage(b)
  const full=lod===0,shop=style==='shop',deco=style==='deco',hotel=style==='hotel'
- const curved=hotel||deco||shop,canopy=shop||style==='brick'||hotel&&seed<.52&&!mirage
+ const flagship=style==='spire'
+ const curved=hotel||deco||shop||flagship,canopy=shop||style==='brick'||hotel&&seed<.52&&!mirage
  const frame=curved?0x435b64:graphite
  // The structural footprint follows Plan.walls. Only the upper floors recede.
  const sill=full?.46:-.32
@@ -114,13 +141,13 @@ function storefront(m,b,lobby,lod,stone,trim,lamp,style){
  shell(m,x,z,w,d,full?.56:0,2,y+sill,y+lobby-.16,frame,MAT.WINDOW,0,curved?3.7:2.6,1,.62)
  shell(m,x,z,w+.86,d+.86,.98,full?2:0,y+lobby-.16,y+lobby+.18,stone,0,BOTH)
  const front=new Face(m,x,y,z+side*d*.5,side)
- if(curved||mark%3===0)marquee(front,lobby,mark,trim,lamp,full,curved,landmark?'VISTA':'')
+ if(curved||mark%3===0)marquee(front,lobby,mark,trim,lamp,full,curved,landmark?'VISTA':flagship?'TITAN':'')
  else if(full){
    front.plate(0,lobby-.77,.02,6.6,.18,2,trim)
    front.panel(0,lobby-.78,2.047,6.25,.085,lamp,MAT.LAMP)
  }
  if(!full)return
- const portals=deco||hotel&&seed>=.52||shop&&seed<.4||mirage
+ const portals=flagship||deco||hotel&&seed>=.52||shop&&seed<.4||mirage
  if(portals){
     const bays=w<31?5:w<48?7:11
     arcade(front,w-2.15,lobby,stone,trim,bays,.161)
@@ -128,10 +155,11 @@ function storefront(m,b,lobby,lod,stone,trim,lamp,style){
  if(canopy){
     const center=shop?4.65:5.1
     const width=Math.min(13,w*.5-center-1.08)
-    for(const s of opposite)awning(front,s*(center+width*.5),lobby-.32,.45,width,1.34,.83,trim,true)
+    const drop=Math.min(.83,lobby-3.71)
+    for(const s of opposite)awning(front,s*(center+width*.5),lobby-.32,.45,width,1.34,drop,trim,true)
  }
  entrance(front,2.9,ink,bronze,!shop)
- if(landmark||mirage||mark===17||shop)displayWindows(front,w-2.15,lobby,landmark||mirage,mark,trim,lamp)
+ if(landmark||mirage||shop||flagship||mark===17||curved&&(mark>=16&&mark<=20||mark===23||mark===25||mark===30))displayWindows(front,w-2.15,lobby,landmark||mirage,mark,trim,lamp)
  for(const s of opposite){
    const f=new Face(m,x+s*w*.5,y,z,s,'x')
    if(landmark&&s>0||mirage&&s<0){
@@ -160,14 +188,14 @@ function storefront(m,b,lobby,lod,stone,trim,lamp,style){
  }
 }
 
-function hipRoof(m,x,y,z,w,d,height,tile){
+function hipRoof(m,x,y,z,w,d,height,tile,mat=MAT.TILE){
  const left=x-w*.5,right=x+w*.5,front=z+d*.5,back=z-d*.5
  const a=[left,y,front],b=[right,y,front],c=[right,y,back],e=[left,y,back]
  const u=[x-w*.27,y+height,z],v=[x+w*.27,y+height,z]
- m.quad(a,b,v,u,tile,MAT.TILE)
- m.quad(c,e,u,v,tile,MAT.TILE)
- m.tri(b,c,v,tile,MAT.TILE)
- m.tri(e,a,u,tile,MAT.TILE)
+ m.quad(a,b,v,u,tile,mat)
+ m.quad(c,e,u,v,tile,mat)
+ m.tri(b,c,v,tile,mat)
+ m.tri(e,a,u,tile,mat)
 }
 
 // Rounded corner balconies in glass and plaster. The longer slab is also
@@ -263,54 +291,91 @@ function mirageHotel(m,b,lod,stone,trim,lamp){
  }
 }
 
-// A stepped crown and increasingly narrow lanterns give the landmark a
-// silhouette that survives distant LODs, even beyond the facade draw range.
+// Every step, observation ring and mast follows the shared collision plan.
+// The beacon and the gallery remain recognisable from the far side of the bay.
 function crown(m,b,lod,stone,lamp){
- const {x,y,z,w,d,h,style,seed}=b
- const spire=style==='spire',top=y+h,stages=spire?4:seed>.42?2:1
- const height=spire?10:Math.max(3.2,h*.103/stages)
- let level=top
- for(let k=0;k<stages;k++){
-   const scale=spire?.81-.14*k:.69-.25*k
-   const radius=Math.min(w,d)*scale*(seed>.56?.38:.135)
-   const steps=lod?1:3
-   shell(m,x,z,w*scale,d*scale,radius,steps,level,level+height,stone,MAT.WINDOW,TOP,2.4,Math.max(1,Math.round(height/3.5)))
-   if(lod===0||spire)shell(m,x,z,w*scale+.61,d*scale+.61,radius+.31,steps,level+.04,level+.46,lamp,MAT.LAMP,TOP,0,1,.84,shade(stone,.74))
-   level+=height
- }
- if(spire||seed>.69){
-   const length=spire?47:14
-   m.tube([x,level,z],[x,level+length,z],spire?2.36:.38,lod?5:9,0xc0c6ce,MAT.METAL,spire?.34:.11,false)
-   m.tube([x,level+length,z],[x,level+length+.86,z],spire?.55:.31,6,0xff4739,MAT.GLOW)
+ if(!b.roof)return
+ const spire=b.style==='spire'
+ const metal=mixColor(stone,0xac825b,.49)
+ for(const part of b.roof){
+   const {kind,x,z,w,d,bottom,top}=part
+   const high=top-bottom
+   if(kind==='mast'){
+     const tip=top-.86
+     m.tube([x,bottom,z],[x,tip,z],w*.5,lod?5:9,0xc0c6ce,MAT.METAL,spire?.34:.11,false)
+     m.tube([x,tip,z],[x,top,z],spire?.55:.31,6,0xff4739,MAT.GLOW)
+     if(spire&&lod<2)for(let i=1;i<=3;i++){
+       const y=bottom+high*.213*i,r=w*.5+.44-.408*i
+       m.tube([x,y,z],[x,y+.77,z],r,9,i%2?lamp:0xff654b,MAT.STRIP)
+     }
+   }else if(kind==='tier'||kind==='deco'){
+     const deco=kind==='deco',steps=spire?lod?2:5:lod?1:3
+     const radius=part.radius
+     const skin=deco?MAT.FACADE:MAT.WINDOW
+     shell(m,x,z,w,d,radius,steps,bottom,top,stone,skin,TOP,2.4,Math.max(1,Math.round(high/3.5)))
+     if(lod===0||spire){
+       const color=deco?bronze:lamp
+       shell(m,x,z,w+.61,d+.61,radius+.31,steps,bottom+.04,bottom+.46,color,MAT.LAMP,TOP,0,1,.84,shade(stone,.74))
+     }
+   }else{
+     const steps=spire?lod?16:28:lod===2?8:lod?12:18
+     const band=(low,up,start,end,color,skin,lid=null)=>
+       oval(m,x,z,w,d,bottom+high*low,bottom+high*up,start,end,steps,color,skin,lid)
+     if(kind==='gallery'){
+       band(0,.29,.58,.969,metal,MAT.METAL)
+       band(.29,.34,.969,1,0xffb769,MAT.STRIP)
+       band(.34,.75,1,1,graphite,MAT.WINDOW)
+       band(.75,.82,1,.987,lamp,MAT.STRIP)
+       band(.82,1,.987,.56,metal,MAT.METAL,stone)
+     }else if(kind==='lantern'){
+       band(0,.65,1,.78,graphite,MAT.WINDOW)
+       band(.65,.72,.78,.72,lamp,MAT.STRIP)
+       band(.72,1,.72,.32,metal,MAT.METAL,stone)
+     }else{
+       band(0,.69,1,.879,ink,MAT.WINDOW)
+       if(lod<2)band(.69,.75,.879,.846,lamp,MAT.LAMP)
+       band(lod===2?.69:.75,1,lod===2?.879:.846,.51,metal,MAT.METAL,stone)
+     }
+   }
  }
 }
 
 // Glass landmarks keep a dense central core for the Horizon occlusion test.
 // A short setback below the crown and swept corner glazing soften the skyline.
 function tower(m,b,lod){
- const {x,y,z,w,d,h,color,seed,style,side,mark}=b
+ const {x,y,z,w,d,h,color,seed,style,mark}=b
  const spire=style==='spire',lobby=clamp(h*.31,4.4,5.3)
  const accent=spire?aqua:light[mark%light.length]
  const body=mixColor(color,0x58808e,.23),stone=mixColor(color,ivory,.23)
- const round=style==='glass'&&seed>.36
- const radius=Math.min(w,d)*(spire?.13:round?.26:seed>.56?.125:.055)
- const steps=lod===2?(radius>2.7?1:0):lod?1:round?4:3
+ const round=style==='glass'&&(seed>.36||seed<.18&&h>66)
+ const drum=b.roof?.[0].kind==='drum'
+ const radius=Math.min(w,d)*(spire?.202:drum?.36:round?.269:seed>.56?.137:.055)
+ const steps=lod===2?(radius>2.7?1:0):lod?(drum||spire?2:1):drum||spire?6:round?4:3
  const top=y+h,rows=Math.max(2,Math.round((h-lobby)/3.6))
  const gap=round?.55:.37
  shell(m,x,z,w-gap*2,d-gap*2,radius,steps,lod===2?y-.32:y+lobby,top,body,MAT.WINDOW,TOP,2.34,rows)
- if(h>39||spire)crown(m,b,lod,stone,accent)
- if(lod===2){
-   if(spire)new Face(m,x,y,z+side*(d*.5-gap),side).label(0,h-11,1.04,20.36,5.71,0)
-   return
+ crown(m,b,lod,stone,accent)
+ if(spire)for(const s of opposite){
+   const f=new Face(m,x,y,z+s*(d*.5-gap),s)
+   if(lod===2)f.panel(0,h-11,.94,21.6,6.47,ink)
+   else f.plate(0,h-11,0,21.6,6.47,.94,ink)
+   titan(f,0,h-11,1.097,19.73,4.29,!lod)
+   if(lod===2)continue
+   const flank=new Face(m,x+s*(w*.5-gap),y,z,s,'x')
+   const n=lod?12:24
+   flank.medallion(0,h-11,.093,10.48,10.48,ink,0,0,n)
+   flank.medallion(0,h-11,.174,9.78,9.78,accent,MAT.STRIP,.915,n)
+   flank.panel(0,h-9.17,.239,5.61,1.51,0xffdb98,MAT.STRIP)
+   flank.panel(0,h-11.94,.253,1.76,4.03,0xffdb98,MAT.STRIP)
+   for(const a of opposite)for(let k=0;k<3;k++){
+     const span=5.725-k*1.472
+     flank.panel(a*(5.72+span*.5),h-10.07-.93*k,.169,span,.368,accent,MAT.LAMP)
+   }
  }
+ if(lod===2)return
  storefront(m,b,lobby,lod,stone,graphite,accent,style)
  shell(m,x,z,w,d,radius+gap,steps,top-.33,top+.33,stone,0,BOTH)
- const front=new Face(m,x,y,z+side*(d*.5-gap),side)
  const pitch=(h-lobby)/rows
- if(spire){
-   front.plate(0,h-11,.005,21,6.14,.91,ink)
-   front.label(0,h-11,1.02,20.36,5.71,0)
- }
  if(lod)return
  for(let k=1;k<rows;k++){
    if(k%4!==0||k>15&&k%8)continue
@@ -384,7 +449,10 @@ function town(m,b,lod){
  shell(m,x,z,w-gap*2,d-gap*2,radius,lod===2&&radius<2.1?0:steps,lod===2?y-.32:y+lobby,top,body,skin,pitched?0:TOP,brick?3.18:3.88,rows)
  if(pitched)hipRoof(m,x,top+.12,z,w+.59,d+.59,Math.min(3.5,w*.11),seed>.55?0x945243:0xa96a47)
  if(shop&&lod===2)return
- if(deco)decoCrest(m,b,lod,lobby,stone,trim,lamp)
+ if(deco){
+   decoCrest(m,b,lod,lobby,stone,trim,lamp)
+   crown(m,b,lod,stone,lamp)
+ }
  if(landmark)vista(m,b,lod,lobby)
  if(mirage)mirageHotel(m,b,lod,stone,trim,lamp)
  if(lod===2){
@@ -394,9 +462,22 @@ function town(m,b,lod){
  const capW=w+.56,capD=d+.56
  shell(m,x,z,capW,capD,pitched?0:radius+gap+.28,steps,top-.29,top+.12,stone,0,BOTH)
  if(hotel)terraces(m,b,lod,lobby,rows,radius,stone,mixColor(0x348f9a,trim,.23),wrap)
- if(!pitched&&!shop){
-   const dim=deco?.47:.36,ht=Math.min(5.36,h*.076+1.11)
-   shell(m,x+w*.093,z-d*.08,w*dim,d*.29,Math.min(3,d*.08),lod?1:3,top+.12,top+ht,shade(body,.92),MAT.STUCCO,TOP)
+ if(!pitched&&!shop&&!b.roof){
+   // Separate glass atriums, clerestories and occupied penthouses.
+   // Their upper faces catch the sunset when seen from an aircraft.
+   const cx=x+w*.093,cz=z-d*.08,a=w*(deco?.47:.36),q=d*.29
+   const glass=mixColor(0x235165,trim,.18)
+   if(hotel&&h>18||deco&&h>26){
+     const ht=top+Math.min(5.36,h*.076+1.36),r=Math.min(a,q)*.37
+     shell(m,cx,cz,a,q,r,lod?1:3,top+.12,ht,glass,MAT.WINDOW,lod?TOP:0,2.88)
+     if(!lod)shell(m,cx,cz,a+.57,q+.57,r+.28,3,ht-.214,ht+.08,stone,0,BOTH)
+   }else if(seed<.58){
+     oval(m,cx,cz,a,q,top+.13,top+1.61,1,.76,lod?8:16,glass,MAT.GLASS,graphite)
+     if(!lod)oval(m,cx,cz,a,q,top+.26,top+.55,1,.95,16,bronze,MAT.METAL)
+   }else{
+     shell(m,cx,cz,a,q,0,0,top+.12,top+.73,graphite,MAT.METAL)
+     hipRoof(m,cx,top+.73,cz,a,q,1.33,glass,MAT.GLASS)
+   }
  }
  if(lod===1)return
  if(shop){
@@ -429,7 +510,7 @@ function town(m,b,lod){
  }else if(brick)brickBalconies(m,b,lobby,rows,gap,stone,trim)
  if(!pitched){
    shell(m,x,z,w+.39,d+.39,radius+gap+.19,steps,top+.12,top+.26,deco||wrap?lamp:trim,deco||wrap?MAT.LAMP:0,TOP,0,1,.84,shade(stone,.79))
-   if(!shop&&seed<.68){
+   if(!shop&&seed<.68&&!b.roof){
      m.box(x-w*.21,top+.91,z+d*.1,2.83,1.31,2.52,0xa0abb0,MAT.METAL)
      m.tube([x-w*.21,top+1.56,z+d*.1],[x-w*.21,top+1.7,z+d*.1],.87,10,graphite)
    }

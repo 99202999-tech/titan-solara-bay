@@ -1,5 +1,6 @@
 // Small stroked icons, all drawn on a 24 x 24 grid.
 const paths={
+ radio:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M4 7 19 2M5 11H19"/><circle cx="7" cy="16" r="2"/><path d="M13 15H19M13 18H19"/>',
  play:'<path d="M5 3.8Q5 2 6.8 3L21 11Q22.5 12 21 13L6.8 21Q5 22 5 20Z" fill="currentColor" stroke="none"/>',
  cube:'M12 2 21 7 21 17 12 22 3 17 3 7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5',
  settings:'<circle cx="12" cy="12" r="3.55"/><path d="M10 2H14L14.7 4.7 17.1 6 19.8 5.2 22 8.8 20 10.8V13.3L22 15.3 19.8 19 17.1 18 14.7 19.4 14 22H10L9.3 19.4 6.9 18 4.2 19 2 15.3 4 13.3 4 10.8 2 8.8 4.2 5.2 6.9 6 9.3 4.7Z"/>',

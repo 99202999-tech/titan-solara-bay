@@ -5,6 +5,7 @@ import {ALL,BLEND,CAST,MAIN,MIRROR} from './batch.js'
 import {FLORA,plant} from '../assets/flora.js'
 import {LANDMARKS,landmark} from '../assets/landmarks.js'
 import {person,pose,STYLES} from '../assets/people.js'
+import {driveHands,steeringAngles} from '../assets/hands.js'
 import {boardingPose} from '../game/boarding.js'
 import {VEHICLES,vehicle,doorSpec,driverDoor,cockpit,steering,rotor,accessory,wheel,speedNeedle} from '../assets/vehicles.js'
 
@@ -77,7 +78,9 @@ export class Models {
    if(fp){
      const shell=this.get('int'+key,m=>cockpit(m,key))
      b.instance(shell,root,MAIN,paint,accent)
-     this.local(this.get('steer'+key,m=>steering(m,key)),root,...spec.steering,0,spec.kind==='moto'?-(car.steer||0)*.46:0,spec.kind==='moto'?0:-(car.steer||0)*2.12,1,MAIN,paint)
+     const control=steeringAngles(key,car.steer||0)
+     this.local(this.get('steer'+key,m=>steering(m,key)),root,...control,1,MAIN,paint,accent)
+     driveHands(this,root,key,control,STYLES[driver?.style]||STYLES[0],driver?.accent)
      const needle=this.get('speed',speedNeedle)
      this.local(needle,root,...spec.gauge,0,0,2.28-clamp(Math.abs(car.speed)*3.6/270)*4.56,1,MAIN)
      if(spec.tach)this.local(needle,root,...spec.tach,0,0,2.28-clamp(car.rpm||0)*4.56,1,MAIN)
