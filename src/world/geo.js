@@ -40,14 +40,14 @@ export const placeName=(x,z)=>districts[district(x,z)]
 export const landings=[
  {id:'playa',name:'Boulevard Sol',x:280,z:714.4,dir:-90},
  {id:'centro',name:'Torre del Sol',x:-115,z:86,dir:0},
- {id:'port',name:'Containerhaven',x:1530,z:475,dir:-90},
- {id:'aero',name:'Vliegclub Vega',x:2035,z:-96,dir:180},
- {id:'brisa',name:'Brisabrug',x:-2130,z:124,dir:90},
- {id:'caleta',name:'Baai van Caleta',x:-2544,z:901,dir:90},
- {id:'north',name:'Observatorium',x:-298,z:-2188,dir:0},
+ {id:'port',name:'Container Port',x:1530,z:475,dir:-90},
+ {id:'aero',name:'Vega Flying Club',x:2035,z:-96,dir:180},
+ {id:'brisa',name:'Brisa Bridge',x:-2130,z:124,dir:90},
+ {id:'caleta',name:'Caleta Bay',x:-2544,z:901,dir:90},
+ {id:'north',name:'Observatory',x:-298,z:-2188,dir:0},
  {id:'forest',name:'Bosque Azul',x:-1140,z:-1604,dir:0},
  {id:'track',name:'Circuito Centella',x:1710,z:-1710,dir:0},
- {id:'faro',name:'Vuurtoren',x:-125,z:-3244,dir:90},
+ {id:'faro',name:'Lighthouse',x:-125,z:-3244,dir:90},
  {id:'laguna',name:'Laguna Verde',x:1135,z:-1290,dir:0}
 ].map(p=>({...p,dir:p.dir*DEG}))
 export const horizNames=['Autovía Norte','Calle Nevada','Ronda Sierra','Paseo Azul','Calle Orquídea','Avenida Cobalto','Paseo del Rey','Calle Estrella','Autovía del Mar','Calle Mayor','Vía Coral','Avenida Central','Calle Palma','Bulevar del Sol']

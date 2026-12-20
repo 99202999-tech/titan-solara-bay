@@ -4,59 +4,59 @@ import {weatherTypes} from './profile.js'
 import {money} from './catalog.js'
 
 export const perks={
- tracker:{price:950,label:'Cassetteradar',note:'Toont alle ongevonden cassettes op de kaart en de minimap.'},
- boots:{price:730,label:'Loopschoenen',note:'Langer sprinten en sneller herstellen.'},
- marine:{price:1100,label:'Zwemvinnen',note:'Sneller zwemmen in de baai.'},
- shield:{price:2350,label:'Pechhulp',note:'Herstel na een zware botsing kost de helft.'}
+ tracker:{price:950,label:'Tape Tracker',note:'Shows missing tapes on the map and minimap.'},
+ boots:{price:730,label:'Running Shoes',note:'Sprint longer and recover faster.'},
+ marine:{price:1100,label:'Swim Fins',note:'Swim faster across the bay.'},
+ shield:{price:2350,label:'Roadside Assistance',note:'Pay half for recovery after a serious crash.'}
 }
 export const radarSites=[
- [232,720,135,'Boulevard'],[-240,120,165,'Gran Vía'],[960,-302,140,'Oostring'],[-1410,120,188,'Westbrug'],
- [0,-1984,178,'Túnel Azul'],[2290,25,224,'Startbaan'],[-480,-188,122,'Avenida Alta'],[-2390,120,125,'Brisa'],
- [1440,282,103,'Vrachtterminal'],[-840,480,105,'Paseo Azul'],[413,-840,165,'Autovía Norte'],[120,91,125,'Neón'],
+ [232,720,135,'Boulevard'],[-240,120,165,'Gran Vía'],[960,-302,140,'East Loop'],[-1410,120,188,'West Bridge'],
+ [0,-1984,178,'Túnel Azul'],[2290,25,224,'Runway'],[-480,-188,122,'Avenida Alta'],[-2390,120,125,'Brisa'],
+ [1440,282,103,'Cargo Terminal'],[-840,480,105,'Paseo Azul'],[413,-840,165,'Autovía Norte'],[120,91,125,'Neón'],
  [1710,-1820,160,'Centella'],[-120,357,122,'Calle Palma'],[720,-252,125,'Villa Rosa'],[120,-598,118,'Altos']
 ].map(([x,z,goal,name],i)=>({x,z,goal,name,id:'speed-'+i}))
 export const awards=[
- ['first','Proefrit','Rijd je eerste kilometer.',s=>s.stats.driven>=1000,250],
- ['tour','Stadskenner','Ontdek tien gebieden.',s=>s.visited.length>=10,900],
- ['music','Dubbele A-kant','Vind tien cassettes.',s=>s.found.length>=10,1200],
- ['archive','Volledige catalogus','Vind alle 64 cassettes.',s=>s.found.length>=64,7000],
- ['air','Wolkenkrabber','Vlieg vijf kilometer.',s=>s.stats.flown>=5000,850],
- ['captain','Zeerot','Vaar acht kilometer.',s=>s.stats.sailed>=8000,900],
- ['fish','Door het schuim','Zwem een kilometer.',s=>s.stats.swum>=1000,700],
- ['street','Flitsend','Passeer de 220 km/u.',s=>s.stats.bestSpeed>=220,760],
- ['collector','Volle garage','Bezit zes voertuigen.',s=>Object.keys(s.garage).length>=6,1300],
- ['sprint','Halve marathon','Leg 21 kilometer te voet af.',s=>s.stats.walked>=21097,2800],
- ['clean','Onvindbaar','Schud de politie drie keer af.',s=>s.stats.escapes>=3,860],
- ['wanted','Onder druk','Bereik het vijfde politieniveau.',s=>s.stats.maxHeat>=5,800],
- ['sideways','Dwarsligger','Drift in totaal 60 seconden.',s=>s.stats.drift>=60,950],
- ['flycar','Los van de grond','Land na vijf sprongen.',s=>s.stats.jumps>=5,850],
- ['perfect','Verzameld goud','Verdien vijf gouden medailles.',s=>Object.values(s.jobs).filter(j=>j.medal===3).length>=5,2450],
- ['rally','Routinier','Win een medaille in twintig races.',s=>Object.values(s.jobs).filter(j=>j.medal>0).length>=20,3500],
- ['film','Contactvel','Voltooi twaalf fotoreizen.',s=>s.cards.length>=12,1750],
- ['sun','Zomer van 89','Speel het hele verhaal uit.',s=>s.story>=19,3800],
- ['meter','Vaste klant','Voltooi vijf taxiritten.',s=>s.stats.taxis>=5,2000],
- ['seven','Hoge score','Win drie keer in de arcadehal.',s=>s.stats.arcade>=3,1000],
- ['radar','Fotofinish','Breek alle zestien snelheidsdoelen.',s=>radarSites.every(o=>(s.records[o.id]||0)>=o.goal),4800],
- ['thousand','Verre reizen','Rijd 150 kilometer over land.',s=>s.stats.driven>=150000,4700]
+ ['first','Test Drive','Drive your first kilometer.',s=>s.stats.driven>=1000,250],
+ ['tour','Local Knowledge','Discover 10 districts.',s=>s.visited.length>=10,900],
+ ['music','Double A-Side','Find 10 tapes.',s=>s.found.length>=10,1200],
+ ['archive','Complete Collection','Find all 64 tapes.',s=>s.found.length>=64,7000],
+ ['air','Skyscraper','Fly 5 km.',s=>s.stats.flown>=5000,850],
+ ['captain','Old Salt','Travel 8 km by boat.',s=>s.stats.sailed>=8000,900],
+ ['fish','Through the Surf','Swim 1 km.',s=>s.stats.swum>=1000,700],
+ ['street','Speed Demon','Reach 220 km/h.',s=>s.stats.bestSpeed>=220,760],
+ ['collector','Full Garage','Own 6 vehicles.',s=>Object.keys(s.garage).length>=6,1300],
+ ['sprint','Half Marathon','Cover 21.1 km on foot.',s=>s.stats.walked>=21097,2800],
+ ['clean','Gone Without a Trace','Lose the cops 3 times.',s=>s.stats.escapes>=3,860],
+ ['wanted','Under Pressure','Reach wanted level 5.',s=>s.stats.maxHeat>=5,800],
+ ['sideways','Sideways','Drift for a total of 60 seconds.',s=>s.stats.drift>=60,950],
+ ['flycar','Airborne','Land 5 jumps.',s=>s.stats.jumps>=5,850],
+ ['perfect','Gold Rush','Earn 5 gold medals.',s=>Object.values(s.jobs).filter(j=>j.medal===3).length>=5,2450],
+ ['rally','Seasoned Racer','Earn medals in 20 races.',s=>Object.values(s.jobs).filter(j=>j.medal>0).length>=20,3500],
+ ['film','Contact Sheet','Complete 12 photo trips.',s=>s.cards.length>=12,1750],
+ ['sun','Summer of ’89','Finish the story.',s=>s.story>=19,3800],
+ ['meter','Regular Fare','Complete 5 taxi fares.',s=>s.stats.taxis>=5,2000],
+ ['seven','High Score','Win 3 games at the arcade.',s=>s.stats.arcade>=3,1000],
+ ['radar','Photo Finish','Beat all 16 speed targets.',s=>radarSites.every(o=>(s.records[o.id]||0)>=o.goal),4800],
+ ['thousand','Long Haul','Drive 150 km.',s=>s.stats.driven>=150000,4700]
 ].map(([id,title,desc,test,bonus])=>({id,title,desc,test,bonus}))
 
 const stash=[
- [285,732,'In de schaduw van de palmen'],[-411,710,'Naast Café Mar'],[336,696,'Bij de garagepoort'],[-326,822,'Waar het zand ophoudt'],
- [-360,878,'Kijk naar het reuzenrad'],[-375,815,'Bij de eerste strandtent'],[738,891,'Bij de rode boot'],[-803,788,'Aan de rand van de jachthaven'],
- [405,321,'Achter het mengpaneel'],[61,448,'Onder de gevel van Club 86'],[-170,-55,'Een spelletje tussendoor'],[-671,209,'Kijk bij de showroom'],
- [-66,48,'Aan de voet van de toren'],[181,-182,'Bij het water van het park'],[-280,430,'Tussen de paden'],[787,547,'Park van Villa Rosa'],
- [-748,546,'Onder de parasol'],[535,174,'Bij de kersenbloesem'],[917,208,'Langs de oostring'],[71,-513,'Tijd voor koffie'],
- [-894,-176,'Palmen aan de baai'],[-648,-632,'Aan de noordkant van het park'],[-396,-283,'Bij de gele pomp'],[665,-391,'Zoek het winkeltje'],
- [1476,521,'Waar kranen uitladen'],[1274,463,'De blauwe containers'],[1624,350,'Bij de springschans'],[1522,547,'Waar de zee de kade raakt'],
- [2114,114,'Onder de verkeerstoren'],[2050,-151,'In de buurt van de hangar'],[2290,-485,'Einde van de startbaan'],[2201,454,'Kijk naar de windzak'],
- [1781,-1695,'Het asfalt van Centella'],[1743,-1870,'Aan de rand van de pits'],[2527,-1666,'In de buitenbocht'],[3032,-1318,'Bij het rode zand'],
- [1021,-1883,'Volg de wieken'],[1110,-2060,'Bij de derde rij turbines'],[875,-1848,'Noordelijke oever'],[1258,-1371,'Aan de weg naar het circuit'],
- [-284,-2185,'Boven de wolken'],[-778,-1752,'Een bocht met uitzicht'],[-1174,-1580,'Zoek de dennen'],[-1108,-2124,'Midden in Bosque Azul'],
- [-874,-2918,'Aan de noordkust'],[-154,-3283,'Een licht voor de schepen'],[4,-1883,'Volg de blauwe lampen'],[-1139,-742,'Tussen twee oevers'],
- [-1440,130,'Midden boven de baai'],[-1903,127,'Na de rode brug'],[-2260,357,'De tuinen van Brisa'],[-2500,687,'Waar de weg afbuigt'],
- [-2738,-655,'Een haarspeld op het eiland'],[-2890,-814,'Waar de dennen ophouden'],[-2531,925,'Welkom in La Caleta'],[-1811,13,'Onder de westelijke vuurtoren'],
- [-1260,1860,'Een klein eiland voor de kust'],[-1700,1638,'De ronde rots'],[-620,2356,'Het hart van het grote eiland'],[125,1878,'Een vergeten strand'],
- [793,2095,'Aan de voet van een palm'],[1214,1946,'In de oostelijke eilandengroep'],[1640,1688,'De zuidelijke vuurtoren'],[2700,2860,'De verste eilandtop']
+ [285,732,'In the shade of the palms'],[-411,710,'Next to Café Mar'],[336,696,'By the garage door'],[-326,822,'Where the sand ends'],
+ [-360,878,'Look toward the Ferris wheel'],[-375,815,'By the first beach bar'],[738,891,'Near the red boat'],[-803,788,'At the edge of the marina'],
+ [405,321,'Behind the mixing desk'],[61,448,'Under the Club 86 sign'],[-170,-55,'Time for a quick game'],[-671,209,'Check the showroom'],
+ [-66,48,'At the foot of the tower'],[181,-182,'By the park pond'],[-280,430,'Between the paths'],[787,547,'Villa Rosa Park'],
+ [-748,546,'Under the parasol'],[535,174,'By the cherry blossoms'],[917,208,'Along the East Loop'],[71,-513,'Time for coffee'],
+ [-894,-176,'Palms by the bay'],[-648,-632,'On the north side of the park'],[-396,-283,'By the yellow pump'],[665,-391,'Find the little shop'],
+ [1476,521,'Where the cranes unload'],[1274,463,'The blue containers'],[1624,350,'By the jump ramp'],[1522,547,'Where the sea meets the quay'],
+ [2114,114,'Below the control tower'],[2050,-151,'Near the hangar'],[2290,-485,'At the end of the runway'],[2201,454,'Look for the windsock'],
+ [1781,-1695,'On the track at Centella'],[1743,-1870,'At the edge of the pits'],[2527,-1666,'Outside the bend'],[3032,-1318,'By the red sand'],
+ [1021,-1883,'Follow the turbine blades'],[1110,-2060,'By the third row of turbines'],[875,-1848,'North shore'],[1258,-1371,'On the road to the circuit'],
+ [-284,-2185,'Above the clouds'],[-778,-1752,'A bend with a view'],[-1174,-1580,'Look for the pines'],[-1108,-2124,'Deep in Bosque Azul'],
+ [-874,-2918,'On the north coast'],[-154,-3283,'A light for the ships'],[4,-1883,'Follow the blue lights'],[-1139,-742,'Between two shores'],
+ [-1440,130,'Halfway across the bay'],[-1903,127,'Past the red bridge'],[-2260,357,'The gardens of Brisa'],[-2500,687,'Where the road turns'],
+ [-2738,-655,'A hairpin bend on the island'],[-2890,-814,'Where the pines end'],[-2531,925,'Welcome to La Caleta'],[-1811,13,'Below the western lighthouse'],
+ [-1260,1860,'A small island off the coast'],[-1700,1638,'The round rock'],[-620,2356,'In the heart of the big island'],[125,1878,'A forgotten beach'],
+ [793,2095,'At the base of a palm'],[1214,1946,'Among the eastern islands'],[1640,1688,'The southern lighthouse'],[2700,2860,'The farthest island peak']
 ]
 function tapeSpot(sim,x,z,title,i){
  const near=sim.roads.nearest(x,z,16)
@@ -70,7 +70,7 @@ function tapeSpot(sim,x,z,title,i){
  return {id:'tape-'+i,x,y:sim.floorAt(x,z),z,title,index:i}
 }
 export const rankFor=xp=>Math.floor(Math.sqrt(xp/150))+1
-export const rankName=rank=>['Nieuwkomer','Koerier','Straatkenner','Navigator','Pionier','Veteraan','Icoon','Legende'][Math.min(7,Math.floor((rank-1)/2))]
+export const rankName=rank=>['Rookie','Courier','Street Scout','Navigator','Pioneer','Veteran','Icon','Legend'][Math.min(7,Math.floor((rank-1)/2))]
 export class Explore {
  constructor(sim){
   this.sim=sim
@@ -93,13 +93,13 @@ export class Explore {
          this.lock=7
          const best=s.records[cam.id]||0
          s.records[cam.id]=Math.max(best,speed)
-         const unit=sim.cfg.km?' km/u':' mph'
+         const unit=sim.cfg.km?' km/h':' mph'
          const msg=cam.name+' · '+Math.round(speed*(sim.cfg.km?1:.62137))+unit
          if(speed>=cam.goal&&best<cam.goal){
             sim.earn(650,120,false)
-            sim.notify(msg+' · doel gehaald!  +$ 650','aqua','camera');sim.emit('sfx','record')
-         }else sim.notify(msg+(speed>best?' · record':''),'gold','camera')
-         if(speed>cam.goal*1.35&&!sim.jobs.active)sim.wanted.add(.87,'Geflitst')
+            sim.notify(msg+' · Target met!  +$650','aqua','camera');sim.emit('sfx','record')
+         }else sim.notify(msg+(speed>best?' · New record':''),'gold','camera')
+         if(speed>cam.goal*1.35&&!sim.jobs.active)sim.wanted.add(.87,'Caught speeding')
        }
      }
    }
@@ -114,7 +114,7 @@ export class Explore {
    }
    for(const p of landings)if(!s.unlockedFast.includes(p.id)&&d2(p,o)<235**2){
       s.unlockedFast.push(p.id)
-      sim.notify('Snelreis vrijgespeeld · '+p.name,'aqua','map')
+      sim.notify('Fast travel unlocked · '+p.name,'aqua','map')
    }
    let closest=null,dist=Infinity
    for(const t of this.tapes)if(!s.found.includes(t.id)){
@@ -123,7 +123,7 @@ export class Explore {
      if(d<(sim.vehicle?3.5:2.55)){
        s.found.push(t.id)
        sim.earn(360,80,false)
-       sim.notify('Cassette '+String(t.index+1).padStart(2,'0')+' · '+s.found.length+'/64  +$ 360','aqua','spark')
+       sim.notify('Tape '+String(t.index+1).padStart(2,'0')+' · '+s.found.length+'/64  +$360','aqua','spark')
        sim.emit('sfx','discover')
        sim.saveNow()
      }
@@ -137,8 +137,8 @@ export class Explore {
        const door=Math.hypot(o.x-p.x,o.z-p.door)<(p.type==='garage'||p.type==='dealer'?20:8)
        if((inside||door)&&Math.abs(o.y-5)<3){this.prompt=p;break}
      }
-     if(Math.hypot(o.x+360,o.z-899)<17&&Math.abs(o.y-3.15)<6)this.prompt={type:'wheel',label:'Rit in het reuzenrad'}
-     if(Math.hypot(o.x-392,o.z-768)<17&&Math.abs(o.y-5)<6)this.prompt={type:'stage',label:'Podium · Solara FM'}
+     if(Math.hypot(o.x+360,o.z-899)<17&&Math.abs(o.y-3.15)<6)this.prompt={type:'wheel',label:'Ride the Ferris wheel'}
+     if(Math.hypot(o.x-392,o.z-768)<17&&Math.abs(o.y-5)<6)this.prompt={type:'stage',label:'Solara FM Stage'}
    }
    if(!sim.sandbox)for(const a of awards)if(!s.achievements.includes(a.id)&&a.test(s)){
      s.achievements.push(a.id)

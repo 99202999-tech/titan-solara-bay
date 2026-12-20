@@ -27,6 +27,7 @@ const toStudio=async(lite=false)=>{
 }
 async function solve(n){
   const b=await page.locator('.fd-scope').boundingBox()
+  console.log('Testing reel',n)
   await press('e')
   await wait(()=>/te vroeg/i.test(document.querySelector('.fd-status')?.textContent))
   for(let i=0;i<3;i++){

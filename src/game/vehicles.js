@@ -23,17 +23,17 @@ export const GARAGE={
  volt:tune(22400,312,12.5,16.3,2.73,1.12,1.12,1410,0xf2e5ad),
  heli:tune(35000,237,10.4,9,3.8,.76,1,2140,0xf56438)
 }
-export const CATEGORIES={car:'Auto',moto:'Motor',truck:'Vrachtwagen',boat:'Boot',heli:'Helikopter'}
+export const CATEGORIES={car:'Car',moto:'Motorcycle',truck:'Truck',boat:'Boat',heli:'Helicopter'}
 export const COLORS=[
- ['Koraal',0xff3926],['Vlam',0xf6762e],['Zon',0xffc43d],['Zand',0xf2dfac],['IJs',0xf1f5fb],['Zilver',0xa2adb7],
- ['Nacht',0x1d2541],['Inkt',0x12161e],['Mint',0x32e5c4],['Jade',0x0b7f66],['Lagune',0x1b86d2],['Kobalt',0x3046b8],
- ['Orchidee',0x8e47b1],['Fuchsia',0xf4419a],['Rosé',0xff9aae],['Bordeaux',0x982844],['Limoen',0xb7e13d],['Koper',0x9a5738]
+ ['Coral',0xff3926],['Flame',0xf6762e],['Sun',0xffc43d],['Sand',0xf2dfac],['Ice',0xf1f5fb],['Silver',0xa2adb7],
+ ['Midnight',0x1d2541],['Ink',0x12161e],['Mint',0x32e5c4],['Jade',0x0b7f66],['Lagoon',0x1b86d2],['Cobalt',0x3046b8],
+ ['Orchid',0x8e47b1],['Fuchsia',0xf4419a],['Rose',0xff9aae],['Burgundy',0x982844],['Lime',0xb7e13d],['Copper',0x9a5738]
 ]
 export const UPGRADES={
- engine:{label:'Motor',price:810,text:'Meer vermogen en een hogere topsnelheid.'},
- grip:{label:'Grip',price:540,text:'Meer controle bij sturen en remmen.'},
- armor:{label:'Versteviging',price:700,text:'Minder schade bij botsingen.'},
- boost:{label:'Nitro',price:925,text:'Langere injectie en sneller herstel.'}
+ engine:{label:'Engine',price:810,text:'More power and a higher top speed.'},
+ grip:{label:'Grip',price:540,text:'Better handling and braking.'},
+ armor:{label:'Armor',price:700,text:'Take less damage in crashes.'},
+ boost:{label:'Nitro',price:925,text:'Longer boosts and faster recharge.'}
 }
 export const stock=key=>({paint:GARAGE[key].color,accent:0xffe6c1,engine:0,grip:0,armor:0,boost:0,kit:0,damage:0})
 export function spawnVehicle(key,p,owner='public',spec=null){

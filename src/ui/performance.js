@@ -65,8 +65,8 @@ export class Monitor {
    const v=`${r.w}×${r.h}  ·  ${Math.round(r.auto.scale*100)}%  ·  ${r.backend.bc?'BC1':'RGBA'}
 P95 ${s.p95ms} ms  ·  CPU ${dec(cpu)} ms
 ${d.drawCalls} calls · ${Math.round(d.triangles/1000)}k tris
-${d.instances} instanties · ${d.chunks} chunks
-${d.culling} afgedekt · ${d.pending} in wachtrij
+${d.instances} instances · ${d.chunks} chunks
+${d.culling} occluded · ${d.pending} queued
 Meshes ${d.meshMiB} · RT ${d.renderTargetsMiB} MiB
 ${d.heapMiB!=null?'JS '+d.heapMiB+' MiB · ':''}${d.vehicles} v · ${d.people} p`
    txt(pre,v)
@@ -136,7 +136,7 @@ export class Run {
  }
  result(app){
    const r=app.r
-   return {name:'TITAN · Solara Bay',version:1,test:'Route van vijf scènes',timestamp:new Date().toISOString(),
+   return {name:'TITAN · Solara Bay',version:1,test:'Five-scene drive',timestamp:new Date().toISOString(),
      userAgent:navigator.userAgent,renderer:r.backend.name,device:r.backend.deviceName,hardware:app.hw,
      viewport:[r.width,r.height],devicePixelRatio,settings:this.settings,all:summarize(this.all),scenes:this.rows}
  }

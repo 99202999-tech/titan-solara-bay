@@ -24,7 +24,7 @@ function set(m){
      }
    }
 }
-const kits=['Standaard','Street','Rally']
+const kits=['Stock','Street','Rally']
 const sorted=Object.keys(GARAGE)
 const productImg=k=>'<img alt="" src="art/vehicles/'+k+'.webp" draggable="false">'
 function palette(options,field){
@@ -43,7 +43,7 @@ export class Garage {
  }
  get owned(){return this.sim.save.garage[this.id]}
  get mods(){return this.owned||stock(this.id)}
- get cost(){return this.sim.sandbox?()=> 'Gratis':money}
+ get cost(){return this.sim.sandbox?()=> 'Free':money}
  rotateBy(n){
    this.setCar(sorted[(sorted.indexOf(this.id)+n+sorted.length)%sorted.length])
  }
@@ -97,31 +97,31 @@ export class Garage {
  }
  stats(){
    const k=this.id,c=GARAGE[k],spec=VEHICLES[k],own=this.mods
-   const bars=[['Vermogen',c.accel/13+own.engine*.036],['Wegligging',c.grip*.71+own.grip*.082],['Remkracht',c.brake/17+own.grip*.029]]
-   return `<div class="p-sub">${CATEGORIES[spec.kind]}  ·  ${c.mass.toLocaleString('nl-NL')} kg</div><h2>${spec.name}</h2>
-   <div class="g-top"><b>${speed(c.kmh*(1+.048*own.engine),this.cfg)}</b> ${speedUnit(this.cfg)} <small>richtsnelheid</small></div>
-   <div class="g-bars">${bars.map(([label,score])=>`<div><span>${label==='Wegligging'&&['heli','jet'].includes(k)?'Wendbaarheid':label}</span><div class="bar"><i style="width:${Math.round(100*clamp(score))}%"></i></div></div>`).join('')}</div>`
+   const bars=[['Power',c.accel/13+own.engine*.036],['Handling',c.grip*.71+own.grip*.082],['Braking',c.brake/17+own.grip*.029]]
+   return `<div class="p-sub">${CATEGORIES[spec.kind]}  ·  ${c.mass.toLocaleString('en-US')} kg</div><h2>${spec.name}</h2>
+   <div class="g-top"><b>${speed(c.kmh*(1+.048*own.engine),this.cfg)}</b> ${speedUnit(this.cfg)} <small>estimated top speed</small></div>
+   <div class="g-bars">${bars.map(([label,score])=>`<div><span>${label==='Handling'&&['heli','jet'].includes(k)?'Agility':label}</span><div class="bar"><i style="width:${Math.round(100*clamp(score))}%"></i></div></div>`).join('')}</div>`
  }
  tuning(){
     const m=this.mods
-    if(!this.owned)return `<p>Voeg dit voertuig toe aan je garage om het op te roepen en aan te passen.</p>
-         ${btn('buy',this.cost(GARAGE[this.id].price)+' · Kopen','money','primary block')}`
+    if(!this.owned)return `<p>Buy this vehicle to customize it and call it in.</p>
+         ${btn('buy',this.cost(GARAGE[this.id].price)+' · Buy','money','primary block')}`
     const damage=Math.ceil(m.damage*525)
     let tuning=Object.entries(UPGRADES).map(([field,u])=>{
       const level=m[field]
-      const text=level===3?'Max.':this.cost((level+1)*u.price)
+      const text=level===3?'Max':this.cost((level+1)*u.price)
       const points=[1,2,3].map(i=>'<i class="'+(level>=i?'lit':'')+'"></i>').join('')
       return `<button type="button" class="upgrade" title="${u.text}" data-act="mod:${field}" ${level>=3?'disabled':''}>
         <span>${u.label}<span class="rank3">${points}</span></span><b>${text}</b></button>`
     }).join('')
-    if(this.picker==='paint')tuning=`<h4>Lak <span>${this.cost(180)}</span></h4>${palette(m,'paint')}<h4>Accent <span>${this.cost(180)}</span></h4>${palette(m,'accent')}`
-    if(this.picker==='kit')tuning=`<p>Bekijk de uitrusting in de showroom. De aanpassing is cosmetisch.</p>
-      ${kits.map((name,i)=>`<button class="upgrade" data-preview="kit:${i}" data-act="mod:kit:${i}">${name}<b>${m.kit===i?'Gemonteerd':i?this.cost(680):'Gratis'}</b></button>`).join('')}`
+    if(this.picker==='paint')tuning=`<h4>Paint <span>${this.cost(180)}</span></h4>${palette(m,'paint')}<h4>Accent <span>${this.cost(180)}</span></h4>${palette(m,'accent')}`
+    if(this.picker==='kit')tuning=`<p>Preview each kit in the showroom. Kits only change the look.</p>
+      ${kits.map((name,i)=>`<button class="upgrade" data-preview="kit:${i}" data-act="mod:kit:${i}">${name}<b>${m.kit===i?'Equipped':i?this.cost(680):'Free'}</b></button>`).join('')}`
     return `<div class="p-tabs sub-tabs">
-      ${[['tuning','Tuning'],['paint','Lak'],['kit','Pakket']].map(([k,label])=>tab('g-tab:'+k,label,k===this.picker)).join('')}</div>
+      ${[['tuning','Tuning'],['paint','Paint'],['kit','Kit']].map(([k,label])=>tab('g-tab:'+k,label,k===this.picker)).join('')}</div>
       <div class="g-mods">${tuning}</div>
-      ${damage?btn('mod:damage','Reparatie · '+this.cost(damage),'tools','block'):''}
-      ${btn('call','Voertuig oproepen','play','primary block')}`
+      ${damage?btn('mod:damage','Repair · '+this.cost(damage),'tools','block'):''}
+      ${btn('call','Call vehicle','play','primary block')}`
  }
  render(){
     const {p,id:k}=this,save=this.sim.save
@@ -129,15 +129,15 @@ export class Garage {
     const scroll=root.querySelector('.g-list')?.scrollTop||0
     const scrollRight=root.querySelector('.g-info')?.scrollTop||0
     const count=Object.keys(save.garage).length
-    const list=sorted.map(k=>`<button class="g-item ${k===this.id?'active':''}" data-act="car:${k}">${productImg(k)}<span>${VEHICLES[k].name}<small>${save.garage[k]?'In bezit':money(GARAGE[k].price)}</small></span></button>`).join('')
+    const list=sorted.map(k=>`<button class="g-item ${k===this.id?'active':''}" data-act="car:${k}">${productImg(k)}<span>${VEHICLES[k].name}<small>${save.garage[k]?'Owned':money(GARAGE[k].price)}</small></span></button>`).join('')
     root.className='garage-screen'
     root.innerHTML=`<div class="garage-view">
       <header class="p-h"><div class="garage-brand"><b>CORSA</b> <span>Garage</span> <small>${count} / ${sorted.length}</small></div>${p.balance()}</header>
       <div class="g-list p-scroll">${list}</div>
       <div class="g-info p-scroll">${this.stats()}${this.tuning()}</div>
       <div class="g-stage"></div>
-      <div class="g-controls"><button data-act="g-dir:-1" aria-label="Vorig voertuig">‹</button><button data-act="g-spin">${icon(this.rotate?'pause':'camera')} ${this.rotate?'Draaien stoppen':'Slepen om te draaien'}</button><button data-act="g-dir:1" aria-label="Volgend voertuig">›</button></div>
-      <footer>${btn('back','Terug','exit','dark')}<span>Scroll om te zoomen</span></footer>
+      <div class="g-controls"><button data-act="g-dir:-1" aria-label="Previous vehicle">‹</button><button data-act="g-spin">${icon(this.rotate?'pause':'camera')} ${this.rotate?'Stop rotation':'Drag to rotate'}</button><button data-act="g-dir:1" aria-label="Next vehicle">›</button></div>
+      <footer>${btn('back','Back','exit','dark')}<span>Scroll to zoom</span></footer>
     </div>`
     const stage=root.querySelector('.g-stage')
     stage.onpointerdown=e=>{

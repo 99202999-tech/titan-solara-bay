@@ -3,6 +3,7 @@ Run blender -b --factory-startup --threads 2 --python-exit-code 1 -P tools/blend
 """
 from pathlib import Path
 import math
+import bmesh
 import random
 import sys
 sys.dont_write_bytecode=True
@@ -11,7 +12,7 @@ from atelier import Part, reset, export, finish, vec, Vector, pi, tau, sin, cos
 
 reset()
 
-# Axes follow the renderer. The camera looks at +Z, all objects stand on y=0.
+# Axes follow the renderer. Front faces point towards +Z. Bases rest on y=0.
 UP=(0,1,0)
 ACROSS=(1,0,0)
 FRONT=(0,0,1)
@@ -71,6 +72,7 @@ def skin(part,rows,color,shader=0,periodic=False,flip=False,cap=False):
             if (i==0)!=flip:
                 loop.reverse()
             face(part,loop,default)
+    return rings
 
 
 def roll(part,origin,r,tube,color,shader=METAL,n=32,m=6,axis=FRONT):
@@ -131,11 +133,26 @@ def cord(part,points,r,lay,ref=UP,loop=False,turns=None):
     skin(part,rows,lambda i,j:flags[(0,2,1)[j%3]],CANVAS,periodic=loop)
 
 
+def lettering(msg,height,color,depth,spacing,axis,step):
+    # Cut the glyph stems before bending the decal. Long straight chords can
+    # otherwise bury centre strokes inside the buoy or the fuel tank.
+    label=Part('ink')
+    label.text(msg,(0,0,0),height,color,depth=depth,spacing=spacing)
+    b=label.mesh
+    start=min(v.co[axis] for v in b.verts)
+    end=max(v.co[axis] for v in b.verts)
+    n=math.ceil((end-start)/step)
+    normal=Vector((0,0,0))
+    normal[axis]=1
+    for i in range(1,n):
+        bmesh.ops.bisect_plane(b,geom=list(b.verts)+list(b.edges)+list(b.faces),
+            plane_co=normal*(start+(end-start)*i/n),plane_no=normal,dist=.000002)
+    return b
+
+
 def curved_label(part,msg,pivot,r,height,z,width,color,lower=False):
-    first=len(part.mesh.verts)
-    part.text(msg,(0,0,0),height,color,depth=.00042,spacing=1.13)
-    part.mesh.verts.ensure_lookup_table()
-    vertices=[part.mesh.verts[i] for i in range(first,len(part.mesh.verts))]
+    ink=lettering(msg,height,color,.00044,1.13,2,.014)
+    vertices=list(ink.verts)
     x0=min(v.co.x for v in vertices)
     x1=max(v.co.x for v in vertices)
     y0=min(v.co.z for v in vertices)
@@ -147,6 +164,7 @@ def curved_label(part,msg,pivot,r,height,z,width,color,lower=False):
         rho=r+delta*(-1 if lower else 1)
         w=z*math.sqrt(max(.0,1-(delta/.096)**2))-v.co.y
         v.co=vec((dx+rho*sin(a),dy+rho*cos(a)*(-1 if lower else 1),dz+w))
+    part.include(ink,(0,0,0),color)
 
 
 def screw(part,x,y,z,theta,r=.003):
@@ -304,12 +322,10 @@ def lantern():
             face(m,[a[0],b[0],b[1],a[1]],material(m,metal,shader))
     for s in (-1,1):
         m.pin((s*.034,.044,.0738),.0025,.0037,brass,METAL,9)
-    first=len(m.mesh.verts)
-    m.text('FARO  69',(0,0,0),.0093,ivory,depth=.00013,spacing=1.02)
-    m.mesh.verts.ensure_lookup_table()
-    for i in range(first,len(m.mesh.verts)):
-        v=m.mesh.verts[i]
+    ink=lettering('FARO  69',.0093,ivory,.00013,1.02,0,.009)
+    for v in ink.verts:
         v.co=vec(nameplate(v.co.x,.044+v.co.z,.0816-v.co.y))
+    m.include(ink,(0,0,0),ivory)
     # Knurled refill cap, oxidation and thumb-adjustable wick wheel.
     cap=(.052,.078,.036)
     m.pin(cap,.014,.017,gunmetal,METAL,18,UP,.002)
@@ -377,3 +393,193 @@ def lantern():
     for k in (-3,-2,2,3):
         roll(m,(.01*k,.404,-.018),.014-.0005*abs(k),.00084,'663623',0,14,5,ACROSS)
     objects.append(m.commit(False))
+
+
+def bollard():
+    m=Part('bollard')
+    oxide='3b625e'
+    teal='1f515b'
+    iron='313c43'
+    # Cast-in flange, six massive nuts and square washers set into the plinth.
+    def spin(profile,color,shader=METAL,n=32,cap=True):
+        m.lathe((0,0,0),profile,color,shader,n,UP,cap)
+    spin([(0,.197),(.006,.207),(.017,.207),(.024,.202)],iron,METAL,12)
+    spin([(.019,.203),(.024,.205),(.047,.205),(.054,.192)],oxide,GLOSS,12)
+    spin([(.047,.19),(.052,.185),(.058,.161)],teal,GLOSS,24)
+    for i in range(6):
+        a=tau*i/6
+        x=.164*sin(a)
+        z=.164*cos(a)
+        m.box((x,.056,z),(.047,.009,.047),bronze,METAL,.003,1,a,UP)
+        m.pin((x,.069,z),.02,.024,iron,METAL,6,UP,.0031)
+        m.pin((x,.081,z),.011,.011,steel,METAL,12,UP,.002)
+        m.pin((x,.087,z),.007,.0016,copper,METAL,10,UP)
+    # A coved post, a polished neck and a wide flared crown.
+    spin([(.046,.137),(.06,.14),(.068,.135),(.079,.12),
+          (.094,.106),(.114,.1),(.291,.1),(.32,.102),(.345,.11),
+          (.37,.127),(.391,.155),(.403,.174),(.431,.177),
+          (.446,.172),(.459,.158),(.464,.131)],teal,GLOSS)
+    spin([(.117,.1),(.123,.102),(.302,.102),(.315,.103),(.317,.101)],bronze,METAL,32,False)
+    spin([(.365,.122),(.378,.142),(.398,.169),(.406,.176)],iron,METAL,32,False)
+    for h,r in [(.104,.104),(.329,.106),(.357,.117)]:
+        roll(m,(0,h,0),r,.0038,copper,METAL,28,6,UP)
+    spin([(.402,.175),(.405,.179),(.422,.179),(.426,.177)],
+         'e9a845',GLOSS,36,False)
+    spin([(.434,.175),(.439,.176),(.447,.171)],oxide,GLOSS,32,False)
+    spin([(.457,.14),(.466,.132),(.467,.118)],iron,METAL)
+    spin([(.465,.11),(.47,.104),(.471,.098)],bronze,METAL)
+    spin([(.47,.098),(.473,.092),(.474,.09)],teal,GLOSS)
+    roll(m,(0,.475,0),.085,.0027,brass,METAL,28,5,UP)
+    first=len(m.mesh.verts)
+    m.text('09',(0,0,0),.058,ivory,depth=.0011,spacing=1.09)
+    m.mesh.verts.ensure_lookup_table()
+    for i in range(first,len(m.mesh.verts)):
+        v=m.mesh.verts[i]
+        v.co=vec((v.co.x,.475-v.co.y,-v.co.z))
+    for j in range(8):
+        a=tau*j/8
+        m.pin((.119*sin(a),.466,.119*cos(a)),.0058,.007,copper,METAL,9,UP,.0015)
+    wear(m,.432,.1773,15,5,[bronze,steel,oxide],.0078)
+    wear(m,.407,.1794,15,58,[iron,bronze,copper],.0058)
+    wear(m,.421,.1794,11,45,[iron,bronze,copper],.0042)
+    wear(m,.35,.1145,14,47,[copper,oxide],.0053)
+    # One uninterrupted hawser. The last wrap spills down to the deck and
+    # crosses first over, then under itself in a true overhand stopper knot.
+    radius=.019
+    curve=[]
+    for i in range(217):
+        f=i/216
+        a=.451+tau*3.23*(1-f)
+        r=.1215+.001*sin(a*8)
+        curve.append((r*sin(a),.28-.138*f,r*cos(a)))
+    def stopper(t):
+        return (.305-.0365*(sin(t)+2*sin(2*t)),.053-.03*sin(3*t),
+                .133+.0365*(cos(t)-2*cos(2*t)))
+    start=pi+.72
+    end=3*pi-.72
+    join=fair([curve[-3],curve[-1],(.008,.137,.129),(-.009,.122,.152),
+               (.009,.098,.189),(.067,.082,.182),(.148,.093,.132),(.201,.09,.078),
+               (.235,.09,.056),(.254,.083,.069),stopper(start),stopper(start+.09)],4)
+    curve+=join[5:-4]
+    curve+=[stopper(start+(end-start)*i/84) for i in range(1,85)]
+    tail=fair([stopper(end-.09),stopper(end),(.358,.024,.052),
+               (.406,.0226,.022),(.475,.0226,.026),(.513,.0226,.005)],5)
+    curve+=tail[6:]
+    cord(m,curve,radius,.238)
+    # Waxed whipping on the bitter end with three visible yarn tips.
+    u=Vector(curve[-1])
+    direction=(u-Vector(curve[-5])).normalized()
+    m.pin(u-direction*.026,.0208,.039,'904836',CANVAS,12,direction,.003)
+    for i in range(5):
+        m.pin(u-direction*(.009+.008*i),.0213,.0036,hemp,CANVAS,12,direction)
+    for i in range(3):
+        q=tau*i/3
+        d=direction*1.12+Vector((.22*cos(q),.13*sin(q),.27*cos(q)))
+        p=u+Vector((.003*cos(q),.007*sin(q),.007*cos(q)))
+        m.line(p-direction*.009,p+d*.019,.009,[wheat,hemp,bone][i],CANVAS,7)
+    a=Vector(curve[0])
+    d=(a-Vector(curve[3])).normalized()
+    m.pin(a,.0209,.038,bronze,METAL,12,d,.002)
+    m.pin(a+.019*d,.014,.0038,wheat,CANVAS,10,d)
+    for v in m.mesh.verts:
+        if v.co.z<0:
+            v.co.z=0
+    objects.append(m.commit(False))
+
+
+def divemask():
+    m=Part('divemask')
+    border='de5837'
+    lining='3d4952'
+    aqua='235e6c'
+    optical='214a5e'
+    # Swept twin panes leave finger space next to the flexible nose pocket.
+    path=fair([(.012,.076,0),(.03,.083,0),(.065,.081,0),(.079,.075,0),
+               (.084,.06,0),(.081,.037,0),(.068,.026,0),(.04,.018,0),
+               (.026,.022,0),(.016,.039,0),(.011,.058,0)],3,True)
+    cx=.047
+    cy=.053
+    for s in (-1,1):
+        def ring(k,depth,curve=.005):
+            row=[]
+            for p in path:
+                x=cx+(p.x-cx)*k
+                row.append((s*x,cy+(p.y-cy)*k,depth-curve*(x/.084)**2))
+            return row
+        def frame(profile,col,shader):
+            skin(m,[ring(r,z) for r,z in profile],col,shader,False,s>0)
+        # Outer seal with twin lips, rolled enamel frame and nickel lens rim.
+        frame([(1.14,-.011),(1.205,-.015),(1.24,-.012),(1.19,-.006),
+               (1.102,.018),(1.12,.029),(1.08,.039),(.87,.037),
+               (.89,.02),(.98,-.002),(1.14,-.011)],rubber,RUBBER)
+        frame([(1.197,-.014),(1.242,-.013),(1.242,-.01)],lining,RUBBER)
+        frame([(1.11,.019),(1.139,.021),(1.143,.025),(1.12,.027)],lining,RUBBER)
+        frame([(1.089,.026),(1.156,.03),(1.158,.039),(1.111,.044),
+               (.96,.046),(.913,.042),(.903,.034),(1.089,.026)],border,GLOSS)
+        frame([(.94,.044),(.944,.046),(.897,.0468),(.86,.045),(.86,.037)],steel,METAL)
+        frame([(.865,.045),(.858,.0458),(.799,.0458),(.797,.042)],tar,RUBBER)
+        # Keep a continuous curvature and shared normals through each lens.
+        rings=skin(m,[ring(k,.04672-.0052*k*k) for k in (.83,.738,.5,.28,.13)],
+                   lambda i,j:aqua if i==0 else optical,GLASS,False,s>0)
+        centre=m.mesh.verts.new(vec((cx*s,cy,.04672-.005*(cx/.084)**2)))
+        q=rings[-1]
+        for a,b in zip(q,q[1:]+q[:1]):
+            face(m,[a,centre,b] if s>0 else [b,centre,a],material(m,optical,GLASS))
+        frame([(.86,.031),(.83,.03),(.803,.039)],midnight,GLASS)
+        # Small cast-on catches rather than painted hinges.
+        for x,y,z in [(.071,.082,.041),(.035,.015,.045),(.084,.035,.038)]:
+            screw(m,s*x,y,z,x*36*s,.00192)
+        m.box((s*.092,.055,.021),(.013,.031,.028),tar,RUBBER,.004,2)
+        m.pin((s*.094,.054,.03),.0057,.038,steel,METAL,10,UP,.001)
+        m.box((s*.097,.054,.016),(.008,.028,.03),border,GLOSS,.003,2)
+        m.pin((s*.101,.057,.015),.0077,.003,brass,METAL,12,ACROSS,.0008)
+        m.pin((s*.103,.057,.015),.004,.003,midnight,RUBBER,10,ACROSS)
+        for k in range(3):
+            m.box((s*.101,.047+k*.0034,.022),(.002,.0016,.009),rubber)
+        m.box((s*.095,.052,-.015),(.008,.022,.035),rubber,RUBBER,.003,2)
+        for k in range(5):
+            m.box((s*.099,.054,-.008-k*.0045),(.002,.013,.0021),lining,RUBBER,.0008,1)
+    # Moulded bridge and accordion-fold nose cup. The purge valve is offset
+    # towards the chin to keep both panes clear when looking down.
+    m.box((0,.071,.032),(.027,.024,.021),rubber,RUBBER,.008,3)
+    m.box((0,.078,.043),(.022,.015,.009),border,GLOSS,.004,3)
+    m.box((0,.079,.047),(.017,.009,.003),midnight,0,.0013,2)
+    m.text('86',(0,.079,.0486),.005,ivory)
+    profile=[(.0,.015,.026,.018),(.002,.021,.029,.023),(.006,.023,.032,.024),
+             (.015,.021,.034,.027),(.023,.017,.031,.026),(.044,.014,.026,.024),
+             (.068,.012,.02,.021),(.073,.008,.02,.02)]
+    skin(m,[[(w*sin(tau*i/18),h,z+r*cos(tau*i/18)) for i in range(18)]
+            for h,w,z,r in profile],rubber,RUBBER,False,False,True)
+    for h in (.014,.019,.024):
+        m.pipe([((.02-.24*(h-.014))*sin(k*.215),h,.034+.026*cos(k*.215))
+                for k in range(-6,7)],.0014,lining,RUBBER,6)
+    m.pin((0,.016,.06),.011,.008,gunmetal,METAL,18,FRONT,.0018)
+    m.pin((0,.016,.064),.0085,.0029,brass,METAL,16,FRONT,.0009)
+    m.pin((0,.016,.066),.0068,.0021,tar,RUBBER,16,FRONT)
+    for i in range(-1,2):
+        m.box((0,.016+.003*i,.067),(.009,.0015,.0011),lining)
+    # Split silicone strap and keeper. Each band follows the head rather than
+    # ending in a cut plane behind the metal clasps.
+    for sign in (-1,1):
+        def belt(a):
+            k=.006+.008*sin(a)**2
+            y=.053+sign*k
+            r=.095
+            z=.019-.125*sin(a)
+            return [((r+u)*cos(a),y+v,z-u*sin(a)) for u,v in
+                    [(-.002,-.0048),(-.001,-.0056),(.001,-.0056),(.002,-.0048),
+                     (.002,.0048),(.001,.0056),(-.001,.0056),(-.002,.0048)]]
+        skin(m,[belt(j*pi/38) for j in range(39)],rubber,RUBBER,False,True)
+    m.box((0,.053,-.106),(.049,.041,.009),rubber,RUBBER,.004,3)
+    m.box((0,.053,-.11),(.04,.019,.004),border,GLOSS,.0018,2)
+    for j in range(-3,4):
+        m.box((j*.005,.053,-.112),(.0018,.013,.0011),tar)
+    objects.append(m.commit(False))
+
+
+if __name__=='__main__':
+    lifering()
+    lantern()
+    bollard()
+    divemask()
+    export('rescue.glb',objects)

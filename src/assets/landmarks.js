@@ -1368,7 +1368,7 @@ function terminal(m,far) {
       m.box(s*4.09+.276*t,1.151,-7.882,.08,.52,.064,pearl,metal)
     }
     m.box(s*4.09,3.921,-7.77,4.561,.53,.166,deep)
-    label(m,s<0?'ARRIVAL':'GATE 1',s*4.09,3.924,-7.867,.333,ice,lamp)
+    label(m,s<0?'ARRIVALS':'GATE 1',s*4.09,3.924,-7.867,.333,ice,lamp)
     for(let j=0;j<5;j++)m.box(s*(.966+j*2.038),4.108,-8.709,.986,.142,.338,sun,lamp)
     m.box(s*12.623,1.984,-7.574,2.125,2.923,.173,blueSteel)
     print(m,s*12.623,2.037,-7.68,1.972,2.69,deep)

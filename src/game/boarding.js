@@ -148,34 +148,34 @@ export function requestVehicle(sim,animated=true){
  if(sim.stopping){sim.stopping=null;sim.emit('job');return false}
  if(!sim.vehicle)sim.findNear()
  const v=sim.vehicle||sim.closest
- if(!v){sim.notify('Ga naast een voertuig staan.','paper','car');return false}
+ if(!v){sim.notify('Stand next to a vehicle.','paper','car');return false}
  const leaving=!!sim.vehicle
  if(leaving){
    if(v.kind==='heli'&&v.y-v.ground>.55){
-     sim.notify('Land eerst met de helikopter.','gold','spark');return false
+     sim.notify('Land the helicopter first.','gold','spark');return false
    }
    if((v.air>.08||v.sinking)&&v.kind!=='boat'){
-     sim.notify('Wacht tot je weer op de grond staat.','gold','car');return false
+     sim.notify('Wait until you’re back on the ground.','gold','car');return false
    }
    if(Math.max(Math.hypot(v.vx,v.vz),Math.abs(v.speed))>.62){
-     if(!animated){sim.notify('Rem af om uit te stappen.','gold','car');return false}
+     if(!animated){sim.notify('Slow down to get out.','gold','car');return false}
      sim.stopping=v;sim.emit('job');return true
    }
  }else{
-   if(sim.inRace&&sim.jobs.task.key!==v.key){sim.notify('Gebruik het racevoertuig.','gold','flag');return false}
-   if(v.owner==='traffic'&&Math.abs(v.speed)>3.6){sim.notify('Wacht tot het voertuig stopt.','paper','car');return false}
+   if(sim.inRace&&sim.jobs.task.key!==v.key){sim.notify('Use the race vehicle.','gold','flag');return false}
+   if(v.owner==='traffic'&&Math.abs(v.speed)>3.6){sim.notify('Wait for the vehicle to stop.','paper','car');return false}
  }
  const spot=landing(sim,v,leaving)
- if(!spot){sim.notify('Zoek meer ruimte naast een portier.','gold','car');return false}
+ if(!spot){sim.notify('You need more space beside the door.','gold','car');return false}
  const {door,side}=spot
  let path=null
  if(!leaving&&animated&&door){
    path=doorPath(sim,v,spot)
-   if(!path){sim.notify('Loop tot naast het portier.','gold','car');return false}
+   if(!path){sim.notify('Move next to the door.','gold','car');return false}
  }
  if(!leaving&&v.owner==='traffic'){
    v.owner='borrowed';v.driver=null;v.stunned=0
-   sim.wanted.add(1.0,'Voertuig meegenomen')
+   sim.wanted.add(1.0,'Vehicle theft')
  }
  stop(v)
  if(leaving)v.light=false

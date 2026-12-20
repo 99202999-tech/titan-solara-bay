@@ -15,18 +15,18 @@ export const DEFAULT_KEYS={
  jobs:'KeyJ',garage:'KeyG',pause:'KeyP',perf:'Backquote',light:'KeyL',cancel:'KeyX',sandbox:'KeyK',phone:'Tab'
 }
 export const KEY_NAMES={
- forward:'Vooruit / gas',back:'Achteruit / remmen',left:'Links',right:'Rechts',enter:'In- en uitstappen',use:'Gebruiken / opstijgen',
- jump:'Springen / handrem',sprint:'Rennen / nitro',down:'Rustig lopen / dalen',camera:'Camera wisselen',reset:'Terug op de weg',lookBack:'Achterom kijken',horn:'Claxon',
- radio:'Andere zender',photo:'Fotomodus',map:'Kaart',jobs:'Opdrachten',garage:'Garage',pause:'Pauzeren',perf:'Prestatiemeter',light:'Koplampen',
- cancel:'Opdracht stoppen',sandbox:'Sandboxopties',phone:'Snelmenu'
+ forward:'Forward / accelerate',back:'Back / brake',left:'Left',right:'Right',enter:'Enter / exit vehicle',use:'Interact / ascend',
+ jump:'Jump / handbrake',sprint:'Sprint / nitro',down:'Walk / descend',camera:'Switch camera',reset:'Recover vehicle',lookBack:'Look back',horn:'Horn',
+ radio:'Next station',photo:'Photo mode',map:'Map',jobs:'Missions',garage:'Garage',pause:'Pause',perf:'Performance overlay',light:'Headlights',
+ cancel:'Cancel mission',sandbox:'Sandbox settings',phone:'Quick menu'
 }
 export function keyLabel(code) {
- return ({ShiftLeft:'Shift',ShiftRight:'R Shift',Space:'Spatie',ControlLeft:'Ctrl',ControlRight:'R Ctrl',Backquote:'`',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Comma:',',Period:'.',Slash:'/'})[code]||code?.replace(/^Key|^Digit/,'')||'–'
+ return ({ShiftLeft:'Shift',ShiftRight:'R Shift',Space:'Space',ControlLeft:'Ctrl',ControlRight:'R Ctrl',Backquote:'`',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Comma:',',Period:'.',Slash:'/'})[code]||code?.replace(/^Key|^Digit/,'')||'–'
 }
 export function probe(){
  const ctx=document.createElement('canvas').getContext('webgl2')
  const ext=ctx?.getExtension('WEBGL_debug_renderer_info')
- const gpu=ext?ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL):'Onbekend'
+ const gpu=ext?ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL):'Unknown'
  const cpu=navigator.hardwareConcurrency||4
  const memory=navigator.deviceMemory||4
  const soft=/swiftshader|llvmpipe|software|basic render/i.test(gpu)
@@ -38,9 +38,10 @@ export function probe(){
  return {preset,cpu,memory,gpu,soft,webgl:!!ctx,webgpu:!!navigator.gpu,mobile}
 }
 export const configKey='titan.solara.config.v1'
+export const subtitleLanguage=value=>value==='nl'?'nl':'en'
 export function preferences(hw,defaultsOnly=false){
  const initial={autoQuality:true,preset:hw.preset,...PRESETS[hw.preset],backend:'Auto',meter:0,volume:62,music:36,fx:75,mute:false,
-   sensitivity:1,shake:32,invert:false,autoCam:true,fov:66,km:true,hud:true,guide:true,mini:true,subtitles:true,compass:true,
+   sensitivity:1,shake:32,invert:false,autoCam:true,fov:66,km:true,hud:true,guide:true,mini:true,subtitles:true,subtitleLanguage:'en',compass:true,
    brightness:100,saturation:106,contrast:104,vignette:15,flashes:true,units:'km',reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
    bindings:{...DEFAULT_KEYS},autoSave:true,trafficAssist:true,steering:1,gamepad:true,touch:'Auto',mapRotate:true}
 
@@ -48,7 +49,9 @@ export function preferences(hw,defaultsOnly=false){
   const c=!defaultsOnly&&JSON.parse(localStorage.getItem(configKey))
   if(c&&typeof c==='object')for(const [k,v] of Object.entries(initial)){
     if(typeof c[k]!==typeof v)continue
-    if(k==='bindings'){
+    if(k==='subtitleLanguage'){
+      initial[k]=subtitleLanguage(c[k])
+    }else if(k==='bindings'){
       for(const name in DEFAULT_KEYS)if(typeof c[k]?.[name]==='string')initial.bindings[name]=c[k][name]
     }else if(typeof v!=='number'||Number.isFinite(c[k]))initial[k]=c[k]
   }
@@ -56,7 +59,7 @@ export function preferences(hw,defaultsOnly=false){
  return initial
 }
 export function storePreferences(cfg){
- try{localStorage.setItem(configKey,JSON.stringify(cfg));return true}catch{return false}
+ try{localStorage.setItem(configKey,JSON.stringify({...cfg,subtitleLanguage:subtitleLanguage(cfg.subtitleLanguage)}));return true}catch{return false}
 }
 export function applyPreset(cfg,preset){
  if(PRESETS[preset])Object.assign(cfg,PRESETS[preset])

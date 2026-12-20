@@ -1,0 +1,920 @@
+[
+  {
+    "id": "pier-01",
+    "speaker": "rafa",
+    "text": "Your dad still owes me six bucks for that ride.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-02",
+    "speaker": "alex",
+    "text": "You brought me out here for six bucks?",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-02-f",
+    "speaker": "alexF",
+    "text": "You brought me out here for six bucks?",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-03",
+    "speaker": "rafa",
+    "text": "He left two envelopes in the cab. One for your mother. The other one said, “When the kid’s old enough.”",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-04",
+    "speaker": "alex",
+    "text": "I’m twenty-seven, Rafa.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-04-f",
+    "speaker": "alexF",
+    "text": "I’m twenty-seven, Rafa.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-05",
+    "speaker": "rafa",
+    "text": "Yeah. Turns out I was waiting for me.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-08-f",
+    "speaker": "alexF",
+    "text": "Wait. Play that again. That’s my dad. I haven’t heard his voice in twenty years.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-09",
+    "speaker": "rafa",
+    "text": "They played that piece at the hearing. Made him the man who put his own boat on the rocks.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-10",
+    "speaker": "rafa",
+    "text": "I found a second track. Want me to keep a copy?",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-12",
+    "speaker": "alex",
+    "text": "Keep it. Don’t wait another twenty years.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-12-f",
+    "speaker": "alexF",
+    "text": "Keep it. Don’t wait another twenty years.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-13",
+    "speaker": "rafa",
+    "text": "I’ll put it behind the meter. Only place nobody ever looks.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-14",
+    "speaker": "alex",
+    "text": "Both reels. Mira knows what a splice sounds like.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-14-f",
+    "speaker": "alexF",
+    "text": "Both reels. Mira knows what a splice sounds like.",
+    "effect": "clear"
+  },
+  {
+    "id": "pier-15",
+    "speaker": "rafa",
+    "text": "All right. Ask her why her mother paid for that ride.",
+    "effect": "clear"
+  },
+  {
+    "id": "studio-01",
+    "speaker": "mira",
+    "text": "You used to hide under this desk when we went live.",
+    "effect": "clear"
+  },
+  {
+    "id": "studio-02",
+    "speaker": "alex",
+    "text": "The red light scared me.",
+    "effect": "clear"
+  },
+  {
+    "id": "studio-02-f",
+    "speaker": "alexF",
+    "text": "The red light scared me.",
+    "effect": "clear"
+  },
+  {
+    "id": "studio-03",
+    "speaker": "mira",
+    "text": "I know. That’s why there’s a sock on it.",
+    "effect": "clear"
+  },
+  {
+    "id": "studio-04",
+    "speaker": "mira",
+    "text": "Two reels. You trust me with both?",
+    "effect": "clear"
+  },
+  {
+    "id": "studio-05",
+    "speaker": "mira",
+    "text": "Rafa called. He says your copy smells like the back seat of his cab.",
+    "effect": "clear"
+  },
+  {
+    "id": "studio-06",
+    "speaker": "alex",
+    "text": "Tell me what you hear. Even if I don’t want to hear it.",
+    "effect": "clear"
+  },
+  {
+    "id": "studio-06-f",
+    "speaker": "alexF",
+    "text": "Tell me what you hear. Even if I don’t want to hear it.",
+    "effect": "clear"
+  },
+  {
+    "id": "studio-07",
+    "speaker": "mira",
+    "text": "Look at the tape. Right there. The oxide changes color. Somebody cut it.",
+    "effect": "clear"
+  },
+  {
+    "id": "studio-08",
+    "speaker": "mira",
+    "text": "Roll it slowly. Mark the three peaks, left to right. I’ll listen on the other channel.",
+    "effect": "clear"
+  },
+  {
+    "id": "print-01",
+    "speaker": "alba",
+    "text": "Stand where I was standing. Hold your thumb over the wheel.",
+    "effect": "clear"
+  },
+  {
+    "id": "print-02",
+    "speaker": "alex",
+    "text": "The pier disappears.",
+    "effect": "clear"
+  },
+  {
+    "id": "print-02-f",
+    "speaker": "alexF",
+    "text": "The pier disappears.",
+    "effect": "clear"
+  },
+  {
+    "id": "print-03",
+    "speaker": "alba",
+    "text": "So does a little girl in a yellow coat. Look at the old negative.",
+    "effect": "clear"
+  },
+  {
+    "id": "print-04",
+    "speaker": "alex",
+    "text": "The papers said the pier was empty.",
+    "effect": "clear"
+  },
+  {
+    "id": "print-04-f",
+    "speaker": "alexF",
+    "text": "The papers said the pier was empty.",
+    "effect": "clear"
+  },
+  {
+    "id": "print-05",
+    "speaker": "alba",
+    "text": "I took that photo. Then I let them crop it.",
+    "effect": "clear"
+  },
+  {
+    "id": "print-06",
+    "speaker": "alba",
+    "text": "The light under the wheel ran on a separate line. Ask Luz who borrowed it. Or follow the cable yourself.",
+    "effect": "clear"
+  },
+  {
+    "id": "print-08",
+    "speaker": "alba",
+    "text": "Take my camera. Luz will recognize the tape over the flash.",
+    "effect": "clear"
+  },
+  {
+    "id": "print-09",
+    "speaker": "alba",
+    "text": "Find a blue switchboard. Teo still has the key on a shoelace.",
+    "effect": "clear"
+  },
+  {
+    "id": "port-01",
+    "speaker": "teo",
+    "text": "You walked the service line? You’ll have seen my name on the box, then.",
+    "effect": "clear"
+  },
+  {
+    "id": "port-02",
+    "speaker": "teo",
+    "text": "Luz sent you. I know that look. Her father used to give me the same one.",
+    "effect": "clear"
+  },
+  {
+    "id": "port-03",
+    "speaker": "alex",
+    "text": "You signed for the lights the night my father died.",
+    "effect": "clear"
+  },
+  {
+    "id": "port-03-f",
+    "speaker": "alexF",
+    "text": "You signed for the lights the night my father died.",
+    "effect": "clear"
+  },
+  {
+    "id": "port-04",
+    "speaker": "teo",
+    "text": "I signed for a box of bulbs. A dozen red, a dozen white.",
+    "effect": "clear"
+  },
+  {
+    "id": "port-05",
+    "speaker": "alex",
+    "text": "That’s a lot of bulbs for one little light.",
+    "effect": "clear"
+  },
+  {
+    "id": "port-05-f",
+    "speaker": "alexF",
+    "text": "That’s a lot of bulbs for one little light.",
+    "effect": "clear"
+  },
+  {
+    "id": "port-06",
+    "speaker": "teo",
+    "text": "I was nineteen. My first shift. I still count them when I can’t sleep.",
+    "effect": "clear"
+  },
+  {
+    "id": "port-07",
+    "speaker": "teo",
+    "text": "Go to Brisa. The printer kept the carbon. Bring me back whatever it says.",
+    "effect": "clear"
+  },
+  {
+    "id": "hull-01",
+    "speaker": "alba",
+    "text": "See that bright streak, just above the rust?",
+    "effect": "clear"
+  },
+  {
+    "id": "hull-02",
+    "speaker": "alex",
+    "text": "Red paint?",
+    "effect": "clear"
+  },
+  {
+    "id": "hull-02-f",
+    "speaker": "alexF",
+    "text": "Red paint?",
+    "effect": "clear"
+  },
+  {
+    "id": "hull-03",
+    "speaker": "alba",
+    "text": "Paint doesn’t move between frames. That’s our lamp, reflected in the hull.",
+    "effect": "clear"
+  },
+  {
+    "id": "hull-04",
+    "speaker": "alex",
+    "text": "Then it was still on when Dad called.",
+    "effect": "clear"
+  },
+  {
+    "id": "hull-04-f",
+    "speaker": "alexF",
+    "text": "Then it was still on when Dad called.",
+    "effect": "clear"
+  },
+  {
+    "id": "hull-05",
+    "speaker": "alba",
+    "text": "And that hand on the switch belongs to someone wearing my watch.",
+    "effect": "clear"
+  },
+  {
+    "id": "hull-06",
+    "speaker": "alba",
+    "text": "I lent it to Inés to time the broadcast. The clasp was broken. She tied it on with string.",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-01",
+    "speaker": "skye",
+    "text": "I used to come here on his birthday. Stupid, really. I never knew when it was.",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-02",
+    "speaker": "alex",
+    "text": "March third. Why?",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-02-f",
+    "speaker": "alexF",
+    "text": "March third. Why?",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-03",
+    "speaker": "skye",
+    "text": "I was twelve. Yellow raincoat. Too scared to jump. He ripped a button off his sleeve and threw it at me.",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-04",
+    "speaker": "alex",
+    "text": "The girl with no ticket.",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-04-f",
+    "speaker": "alexF",
+    "text": "The girl with no ticket.",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-05",
+    "speaker": "skye",
+    "text": "He said, “You bring that back to me, miss.” So I jumped.",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-06",
+    "speaker": "skye",
+    "text": "I’ve been carrying it around for twenty years.",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-08",
+    "speaker": "alex",
+    "text": "He’d have wanted you to keep it. This stays here.",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-08-f",
+    "speaker": "alexF",
+    "text": "He’d have wanted you to keep it. This stays here.",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-09",
+    "speaker": "alex",
+    "text": "Would you tell them that yourself? On the radio?",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-09-f",
+    "speaker": "alexF",
+    "text": "Would you tell them that yourself? On the radio?",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-10",
+    "speaker": "skye",
+    "text": "All right. But I’m bringing my own chair. Mira’s creaks.",
+    "effect": "clear"
+  },
+  {
+    "id": "faro-11",
+    "speaker": "skye",
+    "text": "Thank you. I thought I’d have to jump again.",
+    "effect": "clear"
+  },
+  {
+    "id": "pits-01",
+    "speaker": "luz",
+    "text": "Fastest lap in twenty years. Also the only one.",
+    "effect": "clear"
+  },
+  {
+    "id": "pits-02",
+    "speaker": "alex",
+    "text": "Is the box open?",
+    "effect": "clear"
+  },
+  {
+    "id": "pits-02-f",
+    "speaker": "alexF",
+    "text": "Is the box open?",
+    "effect": "clear"
+  },
+  {
+    "id": "pits-03",
+    "speaker": "luz",
+    "text": "Yeah. There’s a recording of my father testing the starting lights.",
+    "effect": "clear"
+  },
+  {
+    "id": "pits-04",
+    "speaker": "luz",
+    "text": "I know his lap times by heart. Couldn’t tell you if he had an accent.",
+    "effect": "clear"
+  },
+  {
+    "id": "pits-05",
+    "speaker": "alex",
+    "text": "Stay. Listen with me.",
+    "effect": "clear"
+  },
+  {
+    "id": "pits-05-f",
+    "speaker": "alexF",
+    "text": "Stay. Listen with me.",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-01",
+    "speaker": "teo",
+    "text": "They keep the switch room log in a safe now. Bit late for that.",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-02",
+    "speaker": "alex",
+    "text": "You wired the finish arch to the red lamp.",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-02-f",
+    "speaker": "alexF",
+    "text": "You wired the finish arch to the red lamp.",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-03",
+    "speaker": "teo",
+    "text": "The mayor wanted fireworks. No spare circuit. I figured it was just one night.",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-04",
+    "speaker": "teo",
+    "text": "Inés pulled the switch for the quay. I watched the wheel go black.",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-06",
+    "speaker": "alex",
+    "text": "What did you do when the light went out?",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-06-f",
+    "speaker": "alexF",
+    "text": "What did you do when the light went out?",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-07",
+    "speaker": "teo",
+    "text": "I ran. Barefoot. All the way down the pier with this lamp. I was too late.",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-08",
+    "speaker": "alex",
+    "text": "Put your name on it. Like you did on the work order.",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-08-f",
+    "speaker": "alexF",
+    "text": "Put your name on it. Like you did on the work order.",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-09",
+    "speaker": "teo",
+    "text": "Give me the pen. If you hold the page, I can keep my hand steady.",
+    "effect": "clear"
+  },
+  {
+    "id": "pitstop-10",
+    "speaker": "teo",
+    "text": "I gave Inés the tape. I thought she’d play the whole thing.",
+    "effect": "clear"
+  },
+  {
+    "id": "sands-01",
+    "speaker": "ines",
+    "text": "Your father kept a dry shirt in that locker. He lent it to me once. I gave it back with a burn from the iron.",
+    "effect": "clear"
+  },
+  {
+    "id": "sands-02",
+    "speaker": "alex",
+    "text": "You’ve been paying for an empty locker for twenty years.",
+    "effect": "clear"
+  },
+  {
+    "id": "sands-02-f",
+    "speaker": "alexF",
+    "text": "You’ve been paying for an empty locker for twenty years.",
+    "effect": "clear"
+  },
+  {
+    "id": "sands-03",
+    "speaker": "ines",
+    "text": "It wasn’t empty. I moved the tin this morning. They’re tearing the lockers out.",
+    "effect": "clear"
+  },
+  {
+    "id": "sands-04",
+    "speaker": "alex",
+    "text": "Seventeen seconds. How much damage can you do in seventeen seconds?",
+    "effect": "clear"
+  },
+  {
+    "id": "sands-04-f",
+    "speaker": "alexF",
+    "text": "Seventeen seconds. How much damage can you do in seventeen seconds?",
+    "effect": "clear"
+  },
+  {
+    "id": "sands-05",
+    "speaker": "ines",
+    "text": "With a razor? About a second and a half is all it takes.",
+    "effect": "clear"
+  },
+  {
+    "id": "sands-07",
+    "speaker": "ines",
+    "text": "It was my hand on the switch. My hand on the blade. Listen before you decide what to do with me.",
+    "effect": "clear"
+  },
+  {
+    "id": "splice-01",
+    "speaker": "mira",
+    "text": "I used to cut the quiet bits out of every interview. Mum taught me that.",
+    "effect": "clear"
+  },
+  {
+    "id": "splice-02",
+    "speaker": "alex",
+    "text": "There’s a breath after the second whistle. Don’t cut it.",
+    "effect": "clear"
+  },
+  {
+    "id": "splice-02-f",
+    "speaker": "alexF",
+    "text": "There’s a breath after the second whistle. Don’t cut it.",
+    "effect": "clear"
+  },
+  {
+    "id": "splice-03",
+    "speaker": "mira",
+    "text": "I won’t.",
+    "effect": "clear"
+  },
+  {
+    "id": "splice-05",
+    "speaker": "alex",
+    "text": "That’s where I used to answer. From my bedroom window.",
+    "effect": "clear"
+  },
+  {
+    "id": "splice-05-f",
+    "speaker": "alexF",
+    "text": "That’s where I used to answer. From my bedroom window.",
+    "effect": "clear"
+  },
+  {
+    "id": "splice-06",
+    "speaker": "mira",
+    "text": "I made this copy for you. Neither reel leaves our sight.",
+    "effect": "clear"
+  },
+  {
+    "id": "splice-07",
+    "speaker": "mira",
+    "text": "Rafa brought his copy by. He sat on the stairs until I’d locked the door.",
+    "effect": "clear"
+  },
+  {
+    "id": "splice-08",
+    "speaker": "mira",
+    "text": "I need to hear my mother say why. So do you.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-01",
+    "speaker": "ines",
+    "text": "I thought I could cut out the part where I was wrong.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-02",
+    "speaker": "alex",
+    "text": "You left the part where he was.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-02-f",
+    "speaker": "alexF",
+    "text": "You left the part where he was.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-03",
+    "speaker": "ines",
+    "text": "Teo was nineteen. He’d have lost his job. I’d have gone to prison for running the station.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-04",
+    "speaker": "ines",
+    "text": "I told myself Dani was gone. A dead man couldn’t hear what they said about him.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-05",
+    "speaker": "alex",
+    "text": "I could.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-05-f",
+    "speaker": "alexF",
+    "text": "I could.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-07",
+    "speaker": "ines",
+    "text": "I know.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-09",
+    "speaker": "alex",
+    "text": "Come to the beach. Tell them what you just told me.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-09-f",
+    "speaker": "alexF",
+    "text": "Come to the beach. Tell them what you just told me.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-10",
+    "speaker": "ines",
+    "text": "I’ll be there. I’ll bring my own chair.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-11",
+    "speaker": "alex",
+    "text": "You chose the words last time. Tonight they’re mine.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-11-f",
+    "speaker": "alexF",
+    "text": "You chose the words last time. Tonight they’re mine.",
+    "effect": "clear"
+  },
+  {
+    "id": "summit-12",
+    "speaker": "ines",
+    "text": "Then I’ll listen from here. All the way to the end.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-01",
+    "speaker": "mira",
+    "text": "This is Radio Horizonte. It’s been twenty years, Solara. Thanks for waiting.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-02",
+    "speaker": "mira",
+    "text": "Rafa’s outside with the meter running. Apparently somebody still owes him six bucks.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-03",
+    "speaker": "mira",
+    "text": "Both reels are here. The station signed for them in your father’s name.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-04",
+    "speaker": "ines",
+    "text": "I put out the lights on the quay. I cut seventeen seconds from the tape. My name is Inés Vale.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-05",
+    "speaker": "mira",
+    "text": "My mother made the cut. Her chair is empty tonight.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-06",
+    "speaker": "skye",
+    "text": "My name is Isa Costa. I was twelve years old when Dani Marín pulled me out of the bay.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-07",
+    "speaker": "mira",
+    "text": "One passenger asked to stay anonymous. We’re keeping that promise.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-08",
+    "speaker": "alex",
+    "text": "My dad’s last words were evidence. Some of them were also meant for me.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-08-f",
+    "speaker": "alexF",
+    "text": "My dad’s last words were evidence. Some of them were also meant for me.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-15",
+    "speaker": "alex",
+    "text": "Dad said to kill the lights on the quay. All except the red one under the wheel. That was his line home.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-15-f",
+    "speaker": "alexF",
+    "text": "Dad said to kill the lights on the quay. All except the red one under the wheel. That was his line home.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-16",
+    "speaker": "mira",
+    "text": "The harbor has agreed to reopen the inquiry. Teo Cruz signed the new statement himself.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-17",
+    "speaker": "mira",
+    "text": "Teo’s running down the pier with a lantern. Somebody get that man a pair of shoes.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-19",
+    "speaker": "alex",
+    "text": "I’m here, Dad.",
+    "effect": "clear"
+  },
+  {
+    "id": "live-19-f",
+    "speaker": "alexF",
+    "text": "I’m here, Dad.",
+    "effect": "clear"
+  },
+  {
+    "id": "call-0",
+    "speaker": "mira",
+    "text": "Rafa’s at the pier. He’s got a tape from ’69. He says he can put your dad on the line one last time.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-0-0",
+    "speaker": "mira",
+    "text": "See the cab on the beach side? Get out. Rafa’s waiting for you.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-1",
+    "speaker": "mira",
+    "text": "I’ve had fathers and daughters arguing live on air. If you’d rather hear this alone, I can go make coffee.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-2",
+    "speaker": "alba",
+    "text": "I’ve got a picture of the quay. Harbor police number on the back. Never had the nerve to call.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-3",
+    "speaker": "luz",
+    "text": "Start with the festival lights. My dad rode the course the night before the wreck. I still have his route.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-4",
+    "speaker": "rafa",
+    "text": "Call a cab and he’ll come downstairs. Some people find it easier to talk to a rearview mirror.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-4-0",
+    "speaker": "rafa",
+    "text": "Keep the meter running. We’re heading to Puerto Cobre.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-5",
+    "speaker": "teo",
+    "text": "That’s my signature. But I never saw that order. Ask the printer for the carbon copy if you don’t believe me.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-6",
+    "speaker": "skye",
+    "text": "Nine had six seats. Seven people came off that boat alive. Count the names on the manifest again.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-7",
+    "speaker": "alba",
+    "text": "Found a roll of film inside buoy nine. I saved two frames. The rest smells like vinegar.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-8",
+    "speaker": "nico",
+    "text": "The mountaintop station logged every call. They took the recorder out, but that clock still keeps time.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-9",
+    "speaker": "skye",
+    "text": "My mother wouldn’t let me anywhere near that tunnel. Today I want to go through it. Can you pick me up?",
+    "effect": "radio"
+  },
+  {
+    "id": "call-10",
+    "speaker": "luz",
+    "text": "There’s a box under the clock. An old transponder is the key. Run a full lap for me and it’ll pop right open.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-11",
+    "speaker": "teo",
+    "text": "They took my harbor pass. I took the switch room log anyway. Get in the buggy. Meet me at the garage.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-12",
+    "speaker": "mira",
+    "text": "I asked her. She hung up. Now the network’s going down. If we lose the west tower, we lose the boats.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-13",
+    "speaker": "skye",
+    "text": "I’ve got a fix on an old life ring. No boat, no reply. We’re going anyway.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-14",
+    "speaker": "alba",
+    "text": "Inés paid for that locker for twenty years. The last payment was due today. Under my handwriting in the book is your father’s.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-15",
+    "speaker": "rafa",
+    "text": "My brother has the right playback head. Easy on the brakes. I promised him no coffee in the machine this time.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-16",
+    "speaker": "nico",
+    "text": "City Hall wants to hear the recording before it airs. They call every four minutes. I told them we had no signal.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-17",
+    "speaker": "luz",
+    "text": "Inés left the studio. She’s gone back to the last place she heard Dani. Take my bike.",
+    "effect": "radio"
+  },
+  {
+    "id": "call-18",
+    "speaker": "mira",
+    "text": "Red light in a minute. If the words don’t come, leave the mic open. I’ll be right here.",
+    "effect": "radio"
+  }
+]

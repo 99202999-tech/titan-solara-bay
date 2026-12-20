@@ -1,7 +1,9 @@
 // Solara Bay, late summer 1989. Patterns are cut on the actual curved panels
 // so the coloured piping, transfers and pockets stay sewn to the garment.
 import {lerp,clamp,shade} from '../core/math.js'
-import {loft,surface,sides,tri,quad,sweep,dot,ink,cream,chrome,black,cloth,dye,white} from './people-form.js'
+import {loft,smooth,surface,sides,tri,quad,sweep,dot,ink,cream,chrome,black,cloth,dye,white} from './people-form.js'
+
+import {accessories} from './people-accessories.js'
 
 const {sin,cos,abs,PI}=Math
 const trainer=s=>s.role==='runner'
@@ -80,7 +82,7 @@ function emblem(m,s,at){
   tri(m,v(-15,310),v(15,310),v(0,294),s.flash)
 }
 
-function sportsJacket(m,s,at,sections){
+function sportsJacket(m,s,at,sections,film){
   const double=s.cut==='bob'
   // Metal pull, contrast piping, diagonal pocket openings, race insignia.
   for(const [w,c,mat,pad] of [[8,ink,cloth,2],[1.8,chrome,2,2.7]]){
@@ -104,15 +106,15 @@ function sportsJacket(m,s,at,sections){
     panel(m,at,[[421,-93,-58],[426,-101,-53]],s.flash,cloth,1,-1,3.8)
   }
   const edge=s.female?87:93
-  loft(m,12,[[564,edge-4,75,-3],[594,edge+3,84,-1],[607,edge+5,84,-1],
+  loft(m,film?24:12,[[564,edge-4,75,-3],[594,edge+3,84,-1],[607,edge+5,84,-1],
     [614,edge+4,83,-1,s.trim],[620,edge,81,0]],ink,cloth,2)
   emblem(m,s,at)
 }
 
-function civilian(m,s,at){
+function civilian(m,s,at,film){
   const role=s.role
   if(role==='office'){
-    // A linen shirt and tapered lapels. Alba wears a silk scarf, Nico a tie.
+    // A linen shirt, tapered lapels and either a silk scarf or a tie.
     panel(m,at,[[326,-7,7],[417,-49,49],[480,-69,69],[561,-85,85],[584,-68,68]],s.trim,cloth,4)
     for(const d of sides){
       panel(m,at,[[337,6*d,9*d],[417,36*d,65*d],[480,57*d,114*d],
@@ -161,11 +163,23 @@ function civilian(m,s,at){
       panel(m,at,[[383,-136,136],[416,-138,138]],s.trim,cloth,10,side,3.8)
       panel(m,at,[[424,-138,138],[435,-139,139]],s.flash,cloth,10,side,3.8)
     }
-    loft(m,12,[[548,72,69],[586,81,72],[597,77,69]],s.trim,cloth,2)
+    loft(m,film?24:12,[[548,72,69],[586,81,72],[597,77,69]],s.trim,cloth,2)
   }
 }
 
-export function jacket(m,s){
+// Keep the level of each pattern section fixed. All sewn-on panels can
+// then reuse the deformed cloth, including the small folds near the underarm.
+function drape(p,u,v){
+  const y=p[1],waist=clamp(1-abs(y-227)/133),sleeve=clamp(1-abs(y-455)/117)
+  const amount=clamp((abs(u)-.12)/.51)
+  const fold=waist*(2.5*sin(18.9*u+y/91)+1.2*sin(36.76*u-y/47))+
+    sleeve*(3.48*cos(21.3*u-y/63)+1.73*cos(42.4*u+y/24))
+  p[2]+=v*fold*amount
+  p[4]*=clamp(1+.024*fold*amount)
+}
+
+export function jacket(m,s,slot=-1){
+  const film=slot>=0
   const f=s.female,h=s.hero,sport=trainer(s)
   const w=(f?.908:1)*(sport?.953:1),v=f?136:151
   const trim=h&&s.cut!=='bob',band=h&&s.cut==='fade'?ink:s.trim
@@ -194,13 +208,14 @@ export function jacket(m,s){
   // Shorter patterns omit the extra ribbing sections at the waist.
   if(!h)sections.splice(2,2)
   if(!trim)sections.splice(sections.findIndex(row=>row[0]===461),1)
-  const rows=loft(m,shell,sections,white,dye,2)
+  const rows=loft(m,film?smooth(shell,true,2):shell,sections,white,dye,2,film?drape:null)
   const at=tailor(rows)
   const r=f?53:59
-  loft(m,12,[[536,r+16,r+13,6],[586,r+3,r+5,1],[630,r-4,r-3,-8,undefined,0,0,.88],
+  loft(m,film?24:12,[[536,r+16,r+13,6],[586,r+3,r+5,1],[630,r-4,r-3,-8,undefined,0,0,.88],
     [667,r,r+2,-12,undefined,0,0,.76],[704,r+1,r+6,-9,undefined,0,0,.72]],s.skin,0,0)
-  if(h)sportsJacket(m,s,at,sections)
-  else civilian(m,s,at)
+  if(h)sportsJacket(m,s,at,sections,film)
+  else civilian(m,s,at,film)
+  if(film)accessories(m,s,slot,at,panel)
 }
 
 export function hips(m,s){
@@ -223,7 +238,7 @@ export function hips(m,s){
 }
 
 
-export function upperArm(m,s,d){
+export function upperArm(m,s,d,film=false){
   const r=s.female?.905:1
   const bare=shortSleeve(s),vest=trainer(s)
   const stripe=s.hero||s.role==='worker',c=bare?s.skin:white,k=bare?0:dye
@@ -245,7 +260,7 @@ export function upperArm(m,s,d){
     sections[4][4]=s.trim;sections[4][5]=cloth
     sections[5][4]=white;sections[5][5]=dye
   }
-  loft(m,8,sections,c,k,3)
+  loft(m,film?16:8,sections,c,k,3)
 }
 
 export function lowerArm(m,s,d){

@@ -2,6 +2,7 @@
 // Rig coordinates in metres, +Y up, -Z forward. Pose matrices transform each
 // bone directly from part space into character space. No inverse bind required.
 import {jacket,hips,upperArm,lowerArm,hand,upperLeg,lowerLeg,trainingShoe} from './people-costume.js'
+import {closeUp,expression} from './people-expression.js'
 import {portrait,hasGlasses} from './people-face.js'
 import {cream,ink,white,loft,surface,sweep,quad,tri,circle,sides} from './people-form.js'
 import {transform, apply, ease, clamp, lerp} from '../core/math.js'
@@ -122,6 +123,8 @@ function distant(m,s){
 }
 
 
+// LOD 0/1/2 are used on the street. LOD -1 is reserved for dialogue
+// close-ups and the portrait studio. It is generated only when requested.
 export function person(m,style=0,lod=0){
   const s=STYLES[style]||STYLES[0],parts=[]
   function add(id){
@@ -133,11 +136,12 @@ export function person(m,style=0,lod=0){
   else if(lod===1)medium(add,s)
   else{
     hips(add('pelvis'),s)
-    jacket(add('body'),s)
-    portrait(add('head'),hasGlasses(s)?null:add('gaze'),add('jaw'),s,s.cut==='tail'?add('tail'):null)
+    jacket(add('body'),s,lod===-1?style:-1)
+    if(lod===-1)closeUp(add,s,style)
+    else portrait(add('head'),hasGlasses(s)?null:add('gaze'),add('jaw'),s,s.cut==='tail'?add('tail'):null)
     for(const d of sides){
       const l=label(d)
-      upperArm(add('arm'+l),s,d)
+      upperArm(add('arm'+l),s,d,lod===-1)
       lowerArm(add('fore'+l),s,d)
       hand(add('hand'+l),s,d)
       upperLeg(add('thigh'+l),s,d)
@@ -577,6 +581,7 @@ function hairMotion(out,head,action,phase){
  * Supply a reusable dictionary as the sixth argument to avoid allocating
  * matrices each frame. Standing origin = ground; swim/tread = waterline;
  * sit/moto = centre of hips. The bike seat is [0, .87, .22] in vehicle space.
+ * LOD -1 also animates eyelids, gaze, brows and lips in head space.
  * Social gestures: wave, cheer, clap, salute, look, dance, rest, talk, listen.
  * reach is a 0..1 extension. enterCar/exitCar use 0..1 progress, speed
  * selects left (-1) or right (+1), and sitCar is their seated endpoint.
@@ -585,8 +590,12 @@ function hairMotion(out,head,action,phase){
  * place the heels above the pavement and inside a low sports footwell.
  */
 export function pose(style=0,lod=0,action='idle',phase=0,speed=0,out={},hipHeight){
-  movement(style,lod,action,phase,speed,out,hipHeight)
-  if(lod===0){
+  movement(style,lod===-1?0:lod,action,phase,speed,out,hipHeight)
+  if(lod===-1){
+    const s=STYLES[style]||STYLES[0]
+    expression(out,s,style,action,phase)
+    if(s.cut==='tail')hairMotion(out,out.head,action,phase)
+  }else if(lod===0){
     const s=STYLES[style]||STYLES[0]
     const jaw=out.jaw||(out.jaw=new Float32Array(16))
     const h=out.head

@@ -1,40 +1,41 @@
-import {PRESETS,DEFAULT_KEYS,KEY_NAMES,keyLabel,preferences,applyPreset} from '../core/config.js'
+import {PRESETS,DEFAULT_KEYS,KEY_NAMES,keyLabel,preferences,subtitleLanguage,applyPreset} from '../core/config.js'
 import {normalize,loadProfile,storeProfile,fresh,defaultRules,weatherTypes,hasSave} from '../game/profile.js'
 import {icon} from './icons.js'
 import {by,txt,html,hide,esc,pad,key,btn,metric,row,tab,toggle,range,choose,optionValue,download,playTime,prettyClock,toast} from './elements.js'
-import {fmtTime,money} from '../game/catalog.js'
+import {money} from '../game/catalog.js'
+import {story} from '../game/story.js'
 import {placeName} from '../world/geo.js'
 
-const settingsTabs={picture:'Beeld',details:'Details',look:'Camera & HUD',audio:'Geluid',keys:'Besturing',save:'Opslag',test:'Prestaties'}
-const deviceDescription=hw=>hw.soft?'Softwareweergave gedetecteerd. Schakel hardwareversnelling in Chrome in voor betere prestaties.':
-  hw.preset==='Low'?'Licht profiel voor geïntegreerde graphics. Dynamische resolutie heeft voorrang.':
-  hw.preset==='Ultra'?'Uitgebreide belichting, hoge zichtafstand en extra verkeer.':
-  hw.preset==='High'?'Gedetailleerde schaduwen, reflecties en extra verkeer.':'Evenwicht tussen beeldkwaliteit en snelheid.'
+const settingsTabs={picture:'Display',details:'Details',look:'Camera & HUD',audio:'Audio',keys:'Controls',save:'Saves',test:'Benchmark'}
+const deviceDescription=hw=>hw.soft?'Software rendering detected. Enable graphics acceleration in Chrome for better performance.':
+  hw.preset==='Low'?'Optimized for integrated graphics. Dynamic resolution helps maintain frame rate.':
+  hw.preset==='Ultra'?'Advanced lighting, longer draw distance and busier streets.':
+  hw.preset==='High'?'Detailed shadows, reflections and more traffic.':'Balances image quality and performance.'
 const tuneKeys=new Set(Object.keys(PRESETS.Low))
 const section=name=>'<h3 class="p-sub">'+name+'</h3>'
 function modeLine(kind,s,active,live=false){
- const title=kind==='story'?'Verhaal':'Sandbox'
+ const title=kind==='story'?'Story':'Sandbox'
  return `<article class="save-entry"><div class="p-h"><div>${icon(kind==='story'?'book':'cube')}<b>${title}</b></div>
-     ${live?'<em class="fg-aqua">Actief</em>':''}</div>
-     <p>${!active?'Nieuw spel':esc(placeName(s.spawn.x,s.spawn.z))+' &nbsp;·&nbsp; '+playTime(s.seconds)+(kind==='story'?' &nbsp;·&nbsp; '+s.story+'/19 opdrachten &nbsp;·&nbsp; '+money(s.money):'')}</p>
-     <small>${active?'Laatste opslag op '+new Date(s.stamp).toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'}):'Er is nog geen voortgang bewaard.'}</small>
-     <div class="p-actions">${active?btn('export:'+kind,'Exporteren','save'):''}${btn('import:'+kind,'Importeren','book')}
-     ${btn('restart:'+kind,'Nieuw spel','play',active?'warn':'primary')}</div></article>`
+     ${live?'<em class="fg-aqua">Active</em>':''}</div>
+     <p>${!active?'New game':esc(placeName(s.spawn.x,s.spawn.z))+' &nbsp;·&nbsp; '+playTime(s.seconds)+(kind==='story'?' &nbsp;·&nbsp; '+s.story+'/'+story.length+' missions &nbsp;·&nbsp; '+money(s.money):'')}</p>
+     <small>${active?'Last saved '+new Date(s.stamp).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}):'No saved progress yet.'}</small>
+     <div class="p-actions">${active?btn('export:'+kind,'Export','save'):''}${btn('import:'+kind,'Import','book')}
+     ${btn('restart:'+kind,'New game','play',active?'warn':'primary')}</div></article>`
 }
 function testReport(app){
  const r=app.report
  const hw=app.hw
- let body=`<div class="lead"><h2>Rondrit door Solara</h2><p>Meet 40 seconden lang de beeldtijd in vijf scènes. De rit loopt apart van je voortgang. De gekozen FPS-limiet en dynamische resolutie blijven actief. Sluit andere zware tabbladen voor een betere vergelijking.</p>
-   <div class="p-actions">${btn('bench','Start prestatietest','play','primary')}${r?btn('export-report','Resultaten als JSON','save'):''}</div></div>`
+ let body=`<div class="lead"><h2>Solara drive test</h2><p>Measure frame times across five scenes in 40 seconds without affecting your save. Your FPS cap and dynamic resolution settings stay active. Close busy tabs for more consistent results.</p>
+   <div class="p-actions">${btn('bench','Run benchmark','play','primary')}${r?btn('export-report','Export JSON','save'):''}</div></div>`
  if(r){
    const f=r.all
-   body+=`<div class="bench-result"><div class="p-h"><h3>Laatste meting</h3><span>${new Date(r.timestamp).toLocaleString('nl-NL')}</span></div>
+   body+=`<div class="bench-result"><div class="p-h"><h3>Last run</h3><span>${new Date(r.timestamp).toLocaleString('en-US')}</span></div>
     <p>${esc(r.renderer)} · ${esc(r.device)} · ${esc(r.settings.preset)} · ${esc(r.viewport.join('×'))}</p>
-    <div class="metrics">${metric('Gem. FPS',Number(f.meanFPS).toFixed(1))}${metric('1% laag',Number(f.onePercentLow).toFixed(1))}${metric('P95 beeldtijd',Number(f.p95ms).toFixed(1)+' ms')}${metric('Frames',Number(f.frames))}</div>
-    <div class="table-wrap"><table><thead><tr><th>Scène</th><th>FPS</th><th>P95</th><th>Schaling</th><th>Driehoeken¹</th></tr></thead><tbody>
+    <div class="metrics">${metric('Average FPS',Number(f.meanFPS).toFixed(1))}${metric('1% low',Number(f.onePercentLow).toFixed(1))}${metric('P95 frame time',Number(f.p95ms).toFixed(1)+' ms')}${metric('Frames',Number(f.frames))}</div>
+    <div class="table-wrap"><table><thead><tr><th>Scene</th><th>FPS</th><th>P95</th><th>Render scale</th><th>Triangles¹</th></tr></thead><tbody>
     ${r.scenes.map(s=>`<tr><td>${esc(s.name)}</td><td>${Number(s.meanFPS).toFixed(1)}</td><td>${Number(s.p95ms).toFixed(1)} ms</td><td>${Math.round(s.scaleMin*100)}–${Math.round(s.scaleMax*100)}%</td><td>${Math.round(s.finalFrame.triangles/1000)}k</td></tr>`).join('')}</tbody></table></div>
-    <p class="fine">¹ Geometrie in het laatste hoofdbeeld per scène. P95 geeft de beeldtijd aan waar 95% van de frames onder of op zat. De traagste 1% bepaalt de waarde voor 1% laag. De eerste 1,4 seconde per scène telt niet mee.</p></div>`
- }else body+=`<div class="note">${icon('monitor')}<div><b>Nog geen lokale meting</b><p>Je resultaten verschijnen hier na afloop van de rit. Er worden geen gegevens verstuurd.</p></div></div>`
+    <p class="fine">¹ Triangle count for the last main frame of each scene. 95% of frames finished within the P95 time. The 1% low is the frame rate over the slowest 1% of frames. The first 1.4 seconds of each scene are excluded.</p></div>`
+ }else body+=`<div class="note">${icon('monitor')}<div><b>No results on this device</b><p>Your results will appear here after the drive. They stay on this device.</p></div></div>`
  return body
 }
 function settingsBody(p,which){
@@ -43,96 +44,98 @@ function settingsBody(p,which){
  const T=(name,label,note='')=>toggle(label,name,c[name],note)
  const O=(name,label,list,note='')=>choose(label,name,c[name],list,note)
  if(which==='picture'){
-   return `<div class="lead device"><div class="p-h"><span>${icon('monitor')} Aanbevolen &nbsp; · &nbsp; <b class="fg-aqua">${hw.preset}</b></span>${btn('recommend','Advies toepassen','spark','small')}</div>
-    <p>${deviceDescription(hw)}</p><small>${esc(app.r?.backend.deviceName||hw.gpu)}${hw.calibration?' · Startmeting '+hw.calibration.preset+' · '+hw.calibration.size.join('×')+' · '+hw.calibration.ms.toFixed(1)+' ms ('+hw.calibration.count+' beelden)':''}</small></div>
-    ${section('Kwaliteitsprofiel')}
+   return `<div class="lead device"><div class="p-h"><span>${icon('monitor')} Recommended &nbsp; · &nbsp; <b class="fg-aqua">${hw.preset}</b></span>${btn('recommend','Use recommended','spark','small')}</div>
+    <p>${deviceDescription(hw)}</p><small>${esc(app.r?.backend.deviceName||hw.gpu)}${hw.calibration?' · Startup test '+hw.calibration.preset+' · '+hw.calibration.size.join('×')+' · '+hw.calibration.ms.toFixed(1)+' ms ('+hw.calibration.count+' frames)':''}</small></div>
+    ${section('Graphics preset')}
     <div id="quality-options" class="quality">${[...Object.keys(PRESETS),'Custom'].map(x=>tab('preset:'+x,x,c.preset===x)).join('')}</div>
-    ${T('autoQuality','Automatisch profiel','Voert bij het laden een korte test uit en verlaagt zo nodig de kwaliteit. Een handmatig profiel schakelt dit uit.')}
-    ${O('backend','Renderengine',['Auto','WebGPU','WebGL 2'],app.r?'Actief · '+app.r.backend.name+'. Wijziging na terugkeer naar het hoofdmenu.':'Auto kiest de beschikbare engine voor je apparaat.')}
-    ${O('limit','FPS-limiet',[30,45,60,75,90,120,144,165,240,[0,'Onbeperkt']])}
-    ${T('dynamic','Dynamische resolutie','Past de interne resolutie aan bij zware scènes.')}
-    ${O('goal','Gewenste FPS',[30,45,60,75,90,120,144])}
-    ${R('scale','Maximale resolutieschaal',40,100,5,'%','Tot 1920 × 1080, met behoud van de beeldverhouding.')}
-    ${O('aa','Anti-aliasing',[['Off','Uit'],['FXAA','FXAA'],['SSAA','SSAA tot 1,33×']])}
-    ${O('meter','Prestatiemeter',[[0,'Uit'],[1,'FPS'],[2,'Uitgebreid']],'Wissel tijdens het spelen met '+esc(keyLabel(c.bindings.perf))+'.')}
-    <div class="p-actions">${btn('fullscreen','Volledig scherm','fullscreen')}${btn('s-tab:test','Prestatietest','monitor')}</div>`
+    ${T('autoQuality','Automatic quality','Runs a quick test at startup and lowers quality if needed. Choosing a preset turns this off.')}
+    ${O('backend','Renderer',['Auto','WebGPU','WebGL 2'],app.r?'Active · '+app.r.backend.name+'. Changes apply the next time you start a game.':'Auto selects a renderer for your device.')}
+    ${O('limit','FPS cap',[30,45,60,75,90,120,144,165,240,[0,'Unlimited']])}
+    ${T('dynamic','Dynamic resolution','Adjusts render resolution in demanding scenes.')}
+    ${O('goal','Target FPS',[30,45,60,75,90,120,144])}
+    ${R('scale','Max render scale',40,100,5,'%','Up to 1920 × 1080 with the original aspect ratio.')}
+    ${O('aa','Anti-aliasing',[['Off','Off'],['FXAA','FXAA'],['SSAA','SSAA up to 1.33×']])}
+    ${O('meter','Performance overlay',[[0,'Off'],[1,'FPS'],[2,'Detailed']],'Cycle views in game with '+esc(keyLabel(c.bindings.perf))+'.')}
+    <div class="p-actions">${btn('fullscreen','Fullscreen','fullscreen')}${btn('s-tab:test','Benchmark','monitor')}</div>`
  }
- if(which==='details')return `${section('Wereld')}
-    ${R('draw','Zichtafstand',600,3600,50,' m')}
-    ${R('detail','Modeldetail',.45,2,.01,'×')}
-    ${O('textures','Materiaaltexturen',[[0,'Uit'],[512,'512 px'],[1024,'1K'],[2048,'2K'],[4096,'4K']])}
-    ${R('relief','Oppervlaktereliëf',0,140,1,'%')}
-    ${R('traffic','Verkeer',0,120,1,'')}
-    ${R('people','Voetgangers',0,140)}
-    ${section('Licht en effecten')}
-    ${O('shadow','Dynamische schaduwen',[[0,'Uit'],[512,'512 px'],[1024,'1024 px'],[2048,'2048 px'],[3072,'3072 px'],[4096,'4096 px']])}
-    ${O('reflection','Waterreflecties',[[0,'Omgeving'],[.25,'Laag'],[.35,'Hoog'],[.52,'Ultra'],[.67,'Extreme'],[1,'Cinematic']])}
-    ${R('ssr','Schermreflecties bij regen',0,100,1,'%')}
-    ${R('bounce','Indirect licht',0,100,1,'%')}
-    ${O('clouds','Wolken',[[0,'Lichtgewicht'],[1,'Dynamisch'],[2,'Volumetrisch'],[3,'Volumetrisch +']])}
-    ${R('shafts','Zonnestralen',0,100,1,'%')}
-    ${R('dof','Scherptediepte',0,100,1,'%')}
-    ${T('hdr','HDR en tonemapping','Hoger kleurbereik bij de lichtberekening. Uitvoer in SDR.')}
-    ${R('ao','Omgevingsocclusie',0,100,1,'%')}
-    ${R('bloom','Lichtgloed',0,100,1,'%')}
-    ${R('blur','Bewegingsonscherpte',0,80,1,'%')}
-    ${R('particles','Deeltjes',0,200,1,'%')}
-    ${section('Kleur')}
-    ${R('brightness','Helderheid',60,145,1,'%')}
+ if(which==='details')return `${section('World')}
+    ${R('draw','Draw distance',600,3600,50,' m')}
+    ${R('detail','Model detail',.45,2,.01,'×')}
+    ${O('textures','Texture resolution',[[0,'Off'],[512,'512 px'],[1024,'1K'],[2048,'2K'],[4096,'4K']])}
+    ${R('relief','Surface detail',0,140,1,'%')}
+    ${R('traffic','Traffic',0,120,1,'')}
+    ${R('people','Pedestrians',0,140)}
+    ${section('Lighting and effects')}
+    ${O('shadow','Dynamic shadows',[[0,'Off'],[512,'512 px'],[1024,'1024 px'],[2048,'2048 px'],[3072,'3072 px'],[4096,'4096 px']])}
+    ${O('reflection','Water reflections',[[0,'Environment'],[.25,'Low'],[.35,'High'],[.52,'Ultra'],[.67,'Extreme'],[1,'Cinematic']])}
+    ${R('ssr','Rain reflections (SSR)',0,100,1,'%')}
+    ${R('bounce','Indirect lighting',0,100,1,'%')}
+    ${O('clouds','Clouds',[[0,'Simple'],[1,'Dynamic'],[2,'Volumetric'],[3,'Volumetric +']])}
+    ${R('shafts','Sun shafts',0,100,1,'%')}
+    ${R('dof','Depth of field',0,100,1,'%')}
+    ${T('hdr','HDR and tone mapping','Calculates lighting in HDR and displays it in SDR.')}
+    ${R('ao','Ambient occlusion',0,100,1,'%')}
+    ${R('bloom','Bloom',0,100,1,'%')}
+    ${R('blur','Motion blur',0,80,1,'%')}
+    ${R('particles','Particles',0,200,1,'%')}
+    ${section('Color')}
+    ${R('brightness','Brightness',60,145,1,'%')}
     ${R('contrast','Contrast',70,130,1,'%')}
-    ${R('saturation','Kleurverzadiging',0,155,1,'%')}
-    ${R('vignette','Vignet',0,55,1,'%')}`
+    ${R('saturation','Saturation',0,155,1,'%')}
+    ${R('vignette','Vignette',0,55,1,'%')}`
  if(which==='look')return `${section('Camera')}
-    ${R('fov','Beeldhoek',48,100,1,'°')}
-    ${R('sensitivity','Kijkgevoeligheid',.15,3,.05,'×')}
-    ${T('invert','Verticaal kijken omkeren')}
-    ${T('autoCam','Camera volgt voertuig')}
-    ${R('shake','Cameratrilling',0,100,1,'%')}
-    ${T('reduced','Minder beweging','Beperkt trillingen, beeldsprongen en menuanimaties.')}
-    ${T('flashes','Lichtflitsen','Schakelt bliksemflitsen en schermflitsen in.')}
-    ${section('In beeld')}
-    ${T('hud','Instrumenten en navigatie')}
-    ${T('guide','Route op de weg')}
-    ${T('mini','Minikaart')}
-    ${T('mapRotate','Kaart meedraaien')}
-    ${T('compass','Kompas')}
-    ${T('subtitles','Radioberichten tonen')}
-    ${T('km','Kilometers gebruiken','Uit voor mijlen en voeten in de instrumenten.')}`
- if(which==='audio')return `<div class="lead"><h2>Solara FM</h2><p>Vijf originele radiotracks. Wissel van zender met ${key('radio',c)}. Je kunt de radio ook uitzetten in het snelmenu.</p></div>
-    ${T('mute','Alle geluid dempen')}
-    ${R('volume','Hoofdvolume',0,100,1,'%')}
-    ${R('music','Radio en muziek',0,100,1,'%')}
-    ${R('fx','Effecten en omgeving',0,100,1,'%')}
-    <div class="p-actions">${btn('check-sound','Voorbeeld','volume')}${s?btn('go:radio','Radio kiezen','volume'):''}</div>`
- if(which==='keys')return `${section('Rijhulpen en invoer')}
-    ${R('steering','Stuurgevoeligheid',.55,1.65,.05,'×')}
-    ${T('trafficAssist','Remhulp bij stopdoelen','Met gas ingedrukt rem je vanzelf af bij een gemarkeerd stopdoel. Nitro of de handrem heft de hulp tijdelijk op.')}
-    ${T('gamepad','Gamepad gebruiken','Standaardindeling met twee sticks en trekkers.')}
-    ${O('touch','Aanraaktoetsen',['Auto','Aan','Uit'])}
-    <div class="p-actions">${btn('go:help','Uitleg en gamepad','help')}${btn('keys-reset','Standaardtoetsen','keyboard')}</div>
-    ${section('Toetsen wijzigen')}
+    ${R('fov','Field of view',48,100,1,'°')}
+    ${R('sensitivity','Look sensitivity',.15,3,.05,'×')}
+    ${T('invert','Invert vertical look')}
+    ${T('autoCam','Follow vehicle')}
+    ${R('shake','Camera shake',0,100,1,'%')}
+    ${T('reduced','Reduce motion','Reduces camera shake, sudden movements and menu animations.')}
+    ${T('flashes','Flashes','Enables lightning and screen flashes.')}
+    ${section('HUD')}
+    ${T('hud','Instruments and navigation')}
+    ${T('guide','Show route on roads')}
+    ${T('mini','Minimap')}
+    ${T('mapRotate','Rotate minimap')}
+    ${T('compass','Compass')}
+    ${T('km','Metric units','Turn off to show miles and feet.')}`
+ if(which==='audio')return `${section('Dialogue')}
+    ${T('subtitles','Subtitles',c.subtitles?'On':'Off')}
+    ${O('subtitleLanguage','Subtitle language',[['en','English'],['nl','Nederlands']])}
+    <div class="lead"><h2>Solara FM</h2><p>Five original tracks. Change stations with ${key('radio',c)}. You can also turn the radio off in the quick menu.</p></div>
+    ${T('mute','Mute all audio')}
+    ${R('volume','Master volume',0,100,1,'%')}
+    ${R('music','Radio and music',0,100,1,'%')}
+    ${R('fx','Effects and ambience',0,100,1,'%')}
+    <div class="p-actions">${btn('check-sound','Test sound','volume')}${s?btn('go:radio','Choose station','volume'):''}</div>`
+ if(which==='keys')return `${section('Driving aids and input')}
+    ${R('steering','Steering sensitivity',.55,1.65,.05,'×')}
+    ${T('trafficAssist','Brake assist at stops','Hold the accelerator to brake automatically at marked stops. Nitro or the handbrake temporarily overrides this.')}
+    ${T('gamepad','Enable gamepad','Standard layout with two sticks and triggers.')}
+    ${O('touch','Touch controls',['Auto',['Aan','On'],['Uit','Off']])}
+    <div class="p-actions">${btn('go:help','Controls guide','help')}${btn('keys-reset','Reset keys','keyboard')}</div>
+    ${section('Key bindings')}
     <div class="bind-grid">${Object.keys(KEY_NAMES).map(k=>`<button class="bind" data-act="bind:${k}"><span>${KEY_NAMES[k]}</span>${key(k,c)}</button>`).join('')}</div>
-    <p class="fine">Kies een actie en druk op een toets. Bij een dubbele toewijzing wisselen beide acties van toets. Esc blijft altijd beschikbaar.</p>`
- if(which==='save')return `${T('autoSave','Automatisch opslaan','Om de 16 seconden en bij belangrijke momenten. Alleen in deze browser.')}
-    <p class="fine">Exporteer je voortgang om op een ander apparaat verder te spelen. Elk bestand bevat één modus, inclusief records en garage. Je fotoalbum en apparaatinstellingen blijven lokaal.</p>
+    <p class="fine">Select an action and press a key. Assigning a key already in use swaps the bindings. Esc is always available.</p>`
+ if(which==='save')return `${T('autoSave','Autosave','Saves in this browser every 16 seconds and at key moments.')}
+    <p class="fine">Export a save to continue on another device. Each file includes one mode, your records and your garage. Photos and settings stay on this device.</p>
     ${['story','sandbox'].map(mode=>{
        const live=s?.save.mode===mode
        return modeLine(mode,live?s.snapshot():loadProfile(mode),live||hasSave(mode),live)
     }).join('')}
-    ${s?btn('save','Nu opslaan','save','primary'):''}`
+    ${s?btn('save','Save now','save','primary'):''}`
  if(which==='test')return testReport(app)
  return ''
 }
 export function settings(p){
  const which=p.args.tab||'picture'
- return p.layout('Instellingen',Object.keys(settingsTabs).map(k=>tab('s-tab:'+k,settingsTabs[k],k===which)).join(''),
+ return p.layout('Settings',Object.keys(settingsTabs).map(k=>tab('s-tab:'+k,settingsTabs[k],k===which)).join(''),
     `<div class="options-scroll p-scroll" data-scroll="settings"><div class="options-col">${settingsBody(p,which)}</div></div>`,
-    'settings',btn('back','Gereed','check','primary')+btn('all-reset','Standaardinstellingen','settings'))
+    'settings',btn('back','Done','check','primary')+btn('all-reset','Restore defaults','settings'))
 }
 function binding(p,k){
  const el=p.root.querySelector('[data-act="bind:'+k+'"]')
  p.app.rebind=k
- if(el){el.classList.add('listen');el.lastChild.textContent='Druk op toets…'}
+ if(el){el.classList.add('listen');el.lastChild.textContent='Press a key…'}
 }
 export function bindCode(p,code){
  const app=p.app,keys=app.cfg.bindings,k=app.rebind
@@ -149,6 +152,14 @@ export function settingInput(p,el,commit){
  const app=p.app,c=app.cfg,k=el.dataset.opt
  if(!Object.hasOwn(c,k))return
  c[k]=optionValue(el,c[k])
+ if(k==='subtitleLanguage'){
+    c[k]=subtitleLanguage(c[k])
+    if(el.value!==c[k])el.value=c[k]
+ }
+ if(k==='subtitles'){
+    const state=el.closest('.p-setting')?.querySelector('small')
+    if(state)state.textContent=c[k]?'On':'Off'
+ }
  if(tuneKeys.has(k)){
     c.preset='Custom';c.autoQuality=false
     const auto=p.root.querySelector('[data-opt=autoQuality]');if(auto)auto.checked=false
@@ -165,7 +176,7 @@ export function settingInput(p,el,commit){
  if(k==='scale'||k==='dynamic')app.r?.auto.reset()
  if(commit){
     app.saveOptions()
-    if(k==='backend'&&app.r&&app.requestedBackend!==c.backend)toast({text:'Nieuwe engine actief bij de volgende spelstart.',icon:'monitor'})
+    if(k==='backend'&&app.r&&app.requestedBackend!==c.backend)toast({text:'The new renderer will be active next time you play.',icon:'monitor'})
     if(k==='detail'&&app.sim)app.stream.retarget(app.sim.focus.x,app.sim.focus.z)
     if(k==='traffic'||k==='people')app.sim?.population.refresh(true)
     if(k==='mute'||k==='fx')app.sound.ui('tick')
@@ -178,19 +189,19 @@ async function importFile(p,mode){
     const file=input.files[0]
     if(!file)return
     try{
-       if(file.size>5*1024*1024)throw Error('Het bestand is te groot.')
+       if(file.size>5*1024*1024)throw Error('The file is too large.')
        const save=normalize(JSON.parse(await file.text()),mode)
-       p.app.dialog('Voortgang importeren?',(mode==='story'?'Verhaal':'Sandbox')+' · '+playTime(save.seconds)+' · '+money(save.money)+'. De huidige voortgang in deze modus wordt vervangen.',[
-         ['Annuleren'],['Importeren',()=>setSlot(p,save),'save','']
+       p.app.dialog('Import this save?',(mode==='story'?'Story':'Sandbox')+' · '+playTime(save.seconds)+' · '+money(save.money)+'. This will replace your current save for this mode.',[
+         ['Cancel'],['Import',()=>setSlot(p,save),'save','']
        ])
-    }catch{toast({text:'Kies een geldig TITAN-bestand voor deze modus.',tone:'red',icon:'save'})}
+    }catch{toast({text:'Choose a valid TITAN save for this mode.',tone:'red',icon:'save'})}
  }
  input.click()
 }
 function setSlot(p,save){
  const app=p.app
  if(app.sim?.save.mode!==save.mode)app.persist()
- if(!storeProfile(save)){toast({text:'Opslaan is geblokkeerd door de browser.',tone:'red'});return}
+ if(!storeProfile(save)){toast({text:'Your browser blocked the save.',tone:'red'});return}
  app.start(save.mode,save)
 }
 export function settingsAction(p,action,v){
@@ -205,22 +216,22 @@ export function settingsAction(p,action,v){
     case 'preset':preset(v);break
     case 'recommend':preset(app.hw.preset);break
     case 'keys-reset':c.bindings={...DEFAULT_KEYS};app.saveOptions();p.refresh();break
-    case 'all-reset':app.dialog('Instellingen herstellen?','Alle opties en toetsen worden teruggezet naar het advies voor dit apparaat. Je spelvoortgang blijft bewaard.',[
-       ['Annuleren'],['Herstellen',()=>{
+    case 'all-reset':app.dialog('Restore default settings?','Restore the recommended settings and default key bindings for this device. Your game progress stays intact.',[
+       ['Cancel'],['Restore',()=>{
           Object.assign(c,preferences(app.hw,true));app.reloadPrefs();app.saveOptions();app.r?.auto.reset();p.refresh()
        },'settings']
     ]);break
     case 'check-sound':app.sound.ui('discover');break
     case 'bind':binding(p,v);break
     case 'bench':app.menu('startBench');break
-    case 'export-report':download('TITAN-prestaties.json',app.report);break
+    case 'export-report':download('TITAN-performance.json',app.report);break
     case 'export':download('TITAN-'+v+'.json',sim?.save.mode===v?sim.snapshot():loadProfile(v));break
     case 'import':importFile(p,v);break
     case 'restart':{
       const s=fresh(v)
       if(!hasSave(v)&&sim?.save.mode!==v)setSlot(p,s)
-      else app.dialog('Opnieuw beginnen?','Je voortgang in '+(v==='story'?'het verhaal':'de sandbox')+' wordt vervangen. Je kunt eerst een kopie exporteren.',[
-        ['Annuleren'],['Nieuw spel',()=>setSlot(p,s),'play','warn']
+      else app.dialog('Start a new game?','Your '+(v==='story'?'Story':'Sandbox')+' save will be replaced. You can export a copy first.',[
+        ['Cancel'],['New game',()=>setSlot(p,s),'play','warn']
       ])
     }break
     default:return false

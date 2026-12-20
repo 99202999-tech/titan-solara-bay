@@ -19,9 +19,9 @@ const lightX=unit(cross([0,1,0],key)), lightY=cross(key,lightX)
 const dest=new URL('../public/art/people/',import.meta.url)
 
 function geometry(style){
-  const actor=STYLES[style],parts=person(new Mesh(),style,0)
+  const actor=STYLES[style],parts=person(new Mesh(),style,-1)
   const phase=2.89+.31*cos(style*2.7)
-  const bones=pose(style,0,'portrait',phase)
+  const bones=pose(style,-1,'portrait',phase)
   const az=2.544+.085*sin(style*2.4),el=.027+.04*sin(style*1.6)
   const right=[cos(az),0,-sin(az)]
   const up=[-sin(az)*sin(el),cos(el),-cos(az)*sin(el)]

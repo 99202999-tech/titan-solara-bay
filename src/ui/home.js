@@ -12,7 +12,7 @@ export function setupHome(app){
  function update(){
    const nav=$('main-nav')
    nav.replaceChildren()
-   const data=[['play',app.hasSave()?'Doorgaan':'Spelen'],['cube','Sandbox'],['settings','Instellingen'],['credits','Credits']]
+   const data=[['play',app.hasSave()?'Continue':'Play'],['cube','Sandbox'],['settings','Settings'],['credits','Credits']]
    items=data.map(([id,text],i)=>{
      const btn=document.createElement('button')
      btn.innerHTML=icon(id)+'<span>'+text+'</span>';btn.dataset.menu=id
@@ -23,7 +23,7 @@ export function setupHome(app){
    })
    select(index,false)
    $('sound').innerHTML=icon(app.cfg.mute?'muted':'volume')
-   $('sound').title=app.cfg.mute?'Geluid aan':'Geluid uit'
+   $('sound').title=app.cfg.mute?'Unmute':'Mute'
    $('fullscreen').innerHTML=icon(document.fullscreenElement?'minimize':'fullscreen')
    $('music').classList.toggle('muted',!app.cfg.music||!!app.cfg.mute)
    $('music').classList.toggle('playing',!!app.sound?.playing)

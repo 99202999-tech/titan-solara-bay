@@ -190,3 +190,97 @@ test('Boarding follows the actual pavement height from the low roadsters to the 
     }
   }
 })
+
+// Orthographic projection along the character's forward axis. Check real
+// coverage of the pupil rather than only testing a change in lid angle.
+function localToHead(head,bone,x,y,z){
+  const q=apply(bone,[x,y,z])
+  const dx=q[0]-head[12],dy=q[1]-head[13],dz=q[2]-head[14]
+  const axis=k=>head[k]*dx+head[k+1]*dy+head[k+2]*dz
+  return [axis(0),axis(4),axis(8)]
+}
+
+function pupilCovered(parts,rig,side){
+  const lid='lid'+side,iris='iris'+side
+  const p=parts[iris].f,m=parts[lid]
+  const [x,y,z]=localToHead(rig.head,rig[iris],p[0],p[1],p[2])
+  const vertices=range(m.count).map(i=>localToHead(rig.head,rig[lid],m.f[7*i],m.f[7*i+1],m.f[7*i+2]))
+  for(let i=0;i<m.length;i+=3){
+    const a=vertices[m.indices[i]],b=vertices[m.indices[i+1]],c=vertices[m.indices[i+2]]
+    const d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1])
+    if(Math.abs(d)<1e-12)continue
+    const u=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/d
+    const v=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/d
+    const w=1-u-v
+    if(u>=0&&v>=0&&w>=0&&a[2]*u+b[2]*v+c[2]*w<z)return true
+  }
+  return false
+}
+
+test('Dialogue close-ups use bounded meshes and physically occlude both pupils during a blink',()=>{
+  for(const style of STYLES.keys()){
+    const pieces=assemble(style,-1)
+    const parts=Object.fromEntries(pieces.map(p=>[p.id,p.mesh]))
+    const triangles=pieces.reduce((total,p)=>total+p.mesh.length/3,0)
+    const bytes=pieces.reduce((total,p)=>total+p.mesh.count*STRIDE+p.mesh.length*2,0)
+    assert.equal(Object.keys(parts).length,pieces.length)
+    assert.ok(triangles<32000&&bytes<900000)
+    assert.ok(!assemble(style,0).some(p=>p.id.startsWith('lid')))
+    for(const {mesh:m} of pieces){
+      assert.ok(m.count>0 && m.count<65536 && m.length%3===0)
+      for(let i=0;i<m.count;i++){
+        const j=i*STRIDE,k=j/4
+        const norm=Math.hypot(m.n[j+12],m.n[j+13],m.n[j+14])
+        assert.ok(Number.isFinite(m.f[k]+m.f[k+1]+m.f[k+2])&&norm>125&&norm<129)
+      }
+      for(let i=0;i<m.length;i++)assert.ok(m.indices[i]<m.count)
+    }
+    const portrait=pose(style,-1,'portrait',.83)
+    assert.deepEqual(Object.keys(portrait).sort(),Object.keys(parts).sort())
+    let best=1,phase
+    const frames={}
+    for(const i of range(96)){
+      const t=TAU*i/96
+      const {head:h,lidL:l}=pose(style,-1,'listen',t,0,frames)
+      const alignment=h[8]*l[8]+h[9]*l[9]+h[10]*l[10]
+      if(alignment<best){phase=t;best=alignment}
+    }
+    assert.ok(best<.8)
+    const closed=pose(style,-1,'listen',phase)
+    for(const side of ['L','R']){
+      assert.ok(!pupilCovered(parts,portrait,side))
+      assert.ok(pupilCovered(parts,closed,side))
+    }
+  }
+})
+
+test('Dialogue adds a cyclic reusable facial rig while preserving the original body poses',()=>{
+  const keys=['body','head','pelvis','handL','handR','footL','footR']
+  const talking=['jaw','lip','lidL','lidR','browL','browR','irisL','irisR']
+  for(const style of [0,1,2,3,6,7,8,9,10,11,12,14]){
+    for(const action of ['talk','listen','portrait']){
+      const start=pose(style,-1,action,0)
+      const frames=pose(style,-1,action,TAU)
+      const first={...frames}
+      for(const id of talking)for(let k=0;k<16;k++){
+        assert.ok(Math.abs(start[id][k]-frames[id][k])<1e-6)
+      }
+      let gap=0
+      for(const i of range(24)){
+        const t=TAU*i/24
+        pose(style,-1,action,t,0,frames)
+        const baseline=pose(style,0,action,t)
+        for(const id of keys)assert.deepEqual(frames[id],baseline[id])
+        for(const id of talking){
+          assert.equal(first[id],frames[id])
+          checkRigid(frames[id])
+        }
+        const {head,jaw,lip}=frames
+        const a=localToHead(head,jaw,0,.022,-.104)
+        const b=localToHead(head,lip,0,.022,-.104)
+        gap=Math.max(gap,b[1]-a[1])
+      }
+      assert.ok(action==='talk'?gap>.004:gap<1e-6)
+    }
+  }
+})

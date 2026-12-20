@@ -57,6 +57,6 @@ export class Album {
    const c=document.createElement('canvas'),scale=Math.min(1,2048/source.width,1600/source.height)
    c.width=Math.floor(source.width*scale);c.height=Math.floor(source.height*scale)
    c.getContext('2d',{alpha:false}).drawImage(source,0,0,c.width,c.height)
-   return new Promise((ok,fail)=>c.toBlob(blob=>blob?ok(blob):fail(Error('Foto mislukt')),'image/webp',.94))
+   return new Promise((ok,fail)=>c.toBlob(blob=>blob?ok(blob):fail(Error('Couldn’t capture photo')),'image/webp',.94))
  }
 }

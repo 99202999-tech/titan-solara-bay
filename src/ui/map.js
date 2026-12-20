@@ -14,8 +14,8 @@ import {VEHICLES} from '../assets/vehicles.js'
 const GOLD='#ffc657', AQUA='#4af3df', WHITE='#fffbed', INK='#071221', SEA='#0b374c'
 const DRAG=5, WORLD=2*EDGE
 const number=n=>String(n).padStart(2,'0')
-const distanceText=(m,km=true)=>km?fmtDistance(m):m<160.94?Math.round(m*3.28084)+' ft':(m/1609.344).toFixed(m>1609?1:2).replace('.',',')+' mi'
-const speedText=(speed,km)=>Math.round(speed*(km?1:.621371))+(km?' km/u':' mph')
+const distanceText=(m,km=true)=>km?fmtDistance(m):m<160.94?Math.round(m*3.28084)+' ft':(m/1609.344).toFixed(m>1609?1:2)+' mi'
+const speedText=(speed,km)=>Math.round(speed*(km?1:.621371))+(km?' km/h':' mph')
 const pointInMap=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.z)&&Math.abs(p.x)<=MAX&&Math.abs(p.z)<=MAX
 
 // Each crossed grid edge has an unambiguous ID. Join the crossings into
@@ -331,26 +331,26 @@ function glyph(name){
 const svg=name=>`<svg class="ta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[name]||glyphs.pin}"/></svg>`
 
 const categories=[
- ['all','Overzicht',WHITE,'all'],
- ['story','Verhaal',GOLD,'star'],
+ ['all','Overview',WHITE,'all'],
+ ['story',sections.story,GOLD,'star'],
  ['race','Races','#ff704f','flag'],
- ['skill','Uitdagingen','#cfa0ff','trophy'],
- ['work','Betaald werk','#97ec83','case'],
- ['photo','Fotoreizen','#ff8eb9','photo'],
- ['travel','Snelreizen',AQUA,'travel'],
- ['service','Winkels & service','#ffdb95','service'],
- ['vehicle','Voertuigen','#90caff','car'],
- ['radar','Flitspalen & schansen','#fba86a','radar'],
- ['tape','Cassettes','#e096f8','tape'],
- ['area','Gebieden','#7edbd1','compass']
+ ['skill',sections.skill,'#cfa0ff','trophy'],
+ ['work',sections.work,'#97ec83','case'],
+ ['photo',sections.photo,'#ff8eb9','photo'],
+ ['travel','Fast Travel',AQUA,'travel'],
+ ['service','Shops & Services','#ffdb95','service'],
+ ['vehicle','Vehicles','#90caff','car'],
+ ['radar','Speed Traps & Ramps','#fba86a','radar'],
+ ['tape','Tapes','#e096f8','tape'],
+ ['area','Areas','#7edbd1','compass']
 ].map(([key,title,color,icon])=>({key,title,color,icon}))
 const groups=Object.fromEntries(categories.map(g=>[g.key,g]))
 const services={
- garage:['Garage','service'],dealer:['Autosalon','car'],radio:['Radiostudio','radio'],shop:['Winkel','shop'],
- arcade:['Arcadehal','arcade'],bank:['Bank','bank'],cafe:['Café','cafe'],stage:['Festivalpodium','radio'],wheel:['Reuzenrad','wheel']
+ garage:['Garage','service'],dealer:['Dealership','car'],radio:['Radio Studio','radio'],shop:['Shop','shop'],
+ arcade:['Arcade','arcade'],bank:['Bank','bank'],cafe:['Café','cafe'],stage:['Festival Stage','radio'],wheel:['Ferris Wheel','wheel']
 }
-const attractions=[...serviceAreas,{...wheelPlace,type:'wheel',label:'Reuzenrad',id:'wheel'},{...stageInfo,type:'stage',label:'Solara FM',id:'stage'}]
-const vehicleKind={car:'Auto',moto:'Motor',truck:'Vrachtwagen',boat:'Boot',heli:'Helikopter'}
+const attractions=[...serviceAreas,{...wheelPlace,type:'wheel',label:'Ferris Wheel',id:'wheel'},{...stageInfo,type:'stage',label:'Solara FM',id:'stage'}]
+const vehicleKind={car:'Car',moto:'Motorcycle',truck:'Truck',boat:'Boat',heli:'Helicopter'}
 // Discovery locations use actual reachable road or landing coordinates.
 const sights={
  playa:[-70,720],rosa:[720,-240],vista:[-720,360],centro:[0,0],palmas:[-720,-360],norte:[120,-720],neon:[360,360],
@@ -375,7 +375,7 @@ function listPOI(sim){
    const key=job.race?'race':job.category
    const current=job===jobs.currentStory
    const done=s.jobs[job.id]?.count>0
-   const caption=job.race?sections[job.category]:key==='story'?'Verhaal · '+number(job.index+1):sections[key]
+   const caption=job.race?sections[job.category]:key==='story'?'Story · '+number(job.index+1):sections[key]
    points.push(makePoint(spot,job.id,job.title,key,
      {job,done,active,current,caption,priority:active?98:current?96:key==='story'?6:key==='race'?12:key==='work'?15:key==='photo'?4:14}))
  }
@@ -396,15 +396,15 @@ function listPOI(sim){
  }
  for(const p of radarSites){
    const best=s.records[p.id]||0
-   points.push(makePoint(p,p.id,p.name,'radar',{site:p,caption:'Flitspaal',done:best>=p.goal,best,priority:4}))
+   points.push(makePoint(p,p.id,p.name,'radar',{site:p,caption:'Speed trap',done:best>=p.goal,best,priority:4}))
  }
- for(const [i,[x,z]] of rampSpots.entries())points.push(makePoint({x,z},'ramp-'+i,'Schans · '+placeName(x,z),'radar',{caption:'Sprong',icon:'ramp',priority:3}))
+ for(const [i,[x,z]] of rampSpots.entries())points.push(makePoint({x,z},'ramp-'+i,'Ramp · '+placeName(x,z),'radar',{caption:'Jump',icon:'ramp',priority:3}))
  if(s.perks.tracker)for(const t of sim.explore.tapes){
-   if(!s.found.includes(t.id))points.push(makePoint(t,t.id,t.title,'tape',{caption:'Cassette · '+number(t.index+1),priority:14}))
+   if(!s.found.includes(t.id))points.push(makePoint(t,t.id,t.title,'tape',{caption:'Tape · '+number(t.index+1),priority:14}))
  }
  for(const [id,[x,z]] of Object.entries(sights)){
    const done=s.visited.includes(id)
-   points.push(makePoint({x,z},'area-'+id,districts[id],'area',{caption:done?'Ontdekt':'Te ontdekken',done,area:id}))
+   points.push(makePoint({x,z},'area-'+id,districts[id],'area',{caption:done?'Discovered':'Undiscovered',done,area:id}))
  }
  for(const p of points){
    p.dist=distance(sim.focus,p)
@@ -616,7 +616,7 @@ function labelPlaces(c,view,circles,blocked){
 function tipUnit(k,km){
  const lengths=km?[20,50,100,200,500,1000,2000,5000]:[30.48,60.96,152.4,402.336,804.672,1609.344,3218.688]
  const len=lengths.find(m=>m*k>58)||lengths.at(-1)
- return {width:len*k,text:km?len>=1000?len/1000+' km':len+' m':len<160?Math.round(len*3.28084)+' ft':(Math.round(len/1609.344*100)/100+' mi').replace('.',',')}
+ return {width:len*k,text:km?len>=1000?len/1000+' km':len+' m':len<160?Math.round(len*3.28084)+' ft':(Math.round(len/1609.344*100)/100+' mi')}
 }
 
 function drawScale(c,k,km,x,y){
@@ -633,8 +633,8 @@ function drawScale(c,k,km,x,y){
 }
 
 const controls=[
- ['plus','Inzoomen (+)'],['minus','Uitzoomen (−)'],
- ['focus','Mijn positie (spatie)'],['fit','Hele kaart (Home)']
+ ['plus','Zoom in (+)'],['minus','Zoom out (−)'],
+ ['focus','My location (Space)'],['fit','Full map (Home)']
 ]
 const tapButton=(action,icon,label,cls='')=>`<button type="button" class="${cls}" data-atlas="${action}" aria-label="${label}" title="${label}">${svg(icon)}</button>`
 const tapAction=(action,icon,label,primary=false)=>`<button type="button" class="ta-action${primary?' ta-primary':''}" data-atlas="${action}">${svg(icon)}<span>${label}</span></button>`
@@ -740,24 +740,24 @@ export class Atlas {
    this.view.k=0;this.keyboard=false
    const root=this.root=document.createElement('section')
    root.className='ta-map'
-   root.setAttribute('aria-label','Wereldkaart van Solara Bay')
+   root.setAttribute('aria-label','Solara Bay world map')
    root.innerHTML=`
-    <canvas class="ta-surface" aria-label="Kaart. Klik op een locatie om een routepunt te plaatsen." tabindex="-1"></canvas>
+    <canvas class="ta-surface" aria-label="Map. Click a location to set a waypoint." tabindex="-1"></canvas>
     <div class="ta-vignette"></div>
-    <div class="ta-brand"><i></i><h2>Kaart</h2><span>Solara Bay</span></div>
-    <button class="ta-exit" data-atlas="back"><kbd>Esc</kbd> Terug ${svg('close')}</button>
+    <div class="ta-brand"><i></i><h2>Map</h2><span>Solara Bay</span></div>
+    <button class="ta-exit" data-atlas="back"><kbd>Esc</kbd> Back ${svg('close')}</button>
     <div class="ta-left">
       <div class="ta-summary" aria-live="polite"></div>
       <label class="ta-find" hidden>${svg('search')}
-        <input type="search" aria-label="Zoek een locatie of opdracht" placeholder="Zoek een plek of opdracht" maxlength="70" autocomplete="off" spellcheck="false">
+        <input type="search" aria-label="Search for a place or mission" placeholder="Search places or missions" maxlength="70" autocomplete="off" spellcheck="false">
       </label>
-      <section class="ta-sheet" aria-label="Kaartlegenda"></section>
+      <section class="ta-sheet" aria-label="Map legend"></section>
     </div>
-    <nav class="ta-controls" aria-label="Kaartbediening">
+    <nav class="ta-controls" aria-label="Map controls">
      ${controls.map(([action,label])=>tapButton(action,action,label)).join('')}
     </nav>
-    <button type="button" class="ta-layer" data-atlas="toggle">${svg('list')}<span>Legenda</span></button>
-    <div class="ta-footer"><span>${svg('mouse')} Routepunt</span><span><kbd>WASD</kbd> Verschuiven</span><span><kbd>−</kbd> <kbd>+</kbd> Zoom</span><span><kbd>Spatie</kbd> Mijn positie</span><span><kbd>Enter</kbd> Kiezen</span><span><kbd>/</kbd> Zoeken</span></div>
+    <button type="button" class="ta-layer" data-atlas="toggle">${svg('list')}<span>Legend</span></button>
+    <div class="ta-footer"><span>${svg('mouse')} Waypoint</span><span><kbd>WASD</kbd> Pan</span><span><kbd>−</kbd> <kbd>+</kbd> Zoom</span><span><kbd>Space</kbd> My location</span><span><kbd>Enter</kbd> Select</span><span><kbd>/</kbd> Search</span></div>
     <div class="ta-tooltip" hidden></div>
     <div class="ta-map-message" role="status" hidden></div>`
    container.append(root)
@@ -924,7 +924,7 @@ export class Atlas {
  gpsPOI(){
    const p=this.sim.save.waypoint
    if(!p)return null
-   return {...p,id:'manual',key:'manual',name:'Eigen bestemming',caption:'Routepunt',icon:'pin',color:AQUA,priority:99,gps:true,dist:distance(p,this.sim.focus)}
+   return {...p,id:'manual',key:'manual',name:'Custom destination',caption:'Waypoint',icon:'pin',color:AQUA,priority:99,gps:true,dist:distance(p,this.sim.focus)}
  }
  activePOI(){
    const task=this.sim.jobs.task
@@ -1134,7 +1134,7 @@ export class Atlas {
    this.dirty=true
    this.root.classList.toggle('ta-expanded',show)
    this.toggle.setAttribute('aria-expanded',String(show))
-   this.toggle.innerHTML=show?svg('close')+'<span>Sluiten</span>':svg('list')+'<span>Legenda</span>'
+   this.toggle.innerHTML=show?svg('close')+'<span>Close</span>':svg('list')+'<span>Legend</span>'
  }
  panel(){
    this.dirty=true
@@ -1153,70 +1153,70 @@ export class Atlas {
      const route=near?'':tapAction('route','route','Route')
      if(p.gps){
        title=placeName(p.x,p.z)
-       meta=distanceText(sim.routeLeft,km)+' · Eigen route'
-       action=tapAction('resume','route','Volg route',true)+tapAction('clear','close','Wissen')
+       meta=distanceText(sim.routeLeft,km)+' · Custom route'
+       action=tapAction('resume','route','Follow route',true)+tapAction('clear','close','Clear')
      }else if(p.job){
        const j=p.job
        const record=s.jobs[j.id]
        if(p.active){
-         state='Huidige opdracht'
+         state='Current mission'
          copy=sim.jobs.stage.title
          if(current&&!s.waypoint)meta=placeName(p.x,p.z)+' · '+distanceText(sim.routeLeft,km)
-         action=tapAction('task','goal','Hervatten',true)
+         action=tapAction('task','goal','Resume',true)
        }else{
          const tags=[money(j.reward)]
          if(j.race)tags.unshift(distanceText(j.dist,km))
          if(j.key)tags.push(VEHICLES[j.key].name)
-         if(j.race&&record?.best)tags.push('Beste tijd '+fmtTime(record.best))
-         else if(record?.count)tags.push('Voltooid')
+         if(j.race&&record?.best)tags.push('Best time '+fmtTime(record.best))
+         else if(record?.count)tags.push('Completed')
          copy=tags.join(' · ')
-         action=tapAction('job',p.icon,'Opdracht',true)+route
+         action=tapAction('job',p.icon,'Mission',true)+route
        }
      }else if(p.place){
        const locked=!ready(sim,p.place)
-       if(locked)copy='Bezoek deze plek om de snelreis vrij te spelen.'
-       else if(!sim.canTravel)copy='Snelreizen kan na je opdracht of achtervolging.'
-       else action=tapAction('travel','travel','Snelreis',true)
+       if(locked)copy='Visit this location to unlock fast travel.'
+       else if(!sim.canTravel)copy='Fast travel is unavailable during missions and chases.'
+       else action=tapAction('travel','travel','Fast travel',true)
        action+=route
      }else{
-       if(p.site)copy='Doel '+speedText(p.site.goal,km)+(p.best?' · Record '+speedText(p.best,km):'')
-       if(p.service)copy='Gebruik '+keyLabel(sim.cfg.bindings?.use||'KeyE')+' bij de ingang.'
-       if(p.vehicle)copy='Stap in met '+keyLabel(sim.cfg.bindings?.enter||'KeyF')+'.'
+       if(p.site)copy='Target '+speedText(p.site.goal,km)+(p.best?' · Best '+speedText(p.best,km):'')
+       if(p.service)copy='Press '+keyLabel(sim.cfg.bindings?.use||'KeyE')+' at the entrance.'
+       if(p.vehicle)copy='Press '+keyLabel(sim.cfg.bindings?.enter||'KeyF')+' to get in.'
        if(p.area){
          meta=distanceText(p.dist,km)
-         copy=p.done?'Je hebt dit gebied al ontdekt.':'Blijf hier twee seconden om het gebied te ontdekken.'
-         if(p.area==='arc'||p.area==='deep')copy+=' Neem een boot of helikopter.'
+         copy=p.done?'You’ve discovered this area.':'Stay here for two seconds to discover this area.'
+         if(p.area==='arc'||p.area==='deep')copy+=' Take a boat or helicopter.'
        }
-       action=near?tapAction('resume','check','Ter plaatse',true):tapAction('route','route','Route instellen',true)
+       action=near?tapAction('resume','check','You’re here',true):tapAction('route','route','Set route',true)
      }
-     if(!action)action=tapAction('resume','check','Ter plaatse',true)
+     if(!action)action=tapAction('resume','check','You’re here',true)
    }else if(s.waypoint){
-     state='Eigen route';title=placeName(s.waypoint.x,s.waypoint.z)
+     state='Custom route';title=placeName(s.waypoint.x,s.waypoint.z)
      icon='pin';meta=distanceText(sim.routeLeft,km)
-     action=tapAction('objective','focus','Toon route')+tapAction('clear','close','Wissen')
+     action=tapAction('objective','focus','Show route')+tapAction('clear','close','Clear')
    }else if(job){
      tint=GOLD;icon='goal'
-     state='Huidige opdracht'
+     state='Current mission'
      title=job.title
      copy=sim.jobs.stage?.title||''
      if(goal)meta=distanceText(sim.routeLeft,km)
    }else{
-     state='Mijn positie';title=placeName(o.x,o.z)
+     state='My location';title=placeName(o.x,o.z)
      const road=sim.roads.nearest(o.x,o.z,30)
      copy=road?.e.name||''
-     meta=Object.keys(districts).filter(id=>s.visited.includes(id)).length+' / '+Object.keys(districts).length+' gebieden ontdekt'
+     meta=Object.keys(districts).filter(id=>s.visited.includes(id)).length+' / '+Object.keys(districts).length+' areas discovered'
    }
    this.summary.style.setProperty('--mark',tint)
    this.searchBox.hidden=this.filter!=='search'
    const drill=!chosen&&(goal||active)
    this.summary.innerHTML=`
      <div class="ta-overline">${svg(icon)} <span>${esc(state)}</span>${!chosen&&goal?`<b>${esc(meta)}</b>`:''}</div>
-     ${chosen?tapButton('dismiss','close','Selectie sluiten','ta-dismiss'):''}
+     ${chosen?tapButton('dismiss','close','Close selection','ta-dismiss'):''}
      <h3>${esc(title)}</h3>
      ${copy?`<p>${esc(copy)}</p>`:''}
      ${meta&&(chosen||!goal)?`<div class="ta-meta">${esc(meta)}</div>`:''}
      ${action?`<div class="ta-actions">${action}</div>`:''}
-     ${!chosen&&!action?`<button type="button" class="ta-cover" data-atlas="${drill?'objective':'focus'}" aria-label="${drill?'Bekijk de huidige opdracht':'Toon mijn positie'}"></button>`:''}`
+     ${!chosen&&!action?`<button type="button" class="ta-cover" data-atlas="${drill?'objective':'focus'}" aria-label="${drill?'View current mission':'Show my location'}"></button>`:''}`
    this.legend()
  }
  legend(){
@@ -1225,7 +1225,7 @@ export class Atlas {
    const group=groups[filter]
    const list=this.cluster||this.categoryMap[filter]
    const main=filter==='all'&&!this.cluster
-   const title=this.cluster?'In de buurt':main?'Legenda':filter==='search'?'Resultaten':group.title
+   const title=this.cluster?'Nearby':main?'Legend':filter==='search'?'Results':group.title
    let body=''
    if(main){
      body=categories.slice(1).map(g=>{
@@ -1249,8 +1249,8 @@ export class Atlas {
      if(!body){
        const locked=filter==='tape'&&!s.perks.tracker
        body=`<div class="ta-empty">${svg(locked?'lock':filter==='search'?'search':'check')}<p>${locked?
-         'Koop de cassetteradar in een winkel voor '+money(perks.tracker.price)+' om de overgebleven cassettes te zien.':
-         filter==='tape'?'Je hebt alle cassettes gevonden.':filter==='search'?'Geen locaties gevonden. Probeer een andere naam.':'Hier is nu niets beschikbaar.'}</p>${locked?tapAction('shop','shop','Winkels tonen'):''}</div>`
+         'Buy the '+esc(perks.tracker.label)+' at a shop for '+money(perks.tracker.price)+' to reveal the remaining tapes.':
+         filter==='tape'?'You’ve found every tape.':filter==='search'?'No matches. Try a different name.':'Nothing available here yet.'}</p>${locked?tapAction('shop','shop','Show shops'):''}</div>`
      }
    }
    const old=this.sheet.querySelector('.ta-scroll')
@@ -1258,12 +1258,12 @@ export class Atlas {
    this.sheet.innerHTML=`
      <div class="ta-strip">
        <strong>${title}</strong>
-       ${main?tapButton('search','search','Zoeken (/)','ta-search'):''}
-       ${main?`<span class="ta-switch"><button type="button" data-atlas="prev-category" aria-label="Vorige categorie"><kbd>Q</kbd></button><button type="button" data-atlas="next-category" aria-label="Volgende categorie"><kbd>E</kbd></button></span>`:
-          `<button type="button" class="ta-return" data-atlas="legend">${svg('all')}Legenda</button>`}
+       ${main?tapButton('search','search','Search (/)','ta-search'):''}
+       ${main?`<span class="ta-switch"><button type="button" data-atlas="prev-category" aria-label="Previous category"><kbd>Q</kbd></button><button type="button" data-atlas="next-category" aria-label="Next category"><kbd>E</kbd></button></span>`:
+          `<button type="button" class="ta-return" data-atlas="legend">${svg('all')}Legend</button>`}
      </div>
      <div class="ta-scroll" data-group="${title}">${body}</div>
-     ${main?'':`<div class="ta-browse"><span>${list.length} ${list.length===1?'locatie':'locaties'}</span><span><kbd>[</kbd> <kbd>]</kbd> Kiezen</span></div>`}`
+     ${main?'':`<div class="ta-browse"><span>${list.length} ${list.length===1?'place':'places'}</span><span><kbd>[</kbd> <kbd>]</kbd> Select</span></div>`}`
    const scroll=this.sheet.querySelector('.ta-scroll')
    scroll.scrollTop=keep
    const item=scroll.querySelector('.ta-on')
@@ -1323,8 +1323,8 @@ export class Atlas {
  }
  plot(p,resume){
    const sim=this.sim
-   if(!pointInMap(p)){this.hint('Kies een plek binnen de stippellijn.');return}
-   if(distance(p,sim.focus)<14){this.hint('Je bent al op deze plek.');return}
+   if(!pointInMap(p)){this.hint('Pick a spot inside the dotted line.');return}
+   if(distance(p,sim.focus)<14){this.hint('You’re already here.');return}
    sim.setWaypoint(p.x,p.z)
    sim.saveNow()
    this.sound('confirm')
@@ -1343,7 +1343,7 @@ export class Atlas {
    this.highlight=null;this.cluster=null
    this.panel();this.queue()
    this.sound('back')
-   if(sim.jobs.marker)this.hint('Route naar je opdracht hersteld.')
+   if(sim.jobs.marker)this.hint('Mission route restored.')
  }
  command(action,id){
    const sim=this.sim,p=this.highlight
@@ -1359,7 +1359,7 @@ export class Atlas {
        if(p?.place&&ready(sim,p.place)&&sim.canTravel&&sim.travel(p.place)){
          this.sound('confirm');this.actions.resume()
        }else if(p?.place){
-         this.hint(!ready(sim,p.place)?'Bezoek deze plek eerst.':'Rond de opdracht of achtervolging eerst af.')
+         this.hint(!ready(sim,p.place)?'Visit this location first.':'Finish your mission or lose the police first.')
        }
        return
      case 'category':this.category(id);return

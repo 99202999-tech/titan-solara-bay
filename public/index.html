@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="nl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070e1c">
-  <meta name="description" content="TITAN · Solara Bay. Scheur langs de kust, ontdek de eilanden en bouw je eigen wagenpark in deze 3D-openwereldgame.">
+  <meta name="description" content="TITAN · Solara Bay. Cruise the coast, explore the islands and build your dream garage in this open-world 3D game.">
   <title>TITAN · Solara Bay</title>
   <link rel="icon" type="image/svg+xml" href="./art/icon.svg">
   <link rel="preload" href="./art/solara.webp" as="image" fetchpriority="high">
@@ -15,9 +15,9 @@
 </head>
 <body>
   <main id="game">
-    <canvas id="scene" aria-label="3D-wereld van Solara Bay" tabindex="-1"></canvas>
+    <canvas id="scene" aria-label="Solara Bay in 3D" tabindex="-1"></canvas>
     <div id="hud" hidden></div>
-    <section id="home" aria-label="Hoofdmenu">
+    <section id="home" aria-label="Main menu">
       <div class="art"></div><div class="haze"></div><div id="dust"></div>
       <div class="home-stack">
         <h1 class="logo" aria-label="TITAN · Solara Bay">
@@ -38,18 +38,18 @@
           </svg>
           <span>Solara Bay</span>
         </h1>
-        <nav id="main-nav" class="game-nav" aria-label="Hoofdmenu"></nav>
+        <nav id="main-nav" class="game-nav" aria-label="Main menu"></nav>
       </div>
       <div class="quick-tools">
-        <button id="sound" class="icon-key" aria-label="Geluid aan of uit"></button>
-        <button id="fullscreen" class="icon-key" aria-label="Volledig scherm" title="Volledig scherm"></button>
+        <button id="sound" class="icon-key" aria-label="Toggle sound"></button>
+        <button id="fullscreen" class="icon-key" aria-label="Fullscreen" title="Fullscreen"></button>
       </div>
       <div class="home-bottom">
         <div class="key-hints" id="home-keys">
-          <span><kbd>↑</kbd> <kbd>↓</kbd> Kiezen</span>
-          <span><kbd>Enter</kbd> Bevestigen</span>
+          <span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span>
+          <span><kbd>Enter</kbd> Select</span>
         </div>
-        <button class="now" id="music" title="Muziek aan of uit" aria-label="Muziek aan of uit">
+        <button class="now" id="music" title="Toggle music" aria-label="Toggle music">
            <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
            <span class="track"><strong>Solara FM</strong><small>Golden Hour <b>·</b> Mira Vale</small></span>
         </button>
@@ -57,13 +57,13 @@
     </section>
     <section id="panel" hidden></section>
     <section id="loading" hidden>
-      <div class="load-inner"><div class="load-city">Solara Bay</div><h2 id="load-status">Wereld laden</h2>
+      <div class="load-inner"><div class="load-city">Solara Bay</div><h2 id="load-status">Loading world</h2>
       <div class="bar"><i id="load-fill"></i></div><p id="load-tip"></p></div>
     </section>
     <div id="toasts" aria-live="polite"></div>
     <div id="dialogs" hidden></div>
   </main>
-  <noscript>Schakel JavaScript in om TITAN te spelen.</noscript>
+  <noscript>Enable JavaScript to play TITAN.</noscript>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

@@ -5,12 +5,12 @@ import {icon} from './icons.js'
 // Only the arcade's final scores and wins persist. A radio lock is handed
 // straight to the current mission and never pays a cabinet prize.
 const names = ['turbo', 'lumen']
-const scores = new Intl.NumberFormat('nl-NL')
+const scores = new Intl.NumberFormat('en-US')
 const number = n => scores.format(Math.floor(n))
 const {sin,cos,abs,min,max,round,floor} = Math
 const hintKey = label => '<kbd>'+label+'</kbd>'
 const button = (cmd,body,extra='') => '<button type="button" class="sarc-btn '+extra+'" data-ta="'+cmd+'">'+body+'</button>'
-const backButton = (cmd='back',label='Terug') => button(cmd,hintKey('Esc')+'<span>'+label+'</span>','sarc-back')
+const backButton = (cmd='back',label='Back') => button(cmd,hintKey('Esc')+'<span>'+label+'</span>','sarc-back')
 const pulseIcon = '<svg aria-hidden="true" viewBox="0 0 42 32" width="42" height="32"><path d="M2 14v4m6-10v16M15 4v24M22 1v30M29 6v20m6-15v10m5-7v4" stroke="currentColor" stroke-width="3"/></svg>'
 const logo = '<span class="sarc-logo"><b>Arcade</b><i>Solara</i></span>'
 function title(key) {
@@ -87,7 +87,7 @@ class Turbo {
   ignite() {
     if(this.finished||this.boost>0)return
     if(this.gems<3) {
-      this.label('Verzamel nog '+(3-this.gems)+' '+(this.gems===2?'bliksemschicht':'bliksemschichten'))
+      this.label('Collect '+(3-this.gems)+' more '+(this.gems===2?'bolt':'bolts'))
       return
     }
     this.boost=3.65; this.gems=0
@@ -131,7 +131,7 @@ class Turbo {
           o.taken=true
           const ready=this.gems===2
           this.gems=min(3,this.gems+1)
-          if(ready&&this.boost===0)this.label('Turbo klaar')
+          if(ready&&this.boost===0)this.label('Turbo ready')
           this.sound(ready?'checkpoint':'tick')
         }else this.streak=0
       } else if(gap<.55) {
@@ -142,7 +142,7 @@ class Turbo {
         }else if(!this.hit) {
           this.hit=1.84; this.lives--; this.streak=0
           this.burst={at:this.clock,lane:o.lane,points:0,col:rose}
-          this.label(this.lives===1?'Laatste kans':'Schade!',.72)
+          this.label(this.lives===1?'Last life':'Crash!',.72)
           this.sound('back')
           if(!this.lives){this.finished=true;return}
         }
@@ -258,7 +258,7 @@ class Receiver {
     this.sound=sound
     this.count=this.errors=this.sweep=this.hold=this.feedback=this.cooldown=this.idle=0
     this.held=this.assist=false
-    this.text='Zoek de puls'
+    this.text='Find the pulse'
   }
   get pos(){return 1-abs(1-mod(this.sweep,2))}
   get width(){return min(.235,.123+this.errors*.031+max(this.idle-5,0)*.021)}
@@ -271,7 +271,7 @@ class Receiver {
     if(this.ready)this.lock()
     else {
       this.errors++;this.cooldown=.34
-      this.text=mod(this.sweep,1)<.5?'Te vroeg':'Te laat'
+      this.text=mod(this.sweep,1)<.5?'Too early':'Too late'
       this.sound('tick')
     }
   }
@@ -282,7 +282,7 @@ class Receiver {
     this.feedback=this.done?.81:.38
     this.cooldown=0;this.idle=0
     this.sweep=floor(this.sweep)+.5
-    this.text=this.done?'Verbonden':this.held&&this.hold<.3&& !this.assist?'Raak!':'Vastgezet'
+    this.text=this.done?'Connected':this.held&&this.hold<.3&& !this.assist?'Hit!':'Locked'
     this.sound(this.done?'confirm':'checkpoint')
   }
   step(dt) {
@@ -302,7 +302,7 @@ class Receiver {
     }
     if(!was&&this.ready)this.sound('tick')
     this.cooldown=max(0,this.cooldown-dt)
-    if(this.cooldown===0)this.text=this.ready?'Nu!':this.assist||this.hold>.42?'Afstemmen…':this.idle>5?'Houd vast voor hulp':'Wacht op de puls'
+    if(this.cooldown===0)this.text=this.ready?'Now!':this.assist||this.hold>.42?'Tuning…':this.idle>5?'Hold for help':'Wait for the pulse'
   }
 }
 
@@ -810,10 +810,10 @@ const steering={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1}
 const directions={ArrowUp:0,KeyW:0,ArrowRight:1,KeyD:1,ArrowDown:2,KeyS:2,ArrowLeft:3,KeyA:3}
 const confirmKeys=['Enter','NumpadEnter','Space','KeyE']
 const controls=new Set([...Object.keys(directions),...confirmKeys,'KeyP','Escape','KeyH','KeyQ','KeyZ','KeyR','KeyT','Backspace'])
-const directionNames=['noord','oost','zuid','west']
-const stampLabel=(game,pro)=>'<span class="sarc-chip">'+(game==='turbo'?'Kustrace':'Lichtpuzzel')+(pro?' · Pro':'')+'</span>'
+const directionNames=['north','east','south','west']
+const stampLabel=(game,pro)=>'<span class="sarc-chip">'+(game==='turbo'?'Coastal race':'Light puzzle')+(pro?' · Pro':'')+'</span>'
 const surface=(kind,extra='')=>'<canvas class="sarc-art" data-canvas="'+kind+'" '+extra+' aria-hidden="true"></canvas>'
-const replayHeader=()=>'<header class="sarc-bar">'+logo+backButton('lounge','Spellen')+'</header>'
+const replayHeader=()=>'<header class="sarc-bar">'+logo+backButton('lounge','Games')+'</header>'
 const stepLine=(control,label)=>'<p><span>'+control+'</span><span>'+label+'</span></p>'
 
 function glyph(mask,source) {
@@ -845,7 +845,7 @@ export class Arcade {
     this.reduced=!!(this.sim.cfg?.reduced||matchMedia('(prefers-reduced-motion: reduce)').matches)
     const root=this.root=document.createElement('section')
     root.className='sarc-root'
-    root.setAttribute('aria-label',game==='tune'?'Radio-ontvanger':'Solara Arcade')
+    root.setAttribute('aria-label',game==='tune'?'Radio receiver':'Solara Arcade')
     root.tabIndex=-1
     container.replaceChildren(root)
     const signal=(this.abort=new AbortController()).signal
@@ -976,20 +976,20 @@ export class Arcade {
   lounge() {
     this.run=this.receiver=this.board=this.cells=null
     const wins=this.sim.save.stats.arcade
-    const goal=wins>=3?number(wins)+' gewonnen':wins+' / 3 gewonnen'
+    const goal=wins>=3?number(wins)+' wins':wins+' / 3 wins'
     const cards=names.map((key,i)=>{
       const record=this.best(key)
       return '<button type="button" class="sarc-card" data-ta="'+key+'" data-card="'+i+'">'+
         '<span class="sarc-panel"><span class="sarc-cart">'+surface(i?'preview-lumen':'preview-road')+title(key)+'</span>'+
-        '<span class="sarc-record"><strong>'+icon(i?'sun':'car')+(i?'Lichtpuzzel':'Kustrace')+'</strong>'+
-        '<span>'+icon('trophy')+' Record <b>'+number(record)+'</b></span></span></span>'+
-        '<span class="sarc-play">'+icon('play')+' Spelen</span></button>'
+        '<span class="sarc-record"><strong>'+icon(i?'sun':'car')+(i?'Light puzzle':'Coastal race')+'</strong>'+
+        '<span>'+icon('trophy')+' Best <b>'+number(record)+'</b></span></span></span>'+
+        '<span class="sarc-play">'+icon('play')+' Play</span></button>'
     }).join('')
     this.mount('lounge',
       surface('lounge')+'<div class="sarc-shade"></div>'+
-      '<header class="sarc-bar"><div class="sarc-wins">'+icon('trophy')+'<span>'+goal+'</span></div>'+backButton('back','Sluiten')+'</header>'+
+      '<header class="sarc-bar"><div class="sarc-wins">'+icon('trophy')+'<span>'+goal+'</span></div>'+backButton('back','Close')+'</header>'+
       '<div class="sarc-hall"><h2>'+logo+'</h2><div class="sarc-cards">'+cards+'</div></div>'+
-      '<div class="sarc-foot"><span>'+hintKey('A')+hintKey('D')+' Kiezen</span><span>'+hintKey('Enter')+' Spelen</span></div>')
+      '<div class="sarc-foot"><span>'+hintKey('A')+hintKey('D')+' Select</span><span>'+hintKey('Enter')+' Play</span></div>')
     this.select(this.selected,false)
   }
   select(i,audio=true) {
@@ -1005,25 +1005,25 @@ export class Arcade {
     const pro=!!this.sim.save.stats.arcade
     if(!pro)this.pro=false
     const copy=race?
-      '<p class="sarc-lead">Haal de finish in drie etappes. Na drie botsingen lig je eruit.</p>'+
+      '<p class="sarc-lead">Race through three stages. Three crashes and you’re out.</p>'+
       '<div class="sarc-lines">'+
-        stepLine(hintKey('A')+hintKey('D'),'Wissel van rijstrook of tik links en rechts.')+
-        stepLine(icon('spark'),'Pak drie bliksemschichten om op te laden.')+
-        stepLine(hintKey('Spatie'),'Zet de turbo aan en breek door het verkeer.')+'</div>':
-      '<p class="sarc-lead">Verbind alle tegels met de zon. Herstel drie netwerken zonder tijdslimiet.</p>'+
+        stepLine(hintKey('A')+hintKey('D'),'Switch lanes. On touchscreens, tap either side.')+
+        stepLine(icon('spark'),'Collect three lightning bolts to charge your turbo.')+
+        stepLine(hintKey('Space'),'Use turbo to blast through traffic.')+'</div>':
+      '<p class="sarc-lead">Connect every tile to the sun. Solve three grids at your own pace.</p>'+
       '<div class="sarc-lines">'+
-        stepLine(icon('sun'),'Tik op een tegel om hem te draaien.')+
-        stepLine(hintKey('WASD'),'Kies een tegel. Draai met spatie of Q.')+
-        stepLine(hintKey('H'),'Vraag een hint. Met minder zetten en hints scoor je hoger.')+'</div>'
+        stepLine(icon('sun'),'Tap a tile to rotate it.')+
+        stepLine(hintKey('WASD'),'Select a tile. Press Space or Q to rotate it.')+
+        stepLine(hintKey('H'),'Get a hint. Use fewer moves and hints to score higher.')+'</div>'
     this.mount('intro',
       surface(race?'preview-road':'preview-lumen')+'<div class="sarc-intro-shade"></div>'+replayHeader()+
       '<div class="sarc-intro"><h2>'+title(game)+'</h2>'+copy+
-      '<div class="sarc-row">'+button('start',icon('play')+' Starten '+hintKey('Enter'),'sarc-primary')+
+      '<div class="sarc-row">'+button('start',icon('play')+' Start '+hintKey('Enter'),'sarc-primary')+
         (pro?button('pro',hintKey('T')+'<span data-level></span>','sarc-level'):'')+'</div></div>')
     this.showLevel()
   }
   showLevel() {
-    announce(this.$('[data-level]'),this.pro?'Pro':'Normaal')
+    announce(this.$('[data-level]'),this.pro?'Pro':'Normal')
     this.$('[data-ta="pro"]')?.setAttribute('aria-pressed',String(this.pro))
   }
   start() {
@@ -1041,15 +1041,15 @@ export class Arcade {
       '<div class="sarc-racehud"><div class="sarc-points"><small>Score</small><strong data-score></strong><div class="sarc-shields">'+
       [0,1,2].map(()=>icon('shield')).join('')+'</div></div>'+
       '<div class="sarc-course"><span data-sector></span><i><b></b></i><small data-distance></small></div>'+
-      '<button class="sarc-btn sarc-pause" type="button" data-ta="pause" aria-label="Pauze">'+icon('pause')+'<span>Pauze</span></button></div>'+
+      '<button class="sarc-btn sarc-pause" type="button" data-ta="pause" aria-label="Pause">'+icon('pause')+'<span>Pause</span></button></div>'+
       '<div class="sarc-banner" aria-live="polite"></div>'+
-      '<div class="sarc-speed"><b data-speed>0</b> km/u</div>'+
+      '<div class="sarc-speed"><b data-speed>0</b> km/h</div>'+
       '<div class="sarc-chain">'+icon('spark')+'<b data-gems></b></div>'+
       '<div class="sarc-drive">'+
-      '<button class="sarc-control" type="button" data-ta="left" data-hold="left" aria-label="Rijstrook links">'+hintKey('A')+' Links</button>'+
-      '<button class="sarc-control sarc-boost" type="button" data-ta="boost"><span>'+icon('spark')+' Turbo '+hintKey('Spatie')+'</span>'+
+      '<button class="sarc-control" type="button" data-ta="left" data-hold="left" aria-label="Move left one lane">'+hintKey('A')+' Left</button>'+
+      '<button class="sarc-control sarc-boost" type="button" data-ta="boost"><span>'+icon('spark')+' Turbo '+hintKey('Space')+'</span>'+
       '<span class="sarc-battery"><i></i><i></i><i></i></span></button>'+
-      '<button class="sarc-control" type="button" data-ta="right" data-hold="right" aria-label="Rijstrook rechts">Rechts '+hintKey('D')+'</button></div>')
+      '<button class="sarc-control" type="button" data-ta="right" data-hold="right" aria-label="Move right one lane">Right '+hintKey('D')+'</button></div>')
     this.art=this.$('canvas[data-canvas="road"]')
     this.raceHUD()
   }
@@ -1077,9 +1077,9 @@ export class Arcade {
     announce(this.$('[data-sector]'),(r.section+1)+' / 3 · '+stages[r.section].name)
     announce(this.$('[data-distance]'),number(distance-r.meters)+' m')
     announce(this.$('[data-speed]'),this.countdown?0:round(r.speed*3.6))
-    announce(this.$('[data-gems]'),r.collected+' · '+r.streak+' op rij')
+    announce(this.$('[data-gems]'),r.collected+' · '+r.streak+' in a row')
     this.$('.sarc-course b').style.transform='scaleX('+r.meters/distance+')'
-    this.$('.sarc-shields').setAttribute('aria-label',r.lives+' levens')
+    this.$('.sarc-shields').setAttribute('aria-label',r.lives+(r.lives===1?' life':' lives'))
     this.$('.sarc-shields').querySelectorAll('svg').forEach((e,i)=>e.classList.toggle('off',i>=r.lives))
     this.$('.sarc-boost').classList.toggle('on',r.gems>=3||r.boost>0)
     this.$('.sarc-battery').querySelectorAll('i').forEach((e,i)=>e.classList.toggle('full',r.boost?r.boost*3/3.65>i:r.gems>i))
@@ -1094,15 +1094,15 @@ export class Arcade {
     const buttons=b.cells.map((v,i)=>'<button type="button" class="sarc-cell" data-ta="turn" data-cell="'+i+'"></button>').join('')
     this.mount('lumen',
       surface('lumen')+'<div class="sarc-deep"></div>'+
-      '<header class="sarc-bar">'+stampLabel('lumen',this.pro)+backButton('pause','Pauze')+'</header>'+
+      '<header class="sarc-bar">'+stampLabel('lumen',this.pro)+backButton('pause','Pause')+'</header>'+
       '<div class="sarc-puzzle"><div class="sarc-instructions"><h2>'+title('lumen')+'</h2>'+
-      '<p>Draai de tegels tot alle lijnen licht krijgen van de zon.</p>'+
-      '<div class="sarc-panelstats"><div><small>Netwerk</small><b>'+(this.level+1)+' / 3</b></div>'+
-      '<div><small>Verbonden</small><b data-wired></b></div><div><small>Score</small><b data-price></b></div></div>'+
+      '<p>Rotate the tiles until the sun lights up every line.</p>'+
+      '<div class="sarc-panelstats"><div><small>Grid</small><b>'+(this.level+1)+' / 3</b></div>'+
+      '<div><small>Connected</small><b data-wired></b></div><div><small>Score</small><b data-price></b></div></div>'+
       '<div class="sarc-puzzletip" aria-live="polite"></div>'+
-      '<div class="sarc-row">'+button('undo',hintKey('Z')+' Terugzetten')+button('hint',hintKey('H')+' Hint')+'</div>'+
-      '</div><div class="sarc-square"><div class="sarc-board" style="--cells:'+b.n+'" aria-label="Tegelveld">'+buttons+'</div></div></div>'+
-      '<div class="sarc-foot"><span>'+hintKey('WASD')+' Kiezen</span><span>'+hintKey('Spatie')+' Draaien</span><span>'+hintKey('Q')+' Linksom</span></div>')
+      '<div class="sarc-row">'+button('undo',hintKey('Z')+' Undo')+button('hint',hintKey('H')+' Hint')+'</div>'+
+      '</div><div class="sarc-square"><div class="sarc-board" style="--cells:'+b.n+'" aria-label="Tile grid">'+buttons+'</div></div></div>'+
+      '<div class="sarc-foot"><span>'+hintKey('WASD')+' Select</span><span>'+hintKey('Space')+' Rotate</span><span>'+hintKey('Q')+' Rotate left</span></div>')
     this.cells=[...this.root.querySelectorAll('.sarc-cell')]
     this.showBoard()
   }
@@ -1123,7 +1123,7 @@ export class Arcade {
     this.cells.forEach((el,i)=>{
       const mask=b.cells[i],lit=b.powered.has(i),source=i===b.source
       const dirs=directionNames.filter((v,j)=>mask&ports[j])
-      const name='Tegel '+(floor(i/b.n)+1)+', '+(i%b.n+1)
+      const name='Tile '+(floor(i/b.n)+1)+', '+(i%b.n+1)
       if(el.dataset.mask!==String(mask)){
         el.dataset.mask=mask
         el.innerHTML=glyph(mask,source)
@@ -1133,20 +1133,20 @@ export class Arcade {
       el.classList.toggle('origin',source)
       el.classList.toggle('tip',i===b.hint)
       el.tabIndex=i===b.cursor?0:-1
-      el.setAttribute('aria-label',name+(source?' · zon':lit?' · verbonden':' · zonder stroom')+' · '+dirs.join(', '))
+      el.setAttribute('aria-label',name+(source?' · sun':lit?' · connected':' · unpowered')+' · '+dirs.join(', '))
     })
     this.$('[data-ta="undo"]').disabled=!b.undoStack.length
     announce(this.$('[data-wired]'),b.powered.size+' / '+b.cells.length)
     announce(this.$('[data-price]'),number(this.score+b.score))
     const count=b.hint>=0?turns(b.cells[b.hint],b.goal[b.hint]):0
-    const txt=count?'Draai de gele tegel '+count+'× rechtsom.':message||b.moves+' '+(b.moves===1?'zet':'zetten')+' · '+b.hints+' '+(b.hints===1?'hint':'hints')
+    const txt=count?'Turn the yellow tile clockwise '+['','once','twice','three times'][count]+'.':message||b.moves+' '+(b.moves===1?'move':'moves')+' · '+b.hints+' '+(b.hints===1?'hint':'hints')
     announce(this.$('.sarc-puzzletip'),txt)
   }
   rotate(i,reverse=false) {
     const b=this.board
     b.cursor=i
     if(!b.spin(i,reverse)){
-      this.showBoard(i===b.source?'De zon staat vast.':'Dit kruispunt staat vast.')
+      this.showBoard(i===b.source?'The sun is fixed.':'This junction is fixed.')
       return
     }
     this.showBoard()
@@ -1160,9 +1160,9 @@ export class Arcade {
     if(this.level===2)this.finish(true,this.score)
     else {
       this.sound('checkpoint')
-      this.dialog('next','Netwerk hersteld',
-        'Alle '+b.cells.length+' tegels branden. Je krijgt '+number(b.score)+' punten.',
-        button('next','Volgende '+hintKey('Enter'),'sarc-primary'))
+      this.dialog('next','Grid restored',
+        'All '+b.cells.length+' tiles are lit. You earned '+number(b.score)+' points.',
+        button('next','Next '+hintKey('Enter'),'sarc-primary'))
     }
   }
   tune() {
@@ -1171,18 +1171,18 @@ export class Arcade {
       surface('tune')+'<div class="sarc-shade"></div>'+
       '<header class="sarc-bar"><div class="sarc-fm">'+pulseIcon+'Solara FM</div>'+backButton()+'</header>'+
       '<div class="sarc-receive"><h2 data-song></h2>'+
-      '<p>Tik drie keer op de maat, telkens als de naald in het verlichte vak staat.</p>'+
+      '<p>Tap as the needle crosses the lit zone. Hit the beat three times.</p>'+
       '<div class="sarc-stereo"><div class="sarc-stereohead">'+
       '<div class="sarc-frequency"><span data-frequency></span><small>MHz</small></div>'+
       '<div class="sarc-stations"><span class="sarc-locks"><i></i><i></i><i></i></span><strong aria-live="polite" data-locks></strong></div></div>'+
-      '<button class="sarc-scope" data-ta="lock" data-hold="lock" type="button" aria-label="Signaal vastzetten">'+
+      '<button class="sarc-scope" data-ta="lock" data-hold="lock" type="button" aria-label="Lock signal">'+
       surface('receiver')+'<strong data-timing></strong></button>'+
       '<div class="sarc-module"><div class="sarc-grille"></div>'+
-      '<button class="sarc-dial" data-ta="lock" data-hold="lock" type="button">'+hintKey('Spatie')+'<span>Afstemmen</span></button>'+
+      '<button class="sarc-dial" data-ta="lock" data-hold="lock" type="button">'+hintKey('Space')+'<span>Tune</span></button>'+
       '<div class="sarc-grille"></div></div></div>'+
-      '<div class="sarc-tunehelp"><span>Houd ingedrukt voor hulp</span>'+button('assist',hintKey('H')+'<span>Automatisch</span>','sarc-assist')+'</div></div>')
+      '<div class="sarc-tunehelp"><span>Hold for help</span>'+button('assist',hintKey('H')+'<span>Auto</span>','sarc-assist')+'</div></div>')
     this.art=this.$('canvas[data-canvas="receiver"]')
-    announce(this.$('[data-song]'),this.sim.jobs?.stage?.title||'Stem de ontvanger af')
+    announce(this.$('[data-song]'),this.sim.jobs?.stage?.title||'Tune the radio')
     this.tuneHUD()
   }
   updateTune(dt) {
@@ -1195,12 +1195,12 @@ export class Arcade {
     const r=this.receiver
     drawing(this.art,'receiver',r,this.clock,this.reduced)
     announce(this.$('[data-timing]'),r.text)
-    announce(this.$('[data-frequency]'),(r.frequency+(r.pos-.5)*2).toFixed(1).replace('.',','))
+    announce(this.$('[data-frequency]'),(r.frequency+(r.pos-.5)*2).toFixed(1))
     announce(this.$('[data-locks]'),r.count+' / 3')
     const assist=this.$('.sarc-assist')
     assist.classList.toggle('on',r.assist)
     assist.setAttribute('aria-pressed',String(r.assist))
-    announce(assist.querySelector('span'),r.assist?'Handmatig':'Automatisch')
+    announce(assist.querySelector('span'),r.assist?'Manual':'Auto')
     this.$('.sarc-stereo').classList.toggle('sync',r.ready||r.feedback>0)
     this.$('.sarc-dial').classList.toggle('held',r.held)
     this.$('.sarc-locks').querySelectorAll('i').forEach((e,i)=>e.classList.toggle('on',r.count>i))
@@ -1220,9 +1220,9 @@ export class Arcade {
   }
   pause() {
     if(this.overlay||!this.root)return
-    this.dialog('pause','Pauze',
-      'Als je naar de spellen teruggaat, vervalt deze ronde.',
-      button('resume',icon('play')+' Verder '+hintKey('Enter'),'sarc-primary')+button('lounge','Spellen'))
+    this.dialog('pause','Paused',
+      'Going back to the games menu ends this round.',
+      button('resume',icon('play')+' Resume '+hintKey('Enter'),'sarc-primary')+button('lounge','Games'))
   }
   resume() {
     if(this.overlay!=='pause')return
@@ -1246,14 +1246,14 @@ export class Arcade {
     if(record||win)this.sim.saveNow?.()
     this.sound(win?record?'record':'complete':'fail')
     const data=id==='turbo'?
-      number(this.run.meters)+' m · '+this.run.collected+(this.run.collected===1?' bliksemschicht':' bliksemschichten')+' · '+this.run.chain+' op rij':
-      number(this.moves)+' zetten · '+this.totalHints+' '+(this.totalHints===1?'hint':'hints')
-    const award=win?'<span class="sarc-award">+$ '+number(cash)+' · +'+xp+' XP</span>':''
-    const pro=win&&s.stats.arcade===1?'<p>De prostand is vrijgespeeld.</p>':''
-    this.dialog('finish',win?id==='turbo'?'Finish!':'Alle lichten aan!':'Uit de race',
+      number(this.run.meters)+' m · '+this.run.collected+(this.run.collected===1?' bolt':' bolts')+' · '+this.run.chain+' in a row':
+      number(this.moves)+' moves · '+this.totalHints+' '+(this.totalHints===1?'hint':'hints')
+    const award=win?'<span class="sarc-award">+$'+number(cash)+' · +'+xp+' XP</span>':''
+    const pro=win&&s.stats.arcade===1?'<p>Pro mode unlocked.</p>':''
+    this.dialog('finish',win?id==='turbo'?'Race complete!':'All lit up!':'Race over',
       '<strong class="sarc-total">'+number(result)+'</strong><p>'+data+'</p>'+award+pro,
-      button('again','Opnieuw '+hintKey('Enter'),'sarc-primary')+button('lounge','Spellen '+hintKey('Esc')),
-      record?icon('trophy')+' Nieuw record':'Record · '+number(best))
+      button('again','Play again '+hintKey('Enter'),'sarc-primary')+button('lounge','Games '+hintKey('Esc')),
+      record?icon('trophy')+' New high score':'Best · '+number(best))
   }
   handle(action,element) {
     switch(action) {

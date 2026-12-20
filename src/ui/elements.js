@@ -7,9 +7,9 @@ export function esc(s=''){
 }
 export const pad=(n,l=2)=>String(Math.floor(n)).padStart(l,'0')
 export const prettyClock=h=>pad(h%24)+':'+pad((h%1)*60)
-export const playTime=s=>s>=3600?Math.floor(s/3600)+' u '+pad(s/60%60)+' min':Math.floor(s/60)+' min '+pad(s%60)+' s'
-export const fmtDist=(d,cfg)=>cfg.km?fmtDistance(d):d>305?(d/1609.344).toFixed(2).replace('.',',')+' mi':Math.round(d*3.28084)+' ft'
-export const speedUnit=cfg=>cfg.km?'km/u':'mph'
+export const playTime=s=>s>=3600?Math.floor(s/3600)+' h '+pad(s/60%60)+' min':Math.floor(s/60)+' min '+pad(s%60)+' s'
+export const fmtDist=(d,cfg)=>cfg.km?fmtDistance(d):d>305?(d/1609.344).toFixed(2)+' mi':Math.round(d*3.28084)+' ft'
+export const speedUnit=cfg=>cfg.km?'km/h':'mph'
 export const speed=(v,cfg)=>Math.round(v*(cfg.km?1:.621371))
 export const key=(a,cfg)=>'<kbd>'+esc(keyLabel(cfg.bindings[a]||a))+'</kbd>'
 export const hex=c=>'#'+c.toString(16).padStart(6,'0')

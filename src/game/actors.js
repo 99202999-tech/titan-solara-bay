@@ -617,7 +617,7 @@ export class Population {
           p.escape=obj.dir+direction*PI*.5
        }
        if(p.hitLock<=0&&Math.abs(obj.speed)>5&&clearance(p,obj)<.42){
-          p.hitLock=4;sim.wanted.add(1.1,'Gevaar op straat')
+          p.hitLock=4;sim.wanted.add(1.1,'Reckless driving')
           sim.emit('sfx','horn');threat=true
        }
      }
@@ -777,7 +777,7 @@ export class Pursuit {
    report.vx=p.vx;report.vz=p.vz;report.speed=p.speed
    report.time=this.sim.time
  }
- add(amount,reason='Achtervolging',force=false){
+ add(amount,reason='Pursuit',force=false){
    const sim=this.sim
    if(!sim.rules.police||!(amount>0))return
    if(!force&&(sim.jobs.task?.id==='story-0'||this.cooldown>0||this.crimeLock>0))return
@@ -788,7 +788,7 @@ export class Pursuit {
    this.escape=0;this.alert=4.5;this.sighted(sim.focus)
    if(this.level>old){
      this.pressure=0;this.next=Math.min(this.next,.34)
-     sim.notify(reason+' · Politie '+this.level+'/5','red','shield')
+     sim.notify(reason+' · Wanted '+this.level+'/5','red','shield')
      sim.emit('sfx','siren')
      sim.save.stats.maxHeat=Math.max(sim.save.stats.maxHeat,this.level)
    }
@@ -801,7 +801,7 @@ export class Pursuit {
    this.units.length=0
    if(!quiet&&old>0){
      sim.save.stats.escapes++
-     sim.notify('Politie afgeschud','aqua','shield')
+     sim.notify('You lost the cops','aqua','shield')
      sim.emit('sfx','discover')
      sim.jobs?.escaped(old)
    }
@@ -968,14 +968,14 @@ export class Pursuit {
       this.distance=Math.min(this.distance,distance(v,sim.focus))
    }
    this.pressure=Math.max(0,this.pressure+dt*(tracking?1:-1.6))
-   if(this.level<5&&this.pressure>=27&&tracking)this.add(1,'Versterking opgeroepen')
+   if(this.level<5&&this.pressure>=27&&tracking)this.add(1,'Police backup called')
    this.capture=clamp(this.capture+dt*(this.nearby?.37:-.7))
    if(this.capture>=1){
       const fine=Math.min(sim.save.money,85+this.level*70)
       sim.save.money-=fine;sim.save.stats.caught++
       this.clear()
-      sim.jobs?.stop('Aangehouden door de politie')
-      sim.notify('Aangehouden · boete $ '+fine,'red','shield')
+      sim.jobs?.stop('Arrested by the police')
+      sim.notify('Busted · Fine $'+fine,'red','shield')
       sim.emit('sfx','fail');sim.recover(true)
       return
    }

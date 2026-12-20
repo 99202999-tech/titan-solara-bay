@@ -19,27 +19,29 @@ function help(p){
  const cfg=p.app.cfg
  const K=a=>key(a,cfg)
  const blocks=[
-  ['car','Onderweg',`Rijd met ${K('forward')} ${K('left')} ${K('back')} ${K('right')} of de pijltjestoetsen. Rem tot stilstand en houd de rem vast om achteruit te rijden. Gebruik ${K('jump')} voor een handrembocht en ${K('sprint')} voor nitro. Bij een stopdoel helpt de remhulp zolang je gas geeft.`],
-  ['user','Te voet',`Ga langzaam rijden en stap uit met ${K('enter')}. Met dezelfde toets stap je weer in. Je loopt in de richting van de camera. Houd ${K('sprint')} vast om te rennen en druk op ${K('jump')} om te springen. In diep water zwem je vanzelf. Loop door een open deur en gebruik ${K('use')} in het gebouw.`],
-  ['camera','Camera en foto’s',`Sleep met de linkermuisknop of klik rechts om de muis aan de camera te koppelen. Esc maakt de muis vrij. Scroll om te zoomen. Met ${K('camera')} wissel je tussen eerste en derde persoon. Gebruik ${K('photo')} voor de fotomodus. Beweeg de camera met de muis of je stuurtoetsen en maak een foto met ${K('jump')}.`],
-  ['spark','Helikopter en boot',`Houd ${K('use')} vast om op te stijgen en gebruik ${K('down')} om te dalen. Stuur met de gewone rijtoetsen. Rem met ${K('jump')} om stabiel boven een landingsplaats te hangen. Voor boten gebruik je de rijtoetsen. Je vindt ze bij de steigers. Vanuit de garage wordt een boot bij de dichtstbijzijnde aanlegplaats bezorgd.`],
-  ['flag','Opdrachten en routes',`Gebruik ${K('jobs')} voor het verhaal, races en klussen. Volg de gouden route. Een eigen bestemming op de kaart heeft voorrang en is turquoise. Verwijder haar via ${K('map')}. Stop je opdracht met ${K('cancel')}. Met ${K('reset')} herstel je een vastgelopen voertuig. In een race krijg je vier strafseconden.`],
-  ['shield','Politie',`Een verkeersvoertuig meenemen, een ernstige aanrijding of een snelheidscontrole kan een achtervolging starten. Blijf uit het zicht totdat de zoekbalk vol is. Agenten kijken bij je laatst bekende positie. Sta je omsingeld te lang stil, dan krijg je een boete.`],
-  ['money','Verdienen en ontdekken',`Ontdek wijken om snelreizen vrij te spelen. Voltooi opdrachten, zoek naar 64 cassettes en verbeter records. Roep een voertuig op of pas het aan via ${K('garage')}. In het snelmenu ${K('phone')} vind je onder meer kleding, prestaties, de speelhal en je fotoalbum. In de sandbox is alles gratis.`],
-  ['cube','Sandbox',`Start Sandbox in het hoofdmenu en druk op ${K('sandbox')}. Verander het weer, de tijd en het verkeer. Je hebt een aparte opslag en toegang tot alle voertuigen. Je voortgang in het verhaal blijft bewaard.`],
-  ['keyboard','Gamepad',`Gebruik een gamepad met de standaardindeling. De linker stick stuurt en de rechter stick kijkt rond. RT en LT geven gas en remmen. A springt of remt met de handrem, B stapt in en uit, X gebruikt en stijgt, LB daalt, RB sprint of geeft nitro. Y wisselt camera. De vierpuntsknop opent bovenaan opdrachten, rechts de garage, links de radio en onderaan het snelmenu.`]
+  ['car','Driving',`Use ${K('forward')} ${K('left')} ${K('back')} ${K('right')} or the arrow keys to drive. Hold the brake after stopping to reverse. Use ${K('jump')} for a handbrake turn and ${K('sprint')} for nitro. With brake assist on, hold the accelerator as you approach a marked stop.`],
+  ['user','Getting out and walking',`Press ${K('enter')} once to stop and get out. You can steer while braking. Press it again before stopping to cancel. To get back in, stand next to a door and press ${K('enter')}. Hold ${K('sprint')} to run and press ${K('jump')} to jump. You swim automatically in deep water. Walk through open doors and press ${K('use')} to interact.`],
+  ['camera','Camera and photos',`Drag to look around or right-click to lock the mouse. Press Esc to release it. Scroll to zoom. Press ${K('camera')} for first- or third-person view. Open photo mode with ${K('photo')}, frame your shot with the mouse or movement keys and press ${K('jump')} to take a picture.`],
+  ['spark','Flying and boating',`Hold ${K('use')} to climb and ${K('down')} to descend. Steer with the driving controls. Hold ${K('jump')} to brake and hover. Land before getting out. Boats use the driving controls too. Look for them at the docks or request one from the garage for delivery to the nearest dock.`],
+  ['flag','Missions and routes',`Press ${K('jobs')} for story missions, races and jobs. Follow the gold route. Your own turquoise waypoint takes priority. Open ${K('map')} to clear it. Press ${K('cancel')} to cancel a mission. Use ${K('reset')} to recover a stuck vehicle. Recovery adds four seconds to your race time.`],
+  ['shield','Police',`Taking a vehicle from traffic, a serious crash or speeding past a camera can trigger a pursuit. The police search your last known location. Stay out of sight until the search bar fills. If you stay still while surrounded, you’ll be fined.`],
+  ['money','Money and exploration',`Discover districts to unlock fast travel. Complete missions, find 64 cassettes and beat your records. Use ${K('garage')} to call or customize a vehicle. Press ${K('phone')} for outfits, achievements, the arcade and your photo album. Everything is free in Sandbox.`],
+  ['cube','Sandbox',`Select Sandbox from the main menu, then press ${K('sandbox')} to change the weather, time and traffic. Every vehicle is available. Sandbox has its own save, so your story progress stays intact.`],
+  ['volume','Subtitles',`Open Settings, then Audio. Turn subtitles on or off and choose English or Dutch. The menus stay in English.`],
+  ['keyboard','Gamepad',`Steer with the left stick and look with the right. RT accelerates and LT brakes. Press A to jump or use the handbrake, B to get in or out, X to interact or climb, LB to descend, RB to sprint or boost and Y to change camera. On the D-pad, press up for missions, right for the garage, left for radio and down for the quick menu.`],
+  ['cube','Touch controls',`Use the left stick to move and drag the view to look around. Tap F to get in or out and E to interact. Hold E to climb or ↓ to descend. Use ⬥ to jump or brake and » to sprint or boost. The top buttons open the map, quick menu, camera and pause screen.`]
  ]
  const content=blocks.map(([i,title,note])=>`<article class="guide"><h3>${icon(i)} ${title}</h3><p>${note}</p></article>`).join('')
- return p.layout('Handleiding','',`<div class="p-scroll profile"><div class="guides">${content}</div></div>`,'help',btn('keys','Toetsen aanpassen','keyboard'))
+ return p.layout('How to play','',`<div class="p-scroll profile"><div class="guides">${content}</div></div>`,'help',btn('keys','Key bindings','keyboard'))
 }
 function credits(p){
  const body=`<div class="p-scroll profile credits"><div class="credits-head">${badge}<span>Solara Bay</span></div>
- <div class="credits-grid"><section><h3>De wereld</h3><p>Solara Bay, zomer van 1989. Rijd van Playa Sol naar de radiotorens van Sierra Cobalto en ontdek wat er van de eerste piratenzender is overgebleven.</p>
- <h3>Productie</h3><p>TITAN is een originele browsergame, gemaakt met Codex. De wereld, personages, voertuigen, muziek en spelregels zijn voor dit project ontworpen. De illustratie van het hoofdmenu is met beeldgeneratie gemaakt.</p></section>
- <section><h3>Techniek</h3><p>WebGPU, WebGL 2, Web Audio en een afzonderlijke worker voor de wereld. Matrixberekeningen met gl-matrix. Lettertypen via Fontsource.</p>
- <h3>Licenties</h3><p><a target="_blank" rel="noopener" href="./gl-matrix-LICENSE.txt">gl-matrix</a> · ${['Barlow','Barlow Condensed','Yellowtail','Teko','Orbitron','Space Grotesk'].map(f=>`<a target="_blank" rel="noopener" href="./fonts/${f.toLowerCase().replaceAll(' ','-')}-LICENSE.txt">${f}</a>`).join(' · ')}</p>
+ <div class="credits-grid"><section><h3>The setting</h3><p>Solara Bay, summer 1989. Follow the signal from Playa Sol to the radio towers of Sierra Cobalto and discover what remains of the original pirate station.</p>
+ <h3>Production</h3><p>TITAN is an original browser game made with Codex. Its world, characters, vehicles, music and gameplay were created for Solara Bay. The main menu artwork was made with image generation.</p></section>
+ <section><h3>Technology</h3><p>WebGPU and WebGL 2 render the world. A dedicated worker builds the scenery. TITAN uses Web Audio, gl-matrix for matrix operations and fonts from Fontsource. Blender was used to model in-game equipment.</p>
+ <h3>Licenses</h3><p><a target="_blank" rel="noopener" href="./gl-matrix-LICENSE.txt">gl-matrix</a> · ${['Barlow','Barlow Condensed','Yellowtail','Teko','Orbitron','Space Grotesk'].map(f=>`<a target="_blank" rel="noopener" href="./fonts/${f.toLowerCase().replaceAll(' ','-')}-LICENSE.txt">${f}</a>`).join(' · ')}</p>
  </section></div>
- <div class="p-actions"><a class="btn" href="./rapport/" target="_blank" rel="noopener">${icon('monitor')} Testverslag</a><a class="btn" href="./downloads/" target="_blank" rel="noopener">${icon('save')} Broncode</a>${btn('go:help','Handleiding','help')}</div>
+ <div class="p-actions"><a class="btn" href="./rapport/" target="_blank" rel="noopener">${icon('monitor')} Test report</a><a class="btn" href="./downloads/" target="_blank" rel="noopener">${icon('save')} Source code</a>${btn('go:help','How to play','help')}</div>
  </div>`
  return p.layout('Credits','',body,'credits','TITAN · Solara Bay')
 }
@@ -48,33 +50,33 @@ function pause(p){
  const rank=rankFor(s.xp),q=sim.jobs.live
  const area=placeName(o.x,o.z)
  const list=[
-   ['resume','play','Verder spelen'],['go:map','map','Kaart','map'],['go:jobs','flag','Opdrachten','jobs'],
-   ['go:garage','garage','Garage','garage'],['go:log','book','Logboek'],['go:quick','cube','Snelmenu','phone'],
-   ...(sim.sandbox?[['go:sandbox','sun','Sandbox','sandbox'],['go:convoy','user','Samen rijden']]:[]),
-   ['go:settings','settings','Instellingen'],['go:help','help','Handleiding'],['home','home','Hoofdmenu']
+   ['resume','play','Resume'],['go:map','map','Map','map'],['go:jobs','flag','Missions','jobs'],
+   ['go:garage','garage','Garage','garage'],['go:log','book','Logbook'],['go:quick','cube','Quick menu','phone'],
+   ...(sim.sandbox?[['go:sandbox','sun','Sandbox','sandbox'],['go:convoy','user','Convoy']]:[]),
+   ['go:settings','settings','Settings'],['go:help','help','How to play'],['home','home','Main menu']
  ]
  const nav=list.map(([act,i,label,k],index)=>`<button class="pause-item ${index===0?'resume':''}" data-act="${act}">${icon(i)}<span>${label}</span>${k?key(k,cfg):''}</button>`).join('')
  const body=`<div class="pause-layout"><div class="pause-nav p-scroll">${nav}</div>
-   <div class="pause-right p-scroll"><div class="pause-zone"><div class="p-sub">${sim.sandbox?'Sandbox':'Verhaal'} &nbsp; / &nbsp; Dag ${s.day} &nbsp; / &nbsp; ${prettyClock(sim.weather.hour)}</div>
-       <h2>${area}</h2><p>${sim.vehicle?VEHICLES[sim.vehicle.key].name:sim.player.swimming?'Zwemmen':'Te voet'} · ${playTime(sim.time)} gespeeld</p></div>
-     <div class="pause-box"><div class="p-h"><b>Niveau ${rank} &nbsp;·&nbsp; ${rankName(rank)}</b><span>${s.xp} / ${rank*rank*150} XP</span></div>
+   <div class="pause-right p-scroll"><div class="pause-zone"><div class="p-sub">${sim.sandbox?'Sandbox':'Story'} &nbsp; / &nbsp; Day ${s.day} &nbsp; / &nbsp; ${prettyClock(sim.weather.hour)}</div>
+       <h2>${area}</h2><p>${sim.vehicle?VEHICLES[sim.vehicle.key].name:sim.player.swimming?'Swimming':'On foot'} · ${playTime(sim.time)} played</p></div>
+     <div class="pause-box"><div class="p-h"><b>Level ${rank} &nbsp;·&nbsp; ${rankName(rank)}</b><span>${s.xp} / ${rank*rank*150} XP</span></div>
        <div class="bar"><i style="width:${(s.xp-(rank-1)**2*150)/((rank*2-1)*150)*100}%"></i></div></div>
-     <div class="pause-box"><div class="p-sub">${q?sections[q.job.category]:sim.sandbox?'Vrij rijden':'Radio Horizonte'}</div>
-       <h3>${q?q.job.title:(sim.sandbox?'Solara Bay':sim.jobs.currentStory?.title||'Verhaal voltooid')}</h3>
-       <p>${q?sim.jobs.stage.title:sim.sandbox?'Bepaal zelf het tijdstip, weer en de spelregels.':'Ontdek nieuwe opdrachten en kies je route.'}</p>
-       <div class="p-actions">${q?btn('stop','Opdracht stoppen','close','small'):btn('go:jobs','Kies een opdracht','flag','small')}</div></div>
-     <div class="p-actions">${btn('save','Opslaan','save','small')}${btn('storage','Opslag beheren','settings','small')}</div>
+     <div class="pause-box"><div class="p-sub">${q?sections[q.job.category]:sim.sandbox?'Free roam':'Radio Horizonte'}</div>
+       <h3>${q?q.job.title:(sim.sandbox?'Solara Bay':sim.jobs.currentStory?.title||'Story complete')}</h3>
+       <p>${q?sim.jobs.stage.title:sim.sandbox?'Choose the time, weather and rules.':'Find your next mission and plan a route.'}</p>
+       <div class="p-actions">${q?btn('stop','Cancel mission','close','small'):btn('go:jobs','Choose mission','flag','small')}</div></div>
+     <div class="p-actions">${btn('save','Save','save','small')}${btn('storage','Manage saves','settings','small')}</div>
    </div></div>`
- return p.layout('Pauze','',body,'pause',btn('fullscreen','Volledig scherm','fullscreen','small'))
+ return p.layout('Paused','',body,'pause',btn('fullscreen','Fullscreen','fullscreen','small'))
 }
 function quick(p){
  const s=p.app.sim,c=p.app.cfg
- const items=[['go:map','map','Kaart','map'],['go:jobs','flag','Opdrachten','jobs'],['go:garage','garage','Garage','garage'],
-  ['go:shop','user','Winkel',''],['go:arcade','spark','Speelhal',''],['go:radio','volume','Radio','radio'],
-  ['go:log','trophy','Logboek',''],['go:album','camera','Fotoalbum',''],['photo','sun','Fotomodus','photo'],
-  ['go:help','help','Uitleg',''],['go:settings','settings','Instellingen',''],s.sandbox?['go:sandbox','cube','Sandbox','sandbox']:['go:bank','money','Banco Sol','']]
+ const items=[['go:map','map','Map','map'],['go:jobs','flag','Missions','jobs'],['go:garage','garage','Garage','garage'],
+  ['go:shop','user','Shop',''],['go:arcade','spark','Arcade',''],['go:radio','volume','Radio','radio'],
+  ['go:log','trophy','Logbook',''],['go:album','camera','Photo album',''],['photo','sun','Photo mode','photo'],
+  ['go:help','help','Help',''],['go:settings','settings','Settings',''],s.sandbox?['go:sandbox','cube','Sandbox','sandbox']:['go:bank','money','Banco Sol','']]
  const content=`<div class="p-scroll profile"><div class="quick-grid">${items.map(([a,i,n,k])=>`<button data-act="${a}">${icon(i)}<b>${n}</b>${k?key(k,c):''}</button>`).join('')}</div></div>`
- return p.layout('Snelmenu','',content,'quick',btn('save','Opslaan','save','small')+btn('unstuck','Terug op de weg','car','small'))
+ return p.layout('Quick menu','',content,'quick',btn('save','Save','save','small')+btn('unstuck','Recover vehicle','car','small'))
 }
 export class Panels {
  constructor(app){
@@ -100,13 +102,13 @@ export class Panels {
  }
  balance(){
    const s=this.app.sim?.save
-   return `<div class="panel-balance">${s?`<span>${s.mode==='sandbox'?'Sandbox':money(s.money)}</span>`:''}<button aria-label="Terug" data-act="back" class="icon-key">${icon('close')}</button></div>`
+   return `<div class="panel-balance">${s?`<span>${s.mode==='sandbox'?'Sandbox':money(s.money)}</span>`:''}<button aria-label="Back" data-act="back" class="icon-key">${icon('close')}</button></div>`
  }
  layout(title,tabs,inner,view,footer=''){
     return `<div class="p-wrap view-${view}"><header class="p-header"><div class="panel-name"><i></i><h1>${title}</h1></div>${this.balance()}</header>
       ${tabs?'<nav class="p-tabs p-scroll">'+tabs+'</nav>':''}
       <div class="p-body">${inner}</div>
-      <footer class="p-foot"><button data-act="back"><kbd>Esc</kbd> Terug</button><div class="foot-actions">${footer}</div></footer></div>`
+      <footer class="p-foot"><button data-act="back"><kbd>Esc</kbd> Back</button><div class="foot-actions">${footer}</div></footer></div>`
  }
  hide(){
    this.clean()
@@ -197,8 +199,8 @@ export class Panels {
       case 'resume':app.resume();break
       case 'home':
         if(!app.cfg.autoSave){
-           app.dialog('Terug naar het hoofdmenu?','Automatisch opslaan is uitgeschakeld. Kies of je de huidige voortgang wilt bewaren.',[
-             ['Opslaan en afsluiten',()=>{app.persist(true);app.quit()},'save'],['Zonder opslaan',()=>app.quit(),'exit','warn'],['Terug']])
+           app.dialog('Return to the main menu?','Autosave is off. Save your progress before leaving?',[
+             ['Save and exit',()=>{app.persist(true);app.quit()},'save'],['Exit without saving',()=>app.quit(),'exit','warn'],['Back']])
         }else app.quit()
         break
       case 'go':app.menu(v);break

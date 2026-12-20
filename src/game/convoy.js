@@ -22,9 +22,9 @@ function payload(sim){
 }
 function unpack(text,type){
  const code=text.trim()
- if(!code.startsWith('TITAN1-')||code.length>24000)throw Error('Ongeldige code')
+ if(!code.startsWith('TITAN1-')||code.length>24000)throw Error('Invalid code')
  const {sdp,type:kind}=JSON.parse(atob(code.slice(7)))
- if(type!==kind||typeof sdp!=='string'||!sdp.includes('m=application ')||/m=(audio|video) /.test(sdp))throw Error('Type code')
+ if(type!==kind||typeof sdp!=='string'||!sdp.includes('m=application ')||/m=(audio|video) /.test(sdp))throw Error('Wrong code type')
  return {sdp,type}
 }
 function gather(pc){
@@ -40,15 +40,15 @@ export class Convoy{
  constructor(onChange=()=>{}){this.onChange=onChange;this.close()}
  close(){
     const old=this.pc
-    this.pc=null;this.dc=null;this.last=null;this.other=null;this.role='';this.code='';this.status='Uit';this.elapsed=1
+    this.pc=null;this.dc=null;this.last=null;this.other=null;this.role='';this.code='';this.status='Offline';this.elapsed=1
     old?.close()
  }
  announce(label){this.status=label;this.onChange(label)}
  attach(pc,c){
     if(c.label!=='titan-drive'||this.dc||this.pc!==pc){c.close();return}
     this.dc=c
-    c.onopen=()=>{if(pc===this.pc){this.code='';this.announce('Verbonden')}}
-    c.onclose=()=>{if(pc===this.pc){this.close();this.announce('Verbinding verbroken')}}
+    c.onopen=()=>{if(pc===this.pc){this.code='';this.announce('Connected')}}
+    c.onclose=()=>{if(pc===this.pc){this.close();this.announce('Disconnected')}}
     c.onmessage=({data})=>{
        if(this.pc!==pc||typeof data!=='string'||data.length>1200)return
        let s
@@ -65,7 +65,7 @@ export class Convoy{
    const pc=this.pc=new RTCPeerConnection({iceServers:[]})
    this.role=role
    pc.onconnectionstatechange=()=>{
-      if(pc===this.pc&&pc.connectionState==='failed'){this.close();this.announce('Geen directe verbinding mogelijk')}
+      if(pc===this.pc&&pc.connectionState==='failed'){this.close();this.announce('Couldn’t connect directly')}
    }
    if(invite){
       this.attach(pc,pc.createDataChannel('titan-drive',{ordered:false,maxRetransmits:0}))
@@ -77,14 +77,14 @@ export class Convoy{
    }
    await gather(pc)
    if(this.pc!==pc)return
-   if(!pc.localDescription.sdp.includes('a=candidate:')){this.close();throw Error('Geen netwerkadres')}
+   if(!pc.localDescription.sdp.includes('a=candidate:')){this.close();throw Error('No network address')}
    this.code='TITAN1-'+btoa(JSON.stringify(pc.localDescription))
-   this.announce(invite?'Wacht op de antwoordcode':'Deel je antwoordcode')
+   this.announce(invite?'Waiting for a reply code':'Share your reply code')
  }
  async accept(code){
    const answer=unpack(code,'answer')
    await this.pc.setRemoteDescription(answer)
-   if(!this.connected)this.announce('Verbinding maken…')
+   if(!this.connected)this.announce('Connecting…')
  }
  get connected(){return this.dc?.readyState==='open'}
  update(sim,dt){

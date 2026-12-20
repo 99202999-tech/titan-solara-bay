@@ -1,6 +1,6 @@
 // Character modelling tools. Use millimetres for the pattern pieces, metres
 // for the rig and renderer. All surfaces are built once, on the first instance.
-import {TAU,unit} from '../core/math.js'
+import {TAU,unit,mixColor} from '../core/math.js'
 
 const {sin,cos,hypot}=Math
 export const sides=[-1,1]
@@ -83,12 +83,16 @@ export function surface(m,rows,color,mat=0,loop=false,bands=null,caps=0){
 
 // Cut a garment with horizontal cross sections. Each section is
 // [height, xRadius, zRadius, zOffset, fabricBelow, matBelow, xOffset, AO].
-export function loft(m,profile,sections,color,mat=cloth,caps=3){
+export function loft(m,profile,sections,color,mat=cloth,caps=3,cut=null){
   if(typeof profile==='number')profile=circle(profile)
   const bands=[]
   const rows=sections.map(([y,rx,rz,z=0,c=color,k=mat,x=0,ao=1])=>{
     bands.push([c,k])
-    return profile.map(([u,v])=>[u*rx+x,y,v*rz+z,undefined,ao])
+    return profile.map(([u,v])=>{
+      const point=[u*rx+x,y,v*rz+z,undefined,ao]
+      if(cut)cut(point,u,v)
+      return point
+    })
   })
   surface(m,rows,color,mat,true,bands,caps)
   return rows
@@ -112,4 +116,26 @@ export function sweep(m,path,color,n=5,guide=[1,0,0],mat=0,caps=0){
     }))
   }
   surface(m,rows,color,mat,true,bands,caps)
+  return rows
+}
+
+// Catmull-Rom interpolation for close-up garment patterns and hair.
+// Control points on colour and fabric seams remain exact. Passing a numeric
+// dimension also works for paths with radius channels instead of tint/AO.
+export function smooth(line,closed=false,channels=3){
+  const n=line.length,out=[]
+  for(let i=0;i<n;i++){
+    const a=line[i-1]||(closed?line[n-1]:line[0]),b=line[i]
+    const c=line[i+1]||(closed?line[0]:null),d=line[i+2]||(closed?line[(i+2)%n]:line[n-1])
+    out.push(b)
+    if(!c)break
+    const p=[]
+    for(let j=0;j<channels;j++)p[j]=(9*(b[j]+c[j])-a[j]-d[j])/16
+    if(channels===3){
+      if(b[3]!=null&&c[3]!=null)p[3]=mixColor(b[3],c[3],.5)
+      if(b[4]!=null||c[4]!=null)p[4]=.5*((b[4]??1)+(c[4]??1))
+    }
+    out.push(p)
+  }
+  return out
 }

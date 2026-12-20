@@ -282,6 +282,10 @@ class Deck{
        active.classList.add('seeking')
        active.lastChild.textContent='Op zoek naar fragment '+(this.count+1)
     }
+    if(this.lastMiss!=null){
+       if(!strong&&Math.abs(v-this.lastMiss)<.003)return
+       this.lastMiss=null
+    }
     if(!strong&&this.messageTime>now)return
     const label=strong?'Sterk signaal · Markeer dit punt':v>=.998?'Einde band · Spoel terug':
             v>this.peaks[this.count]?'Signaal voorbij · Spoel terug':'Speel af of sleep over de band'
@@ -330,12 +334,12 @@ class Deck{
  miss(d){
     this.audio.tape('cut')
     this.statusEl.textContent=d<0?'Te ver · Spoel een stukje terug':'Nog te vroeg · Iets verder'
-    this.messageTime=performance.now()+1300
+    this.lastMiss=this.cursor
  }
  reveal(n,v){
     if(n!==this.count+1||n>3)return
     this.idle()
-    this.count=n;this.messageTime=performance.now()+1800
+    this.count=n;this.lastMiss=null;this.messageTime=performance.now()+1800
     this.target=false
     this.root.classList.remove('on-signal')
     const l=this.linesEl.children[n-1]

@@ -51,7 +51,7 @@ class Horizon {
 export class Stream {
  constructor(renderer){
   this.r=renderer;this.roads=new RoadNet()
-  this.worker=new Worker('./worker.js',{type:'module',name:'TITAN • Wereld'})
+  this.worker=new Worker('./worker.js',{type:'module',name:'TITAN • World'})
   this.base=new Map();this.gpu=new Map();this.upgrades=new Map();this.uploads=[]
   this.horizon=new Horizon();this.visibleTiles=[]
   this.busy=false;this.ticket=0;this.nextUpdate=0;this.time=0;this.occluded=0
@@ -64,14 +64,14 @@ export class Stream {
        this.terrain=new Terrain(this.roads,data.data)
        this.plan=new Plan(this.terrain)
        this.walls=this.plan.walls
-       progress(.53,'Straten en buurten opbouwen')
+       progress(.53,'Building streets and neighborhoods')
      }else if(data.type==='base'){
        this.major=this.r.backend.createMesh(data.major);this.water=this.r.backend.createMesh(data.water)
        this.bytes=0
        for(const c of data.distant){
          this.base.set(c.key,c);this.bytes+=c.vertices.byteLength+c.indices.byteLength
        }
-       progress(.72,'Verkeer en bewoners plaatsen')
+       progress(.72,'Adding traffic and pedestrians')
        resolve(this)
      }else if(data.type==='chunks'){
        this.busy=false
