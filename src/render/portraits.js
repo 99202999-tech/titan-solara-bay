@@ -8,7 +8,8 @@ import {PortraitGL} from './portrait-gl.js'
 import {decodeFace} from '../assets/face-format.js'
 
 const {sin,cos,hypot}=Math
-const slots=new Set([12,0])
+export const portraitSlots=Object.freeze([0,9,12])
+const slots=new Set(portraitSlots)
 export const castEnabled=cfg=>cfg.portraits&&cfg.detail>=1.28&&['High','Ultra','Extreme','Cinematic','Custom'].includes(cfg.preset)
 
 export function directExpression(data,root,h,actor,day){

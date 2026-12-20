@@ -335,4 +335,4 @@ if __name__=='__main__':
         if part.name in ('signal','lamp','signalMid','lampMid'):cavity(part)
         part.data.calc_loop_triangles()
         print(part.name,len(part.data.loop_triangles),'triangles')
-    export('avenida.glb',parts)
+    export('avenida.glb',parts,blend=True)

@@ -19,7 +19,7 @@ CHANNELS=(
  ('brow','05 • Brow lift','Inner and outer brow elevation.'),
  ('focus','06 • Concentration','Lower and draw the brows inward.'))
 ROLE_NAMES={
- '12':'Rafa','0':'Alex'
+ '12':'Rafa','0':'Alex','9':'Mira'
 }
 def coords(a,unit=.001):
     a=np.asarray(a)
@@ -112,6 +112,7 @@ def lip_sculpt(p,pose,key,style):
     """A small corrective on the actual Blender shape, preserving its endpoints."""
     x,y,z=p.T
     a=np.abs(x)
+    if style=='9':y=y-8.82
     front=smooth(-86,-99,z)
     vermilion=front*bell((y-10.86)/8.27)*smooth(30,18,a)
     upper=smooth(9.75,11.44,y)
@@ -220,7 +221,7 @@ def build_piece(style,key,src,faces,rig,collections,materials):
             'Orbital rim • left':(x<0)&(np.abs(y-82)<20)&(z<-68),
             'Orbital rim • right':(x>0)&(np.abs(y-82)<20)&(z<-68),
             'Jaw and chin':(y<20)&(z<-34),
-            'Lip line':(np.abs(x)<35)&(np.abs(y-11)<14)&(z<-75),
+            'Lip line':(np.abs(x)<35)&(np.abs(y-(19.82 if style=='9' else 11))<14)&(z<-75),
             'Collar seam':(y<-32)&(z>-48)
         }.items():
             vg=ob.vertex_groups.new(name=label)
@@ -438,13 +439,18 @@ def scene_setup(style,stage,target):
         ('hair','05   Hair and scalp'),
         ('groom','06   Facial hair'),
         ('locks','07   Editable locks'),
-        ('optics','08   Optical workshop'),
+        ('optics','08   Jewellery' if style=='9' else '08   Optical workshop'),
         ('studio','09   Fitting studio')]}
     rig=controls(groups['rig'],style)
     mats=palette(stage,style)
     rings=load_body(style,stage,rig,groups,mats)
-    optics_workshop(style,rings,rig,groups)
-    hair_workshop(style,rig,groups)
+    if style=='9':
+        from blender_bob import haircut,earrings
+        haircut(groups['locks'],rig,mats,curve_object,editable,coords,attribute)
+        earrings(groups['optics'],rig,curve_object,editable,coords)
+    else:
+        optics_workshop(style,rings,rig,groups)
+        hair_workshop(style,rig,groups)
     lighting(scene,groups['studio'],style,target)
     bpy.context.view_layer.objects.active=rig
     rig.select_set(True)
@@ -470,6 +476,8 @@ def scene_setup(style,stage,target):
       '\n\nThe controls are shared across the visible face, facial hair and mouth. Adjust the gaze controls in radians. '+
       'Edit the optical curves or locks using their Bézier handles. The face shape keys can be sculpted in Edit Mode. Keep the existing vertex correspondence. '+
       'Both face textures are packed in this scene. Camera, lights and the fitting jersey are not written to the game mesh.\n')
+    if style=='9':
+        manual.write('\nThe bob is built from editable Guide objects. Change a radius, handle or width and export again to rebuild that lock. Disable follow_curve to keep manual mesh edits.\n')
     bpy.context.view_layer.update()
     return scene,rig
 
@@ -481,6 +489,7 @@ def main():
     parser.add_argument('--preview-size',type=int,default=76)
     parser.add_argument('--samples',type=int,default=4)
     parser.add_argument('--skip-export',action='store_true')
+    parser.add_argument('--test-edit',action='store_true')
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     style=args.style
     stage=ROOT/'out' if style=='12' else ROOT/'out'/style
@@ -492,10 +501,16 @@ def main():
         bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False,use_scripts=False)
         scene=bpy.context.scene
         rig=next(o for o in scene.objects if o.get('cast_id')==style)
+        if style=='9':
+            from blender_bob import rebuild
+            rebuild(scene,coords,attribute)
     else:
         scene,rig=scene_setup(style,stage,target)
         bpy.ops.wm.save_as_mainfile(filepath=str(target/(ROLE_NAMES[style]+'.blend')),compress=True)
     verify_performance(scene,rig,CHANNELS)
+    if args.test_edit and style=='9':
+        from blender_verify import verify_curve_edit
+        verify_curve_edit(scene,coords,attribute)
     if not args.skip_export:
         export_head(scene,rig,target,CHANNELS)
     if args.render:

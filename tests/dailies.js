@@ -41,7 +41,7 @@ window.dailies=async(preset,gpu,portraits=false,aa='')=>{
     const frame=new ShotList(sim,stage)
     if(portraits){
       await models.prepareCast(frame.actors,stage)
-      if(cfg.detail>=1.28)for(const {style} of frame.actors)if([0,12].includes(style)&&!models.fitted.has(style))throw Error('Missing Blender costume '+style)
+      if(cfg.detail>=1.28)for(const {style} of frame.actors)if([0,9,12].includes(style)&&!models.fitted.has(style))throw Error('Missing Blender costume '+style)
       if(models.portraits.problem)throw Error(models.portraits.problem)
     }
     frame.cut(line)

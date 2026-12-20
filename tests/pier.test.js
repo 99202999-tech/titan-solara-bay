@@ -95,3 +95,22 @@ test('Ladders bring a swimmer back to both deck edges without entering a vehicle
  }
 })
 
+
+test('The tripod frames the retirement photo from any valid arrival angle, then releases the ordinary camera',()=>{
+ const s=sim(),c=new Camera(s.cfg)
+ s.save.pier=cleanPier({stamps:63,track:true})
+ for(const r of [.22,2.1,3.349])for(let i=0;i<32;i++){
+   const yaw=i*Math.PI/16
+   place(s,photoSpot.x+r*Math.sin(yaw),photoSpot.z+r*Math.cos(yaw))
+   assert.ok(readyToPose(s))
+   c.enterPhoto(s)
+   for(const aspect of [4/3,16/10,16/9,21/9]){
+     const shot=c.follow(s,1/60)
+     assert.ok(shot.souvenir)
+     assert.ok(pierShot(s,shot,aspect),JSON.stringify(shot))
+   }
+   c.exitPhoto(s)
+   assert.equal(c.tripod,null)
+ }
+})
+

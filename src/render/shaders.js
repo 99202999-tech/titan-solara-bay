@@ -1,3 +1,4 @@
+import {varnish} from './varnish.js'
 import {timber} from './timber.js'
 import {probeRead,mirrorGlass,capture} from './probe-shader.js'
 import {palmMaterial,palmLight,palmShadow,palmDecode} from '../assets/palm-shading.js'
@@ -59,6 +60,7 @@ const vertex=worldPos+`
   v.normal=vec4f(normalize(n+vec3f(0.000001)),a.nrm.a);
   v.paint=vec4f(base,a.colour.w*255.0);
   v.uv=a.tex;
+  if(code==1){v.uv=vec2f(p.x+p.z*0.74,p.y+p.z*0.41);}
   if(a.state.x>1.5 && a.state.x<2.5){
     // Local, continuous fabric coordinates follow each rig segment.
     v.uv=vec2f(p.x+p.z*0.68,p.y*0.92+p.z*0.27);
@@ -390,6 +392,7 @@ const sceneFrag=`
     }
     let reflectAmount:f32=clamp(env*(0.62+0.84*pow5(1.0-cosV)),0.0,0.95);
     lit=mix(lit,skyCol,reflectAmount)+direct*min(spec,vec3f(1.44));
+    ${varnish}
   }
   if(n.y>0.63 && (id==17 || id==18 || id==26) && night>0.12){
     // Reflected strip lighting from shopfronts and lamps, locked to city blocks

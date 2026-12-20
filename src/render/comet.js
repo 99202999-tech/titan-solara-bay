@@ -8,7 +8,7 @@ const asset='comet-v1'
 const spec=VEHICLES.comet
 const lifts=new WeakMap()
 
-async function decode(stream){
+export async function decodeCometStream(stream){
   const reader=stream.pipeThrough(new DecompressionStream('gzip')).getReader()
   const chunks=[]
   let total=0
@@ -39,7 +39,7 @@ export function primeComet(models){
     const signal=AbortSignal.any([p.abort.signal,AbortSignal.timeout(14000)])
     const response=await fetch(cometPath,{signal})
     if(!response.ok||!response.body)throw Error('Missing C12 model')
-    const parts=await decode(response.body)
+    const parts=await decodeCometStream(response.body)
     if(signal.aborted)return
     const buffers={}
     try{

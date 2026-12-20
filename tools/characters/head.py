@@ -51,7 +51,32 @@ KAI={
  EX+'mouth-corner-puller':.072,
  EX+'eyebrows-right-up':.031
 }
-STYLES={'0':KAI,'12':RAFA}
+MIRA={
+ 'macrodetails/caucasian-female-young':.672,
+ 'macrodetails/african-female-young':.204,
+ 'macrodetails/asian-female-young':.124,
+ 'head/head-oval':.18,
+ 'chin/chin-height-decr':.048,
+ 'chin/chin-width-decr':.115,
+ 'chin/chin-prominent-incr':.092,
+ 'nose/nose-curve-concave':.102,
+ 'nose/nose-width3-decr':.067,
+ 'eyes/l-eye-height2-incr':.119,
+ 'eyes/r-eye-height2-incr':.106,
+ 'eyebrows/eyebrows-angle-up':.104,
+ 'cheek/r-cheek-bones-incr':.138,
+ 'cheek/l-cheek-bones-incr':.183,
+ 'mouth/mouth-scale-horiz-incr':.057,
+ 'mouth/mouth-cupidsbow-incr':.094,
+ 'mouth/mouth-lowerlip-volume-incr':.109,
+ 'mouth/mouth-upperlip-volume-incr':.139,
+ 'asym/asym-jaw-1-l':.059,
+ 'asym/asym-nose-1-l':.122,
+ 'asym/asym-mouth-2-r':.116,
+ EX+'mouth-corner-puller':.073,
+ EX+'eyebrows-right-up':.067
+}
+STYLES={'0':KAI,'9':MIRA,'12':RAFA}
 MORPHS=[
  ('blink', [('eye-left-closure',1),('eye-right-closure',1)]),
  ('talk', [('mouth-open',1),('mouth-elevation',.072)]),

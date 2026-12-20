@@ -87,7 +87,7 @@ export class Camera {
  }
  reset(sim){
    this.yaw=sim.focus.dir;this.pitch=this.defaultPitch(sim)
-   this.focusY=null;this.manual=0;this.elevation=0
+   this.tripod=null;this.focusY=null;this.manual=0;this.elevation=0
    this.zoom=1
    this.arm=1;this.intro=0;this.lastView=null;this.blend=0
  }
@@ -143,7 +143,7 @@ export class Camera {
    return shot
  }
  follow(sim,dt,input={}){
-   const cfg=this.cfg,p=sim.focus,v=sim.vehicle
+   const cfg=this.cfg,p=this.photo&&this.tripod||sim.focus,v=sim.vehicle
    if(sim.ride)return this.wheelRide(sim)
    const first=sim.first&&!this.photo
    this.manual-=dt

@@ -7,7 +7,7 @@ const people=[
   ['Gus','Fish Fry',5,'#8bd3f4','Fish & chips','Three minutes of free sprints',43],
   ['Liv','Photos',13,'#fe8294','Photo album','See the pictures you took',0],
   ['Nell','Scoops',11,'#ffb1d0','Lemon ice','One minute of free sprints',16],
-  ['Ben','Surf',10,'#72dec5','Swim fins','Swim faster for good',1100],
+  ['Ben','Surf',2,'#72dec5','Swim fins','Swim faster for good',1100],
   ['Sal','Tickets',7,'#ffdf97','Lucero','Find the Ferris wheel entrance',0],
   ['Hal','Pier photographer',5,'#f6c373']
 ]
@@ -57,16 +57,28 @@ export function readyToPose(sim){
 }
 export function poseHeight(sim){return sim.floorAt(halSpot.x,halSpot.z)}
 export function halDirection(sim){
+ if(readyToPose(sim))return heading(halSpot,tripodMark)
  const dir=heading(halSpot,sim.player)
  const along=Math.hypot(sim.player.x-halSpot.x,sim.player.z-halSpot.z)
  return along>14?heading(halSpot,photoSpot):dir
 }
+const shutterDirection=heading(photoSpot,halSpot)+.181
+const lensPitch=.043,lensZoom=.42
+const setback=4.36*lensZoom*Math.cos(lensPitch)
+export const tripodMark={
+ x:photoSpot.x-Math.sin(shutterDirection)*setback,
+ z:photoSpot.z+Math.cos(shutterDirection)*setback,
+ yaw:shutterDirection,pitch:lensPitch,zoom:lensZoom
+}
 export function frameHal(sim,camera){
  // The photographer stands to the left of the wheel. The player supplies
  // the foreground and chooses the lens and angle in the real photo mode.
- const p=sim.player
- camera.yaw=heading(p,halSpot)+.147
- camera.pitch=.05;camera.zoom=.45;camera.photoFov=40;camera.photoHeight=1.38
+ // The real tripod is set up on this patch of sand. Aim and zoom remain free.
+ const y=sim.floorAt(photoSpot.x,photoSpot.z)
+ camera.tripod={x:photoSpot.x,z:photoSpot.z,y,ground:y,speed:0}
+ camera.yaw=shutterDirection
+ camera.pitch=lensPitch;camera.zoom=lensZoom;camera.photoFov=35
+ camera.photoHeight=sim.floorAt(tripodMark.x,tripodMark.z)-y+.984+4.36*lensZoom*Math.sin(lensPitch)
 }
 function framed(cam,x,y,z,aspect){
  const [a,b,c]=cam.eye
@@ -175,7 +187,9 @@ export function climbStep(sim,dt){
  p.z=c.z+(k.z-c.z)*join;p.dir=k.dir
  p.y=c.y+(3.15-c.y)*ease(.11,.88,t)+.17*4*out*(1-out)
  p.ground=p.y;p.swimming=t<.18
- p.action=t>.85?'walk':'climb';p.phase=t*Math.PI*7.7
+ p.action=t>.85?'walk':'climb'
+ // One half-cycle per rung. 3.064 is the upper rung, 309 mm pitch.
+ p.phase=t>.85?t*Math.PI*7.7:(p.y-3.064)*Math.PI/.309
  if(t>=1){
    sim.climbing=null;p.action='idle';p.phase=0
    sim.emit('sfx','step');sim.saveNow()
@@ -229,6 +243,8 @@ export const pierCast=Object.fromEntries(people.map(([name,role,style,color],i)=
 export function tellPier(sim,index){
  const [text,nl]=lines[index]
  const actor=[0,1,2,3,4,5,6,2,5,2][index]
- sim.emit('dialogue',{voice:'pier'+actor,text,nl,clip:'turn-'+(index+1),duration:clamp(text.length/14+.6,4.2,8.5),channel:'pier'})
+ const duration=clamp(text.length/14+.6,4.2,8.5),clip='turn-'+(index+1)
+ sim.pierVoice={index:actor,start:sim.time,end:sim.time+duration,clip,mouth:undefined,speaking:1}
+ sim.emit('dialogue',{voice:'pier'+actor,text,nl,clip,duration,channel:'pier'})
 }
 

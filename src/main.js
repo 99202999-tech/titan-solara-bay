@@ -576,6 +576,18 @@ class Titan {
       }
       try{
          if(!this.benchmark)cam=this.camera.calculate(sim,seconds,input)
+         const cue=sim.pierVoice
+         if(cue){
+           const word=this.voice.current
+           const same=word?.path==='pier/'+cue.clip
+           if(!same&&(word||sim.time>=cue.end||cue.voiced))sim.pierVoice=null
+           else{
+              cue.voiced=cue.voiced||!!(same&&this.voice.active)
+              cue.mouth=same?(this.voice.mouth??0):undefined
+              if(same)cue.end=Math.max(cue.end,sim.time+.1)
+              cue.speaking=same?Number(this.voice.active):1
+           }
+         }
          this.models.draw(sim,cam,elapsed)
       }finally{this.motion.restore()}
       if(this.shoot&&photo)this.takeShot()

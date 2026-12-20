@@ -72,3 +72,11 @@ nav>button{flex:none;padding:.48em;color:#b8c5d0}
 }
 @media(max-width:365px){.ctrl span{display:none}.ctrl button{padding:.49em 1.15em}#list button{min-width:89px}#voice{padding-left:.5em}}
 
+#title[data-name=comet]{font-size:clamp(39px,5.96vw,147px)}
+#coachwork{display:flex;align-items:center;gap:1em;margin-top:1.28em;flex-wrap:wrap}
+.swatches{display:flex;align-items:center;gap:.52em}
+.swatches button{outline-offset:3px;display:block;width:1.71em;height:1.71em;border-radius:50%;border:2px solid #fff3;background:linear-gradient(155deg,#fffd,#fff1 45%,#0007 92%),var(--paint)}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--base),0 0 0 4px var(--accent)}
+#kit{min-width:6.42em;padding:.5em .9em;border:1px solid var(--stroke);border-radius:3px;font-weight:600}
+#kit:after{content:'↻';margin-left:.5em;color:var(--accent)}
+@media(max-width:760px){#title[data-name=comet]{font-size:clamp(43px,12vw,65px)}}

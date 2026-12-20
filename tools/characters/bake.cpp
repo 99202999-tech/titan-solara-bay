@@ -107,7 +107,8 @@ struct Skin {
     float cavity, height, roughness, thin;
 };
 Skin shade(V p,V n,float ao,float u,float v,const Sample* fair,const Sample* dark,int style){
-    const bool young=style==0;
+    const bool radio=style==9;
+    const bool young=style==0||radio;
     float sx=p.x, x=fabsf(sx), y=p.y, z=p.z;
     float u0=sx+.317f*z, v0=y+.364f*z;
     float broad=noise(u0*.099f,v0*.113f,44);
@@ -119,9 +120,10 @@ Skin shade(V p,V n,float ao,float u,float v,const Sample* fair,const Sample* dar
     float eye=gauss(x,y,33.f,81.f,22.f,13.f)*front;
     float cheek=gauss(x,y,46.f,53.f,23.f,16.f)*smooth(-35.f,-73.f,z);
     float nose=gauss(x,y,1.f,45.f,19.f,19.f)*smooth(-92.f,-112.f,z);
-    float mouth=gauss(x,y,0.f,10.f,27.f,9.f)*front;
+    float my=radio?y-8.82f:y;
+    float mouth=gauss(x,my,0.f,10.f,27.f,9.f)*front;
     float lipWidth=bell(x/30.f);
-    float lip=front*smooth(27.f,18.f,x)*smooth(7.5f*lipWidth+1.6f,3.8f*lipWidth+.9f,fabsf(y-10.8f-.004f*x*x-.58f*sinf(.4f*x)))*smooth(-83.f,-95.f,z);
+    float lip=front*smooth(27.f,18.f,x)*smooth(7.5f*lipWidth+1.6f,3.8f*lipWidth+.9f,fabsf(my-10.8f-.004f*x*x-.58f*sinf(.4f*x)))*smooth(-83.f,-95.f,z);
     float fold=0.f;
     float sup=smooth(48.f,17.f,x);
     float arch=.68f*sinf(.19f*x+.48f)+.0018f*x*x+.23f*broad;
@@ -149,6 +151,19 @@ Skin shade(V p,V n,float ao,float u,float v,const Sample* fair,const Sample* dar
     if(young)c=V{base.x*1.117f,base.y*.989f,base.z*.935f}+V{7.1f,1.7f,1.1f};
     c=c+V{1,1,1}*(3.52f*broad+3.1f*pigment+1.72f*mottling+1.8f*pores-stain-12.5f*fold)
        +V{7.f,-3.5f,-3.6f}*(cheek+nose+ear)+V{-5,-7,-5}*eye+V{7.f,-13.f,-4.f}*lip;
+    if(radio){
+        // Warm cheek stain, scattered freckles and a faint aubergine lash line.
+        float ridge=eye*bell((y-90.f-.064f*(x-31.f))/5.97f);
+        float lash=front*bell((x-33.f)/16.7f)*bell((y-88.f-.064f*(x-31.f)+.023f*sq(x-33.f))/2.58f);
+        float freckles=lo((noise(u0*.54f,v0*.59f,709)+.34f*noise(u0*1.41f,v0*1.46f,715)-.71f)*3.2f);
+        float zone=front*bell((y-58.f-.084f*x)/10.53f)*smooth(64.f,36.f,x);
+        float left=gauss(sx,y,-36.8f,43.7f,1.1f,1.02f)*front;
+        float warmth=cheek*bell((y-56.f)/13.f);
+        c=c+V{-5.f,-3.6f,-6.f}+V{8.f,-5.f,1.f}*warmth
+           +V{-15.f,-20.f,-11.f}*ridge+V{-22.f,-22.f,-17.f}*lash
+           +V{8.f,-16.f,3.f}*lip-V{27.f,22.f,17.f}*(freckles*zone)-V{49.f,44.f,39.f}*left;
+        relief+=.01f*left-.007f*freckles*zone;
+    }
     float ch=smooth(28.f,-9.f,y)*smooth(27.f,16.f,fabsf(sx))*.33f;
     float scatter=lo(.102f+.63f*ear+.45f*nose+.24f*lip+.13f*eye+.047f*pigment);
     float rough=(young?.536f:.562f)-.118f*nose-.041f*cheek-.173f*lip+.03f*throat+.045f*pores+.041f*broad+.033f*pigment+.052f*fold;

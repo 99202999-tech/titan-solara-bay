@@ -6,7 +6,7 @@ import {omega} from '../game/lucero.js'
 import {drawFacades} from './facades.js'
 import {drawComet,primeComet,cockpitLamps} from './comet.js'
 import {cinematicCostume,costumePose} from '../assets/people-tailored.js'
-import {Portraits,castEnabled} from './portraits.js'
+import {Portraits,castEnabled,portraitSlots} from './portraits.js'
 import {wantsStrands} from '../assets/people-strands.js'
 import {outcrop,contactFrame} from '../world/grounding.js'
 import {drawPassenger,passengerShell} from './passengers.js'
@@ -82,7 +82,7 @@ export class Models {
    const jobs=[detailed]
    for(const actor of actors){
       const style=actor.style
-      const premium=castEnabled(this.r.cfg)&&[0,12].includes(style)
+      const premium=castEnabled(this.r.cfg)&&portraitSlots.includes(style)
       const variations=premium?['tailored']:wantsStrands(this.r.cfg,actor,{film:{stage,shot:'close'}})?[false,true]:[false]
       for(const fine of variations){
          const key=fine==='tailored'?'cast:'+style:fine?'pier:'+style:style*4-1
@@ -114,7 +114,7 @@ export class Models {
    const root=base||transform(x,y,z,0,-dir,0,actor.scale||1)
    const flags=MAIN|(d<78?CAST:0)
    const real=actor.cinema&&this.portraits.pose(actor,root,frames.head)
-   const dressed=real&&(style===0||style===12)
+   const dressed=real&&portraitSlots.includes(style)
    if(dressed)costumePose(frames,action||'idle',phase||0,speed||0,actor.speaking)
    const fine=!real&&wantsStrands(cfg,actor,cam)
    const id=dressed?'cast:'+style:fine?'pier:'+style:style*4+lod
@@ -153,16 +153,27 @@ export class Models {
    const flags=MAIN|(d<125?CAST:0)|(r.mirror&&d<160?MIRROR:0)
    const brake=car.brake?1:0
    if(fp){
-     const shell=this.get('int'+key,m=>cockpit(m,key))
+     // Keep the frame, mirrors and road sight line when switching dashboards.
+     const kit=key==='comet'&&cfg.detail>=1?this.props.request('comet-dash'):null
+     const panel=kit?.dash&&kit.wheel&&kit.needle&&kit.clockHand&&this.props.request('radio')?kit:null
+     const shell=this.get(panel?'int:comet-frame':'int'+key,m=>cockpit(m,key,!!panel))
      b.instance(shell,root,MAIN,paint,accent)
+     if(panel){
+       b.instance(panel.dash,root,MAIN,paint,accent,0,brake,1,turn)
+       // The clock has a single local hand mesh at two depths. A fractional
+       // world hour drives the shorter hand continuously between the marks.
+       const hour=this.clockHour??12
+       this.local(panel.clockHand,root,.019,.775,-.736,0,0,-hour*PI/6,.67,MAIN)
+       this.local(panel.clockHand,root,.019,.775,-.734,0,0,-(hour%1)*TAU,1,MAIN)
+     }
      if(key==='comet'){
        this.props.cockpit(root,spec.driver,this.station)
        cockpitLamps(this,car,root)
      }
      const control=steeringAngles(key,car.steer||0)
-     this.local(this.get('steer'+key,m=>steering(m,key)),root,...control,1,MAIN,paint,accent)
+     this.local(panel?.wheel||this.get('steer'+key,m=>steering(m,key)),root,...control,1,MAIN,paint,accent)
      driveHands(this,root,key,control,STYLES[driver?.style]||STYLES[0],driver?.accent)
-     const needle=this.get('speed',speedNeedle)
+     const needle=panel?.needle||this.get('speed',speedNeedle)
      this.local(needle,root,...spec.gauge,0,0,2.28-clamp(Math.abs(car.speed)*3.6/270)*4.56,1,MAIN)
      if(spec.tach)this.local(needle,root,...spec.tach,0,0,2.28-clamp(car.rpm||0)*4.56,1,MAIN)
      if(cfg.shadow)b.instance(this.get('car'+key+1,m=>vehicle(m,key,1)),root,CAST,paint,accent)
@@ -325,6 +336,8 @@ export class Models {
    r.begin(cam,sim.weather,sim.time,dt,lights)
    this.world.draw(dt)
    this.station=sim.save?.radio??-1
+   this.clockHour=sim.weather.hour
+   this.pierVoice=sim.pierVoice
    this.ride=sim.ride
    this.scenery(sim.time)
    const tr=sim.transfer

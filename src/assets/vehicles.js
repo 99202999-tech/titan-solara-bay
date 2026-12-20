@@ -2343,7 +2343,7 @@ function smallRadio(m,x,y,z,tone) {
   }
   for(let i=-2;i<=2;i++)face(m,x+i*.038,y-.023,z+.031,.03,.021,STEEL,2);
 }
-function carCabin(m,key) {
+function carCabin(m,key,separateDash) {
   const v=VEHICLES[key], b=BODIES[key], [x,eye,z]=v.driver;
   const [wx,wy,wz]=v.steering;
   const sport=key==='comet'||key==='volt';
@@ -2365,7 +2365,14 @@ function carCabin(m,key) {
       p[1]+=.052*Math.max(0,Math.abs(u)-.683)/.27;
       return p;
     };
-    surface(m,[-.95,-.837,-.682,-.39,0,.39,.682,.837,.95],zs,point,PAINT,1);
+    const hood=[-.95,-.837,-.682,-.39,0,.39,.682,.837,.95];
+    surface(m,hood,zs,point,PAINT,1);
+    if(key==='comet'){
+      // Fold the cowl into the dashboard so the road never shows through
+      // the gap under the wipers. Both cockpit variants use this same edge.
+      const seal=(u,[dy,dz])=>add(point(u,end),[0,dy,dz]);
+      surface(m,hood,[[-.027,-.004],[.001,-.002],[.002,.004],[-.006,.011],[-.104,.018]],seal,GASKET,10);
+    }
     for(const s of SIDES){
       if(sport)for(let i=0;i<4;i++){
         const u=f+(.313+i*.031)*(end-f);
@@ -2378,64 +2385,66 @@ function carCabin(m,key) {
       ray(m,mix(anchor,tip,.35),add(tip,[-s*.231,.016,.027]),.01,STEEL,2,5);
     }
   }
-  // Padded dash rolled around the base of the screen and tucked under the
-  // instrument shelf. These sections also form the passenger glove box.
-  const us=evenly(14,-1,1);
-  const rows=[
-    [-.413,-1.082],[-.116,-1.15],[.014,-1.081],[.026,-.939],[.021,-.887],
-    [.008,-.861],[-.018,-.852],[-.065,-.854],[-.103,-.847],[-.224,-.854],[-.394,-.907]
-  ];
-  const section=(u,i)=>{
-    const [y,t]=rows[i];
-    return [width*u,lip+y-.012*u*u,z+t-.043*u*u];
-  };
-  surface(m,us,rows.map((_,i)=>i),section,dash,11,(_,i)=>i<=1?.63:i<=5?.98:.802);
-  m.box(0,lip-.473,end+.037,2*width,.436,.152,BLACK,10);
-  m.box(0,eye-.773,z-.115,width*1.98,.067,2.117,TRIM,11);
-  surface(m,us,[0,1],(u,t)=>add(section(u,5),[0,-.004*t,.003]),classic?0x926b51:0x444656,11);
-  for(const [a,d] of [[-width,x-.259],[x+.259,width]]){
-    const cuts=evenly(8,a/width,d/width);
-    surface(m,cuts,[0,1],(u,t)=>add(section(u,7),[0,-.018*t,.008]),classic?0xad7852:PAINT,classic?13:12);
-  }
-  for(const s of SIDES){
-    m.box(s*width*.497,lip+.024,end-.045,width*.742,.012,.07,BLACK,10,-.064);
-    for(let i=0;i<4;i++)m.box(s*width*.497,lip+.033,end-.071+i*.016,width*.708,.008,.006,STEEL,2,-.064);
-  }
-  // Arched binnacle, satin lower bevel and individual instrument bezels.
-  const overhang=(u,t)=>{
-    const radius=.24+.016*t;
-    const rise=.172*Math.sqrt(Math.max(0,1-u**4));
-    return [x+radius*u,eye-.397+rise-.024*(1-t),z-.972+t*.247+.014*(1-u*u)];
-  };
-  const arc=[-1,-.988,-.947,-.88,-.75,-.55,-.33,0,.33,.55,.75,.88,.947,.988,1];
-  surface(m,arc,[0,.36,.83,1],overhang,0x262b35,11);
-  surface(m,arc,[0,1],(u,t)=>add(overhang(u,1),[0,-t*.013,-t*.002]),0x363a45,11);
-  surface(m,arc,[0,1],(u,t)=>add(overhang(u,1),[0,-.013-t*.041,-.002-t*.067]),GASKET,10);
-  bezel(m,x,eye-.354,z-.775,.464,.224,.056,BLACK,10,.067);
-  dial(m,v.gauge,tone);
-  dial(m,v.tach,tone,true);
-  for(let i=-2;i<=2;i++){
-    face(m,x+i*.027,eye-.442,z-.755,.018,.009,[AQUA,tone,0x4fe398,tone,CORAL][i+2],4);
-  }
-  for(const s of SIDES){
-    const amber=s<0?0xff8041:0x4fcba7;
-    const tx=x+s*.197;
-    for(let i=0;i<5;i++)face(m,tx,eye-.369+i*.012,z-.762,.019,.005,i<3?amber:0x344351,i<3?4:10);
-  }
+  if (!separateDash) {
+    // Padded dash rolled around the base of the screen and tucked under the
+    // instrument shelf. These sections also form the passenger glove box.
+    const us=evenly(14,-1,1);
+    const rows=[
+      [-.413,-1.082],[-.116,-1.15],[.014,-1.081],[.026,-.939],[.021,-.887],
+      [.008,-.861],[-.018,-.852],[-.065,-.854],[-.103,-.847],[-.224,-.854],[-.394,-.907]
+    ];
+    const section=(u,i)=>{
+      const [y,t]=rows[i];
+      return [width*u,lip+y-.012*u*u,z+t-.043*u*u];
+    };
+    surface(m,us,rows.map((_,i)=>i),section,dash,11,(_,i)=>i<=1?.63:i<=5?.98:.802);
+    m.box(0,lip-.473,end+.037,2*width,.436,.152,BLACK,10);
+    m.box(0,eye-.773,z-.115,width*1.98,.067,2.117,TRIM,11);
+    surface(m,us,[0,1],(u,t)=>add(section(u,5),[0,-.004*t,.003]),classic?0x926b51:0x444656,11);
+    for(const [a,d] of [[-width,x-.259],[x+.259,width]]){
+      const cuts=evenly(8,a/width,d/width);
+      surface(m,cuts,[0,1],(u,t)=>add(section(u,7),[0,-.018*t,.008]),classic?0xad7852:PAINT,classic?13:12);
+    }
+    for(const s of SIDES){
+      m.box(s*width*.497,lip+.024,end-.045,width*.742,.012,.07,BLACK,10,-.064);
+      for(let i=0;i<4;i++)m.box(s*width*.497,lip+.033,end-.071+i*.016,width*.708,.008,.006,STEEL,2,-.064);
+    }
+    // Arched binnacle, satin lower bevel and individual instrument bezels.
+    const overhang=(u,t)=>{
+      const radius=.24+.016*t;
+      const rise=.172*Math.sqrt(Math.max(0,1-u**4));
+      return [x+radius*u,eye-.397+rise-.024*(1-t),z-.972+t*.247+.014*(1-u*u)];
+    };
+    const arc=[-1,-.988,-.947,-.88,-.75,-.55,-.33,0,.33,.55,.75,.88,.947,.988,1];
+    surface(m,arc,[0,.36,.83,1],overhang,0x262b35,11);
+    surface(m,arc,[0,1],(u,t)=>add(overhang(u,1),[0,-t*.013,-t*.002]),0x363a45,11);
+    surface(m,arc,[0,1],(u,t)=>add(overhang(u,1),[0,-.013-t*.041,-.002-t*.067]),GASKET,10);
+    bezel(m,x,eye-.354,z-.775,.464,.224,.056,BLACK,10,.067);
+    dial(m,v.gauge,tone);
+    dial(m,v.tach,tone,true);
+    for(let i=-2;i<=2;i++){
+      face(m,x+i*.027,eye-.442,z-.755,.018,.009,[AQUA,tone,0x4fe398,tone,CORAL][i+2],4);
+    }
+    for(const s of SIDES){
+      const amber=s<0?0xff8041:0x4fcba7;
+      const tx=x+s*.197;
+      for(let i=0;i<5;i++)face(m,tx,eye-.369+i*.012,z-.762,.019,.005,i<3?amber:0x344351,i<3?4:10);
+    }
 
-  m.tube([x,eye-.377,z-.794],[wx,wy,wz-.031],.059,10,GASKET,10,.041);
-  m.tube([x-.236,wy-.018,wz-.062],[x+.224,wy-.018,wz-.062],.008,6,TRIM,10);
-  for(const s of SIDES) {
-    m.tube([x+s*.181,wy-.018,wz-.062],[x+s*.233,wy-.018,wz-.062],.014,8,BLACK,10);
-    vents(m,s*(width-.117),lip-.035,z-.824,.139);
+    m.tube([x,eye-.377,z-.794],[wx,wy,wz-.031],.059,10,GASKET,10,.041);
+    m.tube([x-.236,wy-.018,wz-.062],[x+.224,wy-.018,wz-.062],.008,6,TRIM,10);
+    for(const s of SIDES) {
+      m.tube([x+s*.181,wy-.018,wz-.062],[x+s*.233,wy-.018,wz-.062],.014,8,BLACK,10);
+      vents(m,s*(width-.117),lip-.035,z-.824,.139);
+    }
+    bezel(m,.019,lip-.187,z-.703,.357,.361,.024,dash,11,.174);
+    for(const s of SIDES)vents(m,.019+s*.084,lip-.057,z-.691,.138);
+    smallRadio(m,.019,lip-.154,z-.676,tone);
+    for(let i=-1;i<=1;i++)m.tube([.019+i*.098,lip-.254,z-.699],[.019+i*.098,lip-.254,z-.665],.032,12,STEEL,2,.028);
+    m.box(.11,lip-.451,z-.201,.248,.251,.793,TRIM,10);
+    m.tube([.109,lip-.337,z-.418],[.097,lip-.174,z-.415],.015,8,ALLOY,2);
+    m.ellipsoid([.097,lip-.174,z-.415],[.039,.044,.053],8,4,BLACK,10);
   }
-  bezel(m,.019,lip-.187,z-.703,.357,.361,.024,dash,11,.174);
-  for(const s of SIDES)vents(m,.019+s*.084,lip-.057,z-.691,.138);
-  smallRadio(m,.019,lip-.154,z-.676,tone);
-  for(let i=-1;i<=1;i++)m.tube([.019+i*.098,lip-.254,z-.699],[.019+i*.098,lip-.254,z-.665],.032,12,STEEL,2,.028);
-  m.box(.11,lip-.451,z-.201,.248,.251,.793,TRIM,10);
-  m.tube([.109,lip-.337,z-.418],[.097,lip-.174,z-.415],.015,8,ALLOY,2);
-  m.ellipsoid([.097,lip-.174,z-.415],[.039,.044,.053],8,4,BLACK,10);
   // Upper frame and side cards. Open glass avoids an opaque FP windscreen.
   m.box(0,top+.036,z+.52,near*2.174,.068,1.711,dash,11);
   m.box(0,top+.014,edge,near*2.021,.067,.097,TRIM,10);
@@ -2517,7 +2526,7 @@ function flightDeck(m) {
   ray(m,[-.842,2.227,-1.994],[.842,2.227,-1.994],.035,TRIM,10);
   m.box(0,.557,-1.344,1.968,.153,2.143,TRIM,10);
 }
-export function cockpit(m,key) {
+export function cockpit(m,key,separateDash=false) {
   if(key==='moto')motoCabin(m);
   else if(key==='jet'){
     speedboat(m,true);
@@ -2525,7 +2534,7 @@ export function cockpit(m,key) {
     m.box(x,y-.024,z-.057,.221,.209,.081,TRIM,10);
     dial(m,[x,y,z],GOLD);
   } else if(key==='heli')flightDeck(m);
-  else carCabin(m,key);
+  else carCabin(m,key,separateDash);
 }
 
 // Bolt-on garage equipment. Separate buffers allow instant previews and

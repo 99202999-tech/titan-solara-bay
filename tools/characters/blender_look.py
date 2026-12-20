@@ -122,6 +122,9 @@ def iris(style):
     for pos,c in [(.272,(7,8,11)),(.322,(67,44,21)),(.38,(147,89,44) if warm else (154,112,62)),
        (.516,(108,65,41) if warm else (114,100,60)),(.657,(118,75,47) if warm else (98,100,65)),
        (.739,(33,27,22)),(.768,(45,41,38)),(.797,(195,188,177))]:
+        if style=='9':
+            coastal={.322:(47,48,36),.38:(103,108,76),.516:(57,107,105),.657:(71,117,117),.739:(20,38,43)}
+            c=coastal.get(pos,c)
         elements.new(pos).color=rgb(c)
     t.links.new(radius.outputs['Value'],ramp.inputs[0])
     grain=add(t,'TexNoise',-535,-109,'Iris pigment')

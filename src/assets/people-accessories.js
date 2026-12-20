@@ -134,8 +134,8 @@ function radio(m,s,at,panel){
   dot(m,at(-105,491,-1,12),[3.5,5.7,5.13],0x904637,10,7,3)
 }
 
-function runner(m,s,at,panel){
-  if(s.female){
+function runner(m,s,at,panel,lifeguard){
+  if(lifeguard){
     for(const d of sides){
       wire(m,at,[[64*d,593],[62*d,573],[56*d,547],[47*d,519],[35*d,476],[12*d,422],[2*d,407]],
         s.flash,3.21,13,11)
@@ -197,15 +197,15 @@ function jacketDetail(m,s,style,at,panel){
   }
 }
 
-export function accessories(m,s,style,at,panel){
-  if(!s.hero&&s.role!=='runner'){
+export function accessories(m,s,style,at,panel,includeCollar=true){
+  if(includeCollar&&!s.hero&&s.role!=='runner'){
     const c=s.role==='worker'?ink:s.trim
     const base=s.female?59:65
     loft(m,24,[[555,base+15,77,0],[578,base+19,79,-1],[586,base+20,77,-2],
       [597,base+15,71,-4],[601,base+11,66,-5,shade(c,.78)]],c,cloth,2)
   }
   if(s.hero)jacketDetail(m,s,style,at,panel)
-  else if(style===6||style===10)runner(m,s,at,panel)
+  else if(style===6||style===10)runner(m,s,at,panel,style===6)
   else if(style===7)wings(m,s,at,panel)
   else if(style===8)radio(m,s,at,panel)
   else if(style===9)headset(m,s,at)

@@ -19,7 +19,9 @@ def bake(w=1024):
     call(b.ambient,len(v),len(tri),v,n,tri,ao)
     print('AO',len(v),len(tri), np.percentile(ao,[0,20,50,80,100]).round(3),round(time.monotonic()-begin,3),flush=True)
     def asset(name):
-        s=root/'refs/system'/(('young_' if STYLE=='0' else 'old_')+name+'skinned_male_diffuse.png')
+        sex='female' if STYLE=='9' else 'male'
+        age='old' if STYLE=='12' else 'young'
+        s=root/'refs/system'/f'{age}_{name}skinned_{sex}_diffuse.png'
         source=Image.open(s)
         assert source.size==(2048,2048)
         return np.ascontiguousarray(source.convert('RGB'),np.uint8)

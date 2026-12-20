@@ -26,12 +26,12 @@ export const STYLES=[
   courier('Rio',   0x563a9e,0x713d31,0x141726,'fade',false,0x131e33,0xf6bd45,0xf25a50,0x8a443e),
   courier('Ayla',  0xf7ebd2,0xe3a17b,0x893930,'bob',true, 0x2d3e61,0xe93951,0xef8833,0x332f5e),
   passer('patrol','Patrol officer',0x2c4979,0xa5654a,0x261d25,'cap',false,0x182b48,0xffcc66,0x8aace0,0x232844),
-  passer('tourist','Beachgoer',0xff9767,0xe0a47c,0x583339,'cap',false,0x355975,0x237172,0xffdbc1),
+  passer('tourist','Beachgoer',0xff9767,0xe0a47c,0x583339,'cap',false,0x355975,0x2454a0,0xffdbc1),
   passer('runner','Jogger',0x40b8a4,0x7d4638,0x191728,'tail',true,0x21223d,0xeee7d4,0xe84b60,0x3f274c),
   passer('office','Commuter',0x477091,0xd78e61,0x252031,'sweep',false,0x2c374d,cream,0xe26345),
   passer('worker','Dockworker',0xe97623,0x804d3f,0x2a1c24,'helmet',false,0x2b3850,0xffcd6e,0xe6eac0),
   passer('tourist','Surfer',0x4787cf,0xbd7159,0xd68b51,'bob',true,0xeee4cb,0xeabe78,0xff8865,0x2e344b),
-  passer('runner','Athlete',0xf3da54,0x9b6246,0x26202e,'fade',false,0x272d43,0x3f4355,0xde4a4b),
+  passer('runner','Athlete',0xf3da54,0x9b6246,0x26202e,'tail',true,0x272d43,0x3f4355,0xde4a4b),
   passer('office','Traveler',0x9c3e62,0x904c40,0x181625,'bob',true,0x303047,0xfae8c6,0xe3bb8c),
   passer('casual','Walker',0xecd297,0xb27558,0xdbc2ac,'sweep',false,0x44404b,0x863b45,0x8ca895,0x353048),
   passer('casual','Student',0xc54972,0xcc8f74,0x4c2634,'tail',true,0x44597e,cream,0xf87959),
@@ -414,6 +414,14 @@ const legs=sides.map(d=>({d,start:[0,0,0],q:[0,0,0],angle:0,lift:0}))
 function target(leg,x,y,z,angle,lift=0){
   leg.q[0]=x;leg.q[1]=y;leg.q[2]=z;leg.angle=angle;leg.lift=lift
 }
+// On a climb the phase advances by PI per rung. One side stays planted
+// while the other clears the tread and advances two rungs.
+function ladderGrip(level,reach,side){
+  const turn=.5*(level+reach+(side>0?1:0))
+  const f=turn-floor(turn)
+  const lift=sin(PI*clamp(2*f-1))
+  return {lift,h:.309*(reach+2*(ease(.5,1,f)-f))}
+}
 function movement(style,lod,action,phase,speed,out,hipHeight,speaking){
   const s=STYLES[style]||STYLES[0]
   const swimming=action==='swim',treading=action==='tread'
@@ -460,8 +468,10 @@ function movement(style,lod,action,phase,speed,out,hipHeight,speaking){
     const {d,start,q}=leg
     const f=d===1?t:t<.5?t+.5:t-.5
     if(climb){
-      const high=.5+.5*cs*d
-      target(leg,.155*d,.112+.378*high,-.205+.078*sin(phase)*d,-.063-.296*high)
+      const {lift,h}=ladderGrip(phase/PI,1.076,d)
+      const exit=ease(-.9,.45,phase/PI)
+      target(leg,.155*d,lerp(.135+h+.042*lift,.081,exit),
+          lerp(-.214+.149*lift,-.057*d,exit),lerp(-.071-.344*lift,0,exit))
     }else if(toes)target(leg,.128*d,.145+.014*sn,-.049+d*.031,-.424-.049*sn)
     else if(moving)step(leg,f,running,length)
     // On descent, bring both feet below the hips and spread the arms to balance.
@@ -536,12 +546,28 @@ function movement(style,lod,action,phase,speed,out,hipHeight,speaking){
       a=.33;b=.018;az=d*2.03;bz=d*(PI+.475*sin(phase*3))
       ay=.05;by=.011
     }
+    if(toes){
+      // He straightens his collar, thinks better of it, then hooks his
+      // thumb into a pocket and tries to stand taller for the photograph.
+      const cuff=ease(.31,.948,cos(phase*.74-.15))
+      if(d<0){
+        a=-.315+.415*cuff;b=.61+1.79*cuff;az=-.241-.15*cuff
+        ay=-.04;by=-.63+.04*cuff;bz=.33-.19*cuff
+      }else{
+        a=-.32+.027*sn;b=.8+.009*cs;az=.254;ay=.017;by=.64;bz=-.376
+      }
+    }
     const shoulderPoint=apply(body,[width(s)*d,shoulder,0])
     if(climb){
-      const high=.5-.5*cs*d
-      const wrist=[d*.21,1.56+.445*high,-.355+.027*sn*d]
+      const level=phase/PI, {lift,h}=ladderGrip(level,5.732,-d)
+      const crest=level*.309
+      // Above the last rung, slide up the upright and release at the lip.
+      const rail=ease(.03,.307,crest+h),outward=ease(-1.014,-.1,crest)
+      const wrist=[d*lerp(.21+.227*rail,.248,outward),
+          lerp(min(h+.055,.444-crest),.922,outward),
+          lerp(-.268+.063*lift*(1-rail),-.061,outward)]
       solve(out,'arm'+l,'fore'+l,shoulderPoint,wrist,[.23*d,-1,.49],arm,forearm,-.18*d)
-      if(!lod)place(out,'hand'+l,wrist,1.69,.035*d,0)
+      if(!lod)place(out,'hand'+l,wrist,lerp(1.69,.18,outward),.035*d,0)
       continue
     }
     if((near||reaching)&&converse(out,lod,d,l,shoulderPoint,body,phase,action,side,speech))continue

@@ -83,6 +83,7 @@ for(const style of [12,0,9]){
     await fs.writeFile(path.resolve(process.env.MESH_DIR,style+'.mesh'),packed)
   }
   assert.equal(degenerate,0)
+  assert.equal(inverted,0)
   assert.equal(facesBack,0)
 }
 

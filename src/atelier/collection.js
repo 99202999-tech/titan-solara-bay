@@ -1,3 +1,4 @@
+import {carStudy} from './comet.js'
 import {drawStage} from '../render/stage.js'
 import {transform} from '../core/math.js'
 
@@ -75,7 +76,8 @@ export const collection=[
     }}
     drawStage(m,stageNames,{x:0,y:0,z:0,rot:0,s:1},2,t,5)
   }
- }
+ },
+ carStudy
 ]
 const stageNames=new Proxy({},{get:(_,key)=>key})
 

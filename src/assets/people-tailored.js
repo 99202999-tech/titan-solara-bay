@@ -177,7 +177,12 @@ function drape(a,h,mode){
 function neckband(o,u,v,offset){
   const gap=o.lead?.834:.866,scale=o.f?.917:1
   const a=lerp(gap,TAU-gap,u),cx=sin(a),cz=cos(a)
-  const drop=ease(.09,.87,cz),y=565+v*(o.lead?40:38)-drop*(23+v*5)
+  // The collar’s leading edge opens farther at the mandible. Leave
+  // room for an open mouth at full head tilt while retaining the stand
+  // behind the ears and the rolled binding on the courier coat.
+  const taper=(o.lead?9:o.f?18:12)*ease(-.02,.37,cz)
+  const drop=ease(.09,.87,cz),fall=taper*lerp(.36,1,v)
+  const y=565+v*(o.lead?40:38)-drop*(23+v*5)-fall
   const w=o.lead?100:91,r=o.lead?92:84
   const radius=sin(v*PI)*2.1-9*v
   const band=o.lead?0x36393b:shade(o.shell,.93)
@@ -399,6 +404,10 @@ function collar(m,at,o){
     },band,mat,d>0)
     weave(m,5,12,(u,v)=>{
       const p=aim(at.edge(d,523+77*v,1.3,-1.2),rim(t,.11+.67*v,-2.16),u)
+      // A tiny rolled gusset keeps the inside edge smooth where the
+      // turned binding and the two plackets meet below the jaw.
+      const roll=sin(PI*u)
+      p[0]+=d*roll;p[1]+=roll;p[2]-=roll
       p[3]=shade(band,.76-.17*sin(PI*u))
       p[4]=.79-.19*sin(PI*u)
       return p
@@ -804,7 +813,12 @@ function body(m,o){
   if(o.studio)broadcast(m,at,o)
   else if(o.lead)racing(m,at,o)
   else if(o.cab)cabPockets(m,at,o)
-  else accessories(m,o.s,o.id,at,patch)
+  else{
+    const detail={6:'Lifeguard whistle',7:'Pilot wings',8:'Pocket radio',
+      10:'Racing number',11:'Camera and strap',14:'Family locket'}[o.id]
+    if(detail)m.labelSection?.(detail)
+    accessories(m,o.s,o.id,at,patch,false)
+  }
 }
 
 

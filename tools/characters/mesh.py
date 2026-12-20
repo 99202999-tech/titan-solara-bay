@@ -63,12 +63,13 @@ class Mesh:
 def add_face(m,p,n,uv,sample,tri):
     q=p[:,0:3].copy()
     d=p[:,3:].copy()
-    d[:,0:3]*=.883 if STYLE=='0' else .804 # the MPFB closure target overshoots a mature orbital opening
-    d[:,3:6]*=.465
+    d[:,0:3]*=.966 if STYLE=='9' else .883 if STYLE=='0' else .804 # the MPFB closure target overshoots a mature orbital opening
+    d[:,3:6]*=.407 if STYLE=='9' else .465
     d[:,6:9]*=.426
     # Close the resting seam between the lips. Keep the fully open endpoint.
-    q-=.067*d[:,3:6]
-    d[:,3:6]*=1.067
+    seal=.188 if STYLE=='9' else .067
+    q-=seal*d[:,3:6]
+    d[:,3:6]*=1.+seal
     # Preserve the eyelid's outward rotation around the globe, including on closure.
     n0=make_normals(q,tri)
     near=np.abs(q[:,0])<52
@@ -77,9 +78,9 @@ def add_face(m,p,n,uv,sample,tri):
         return (rotated-n0)*near[:,None]
     return m.add(q,n,tri,SKIN,uv=uv,deltas=d,changes=np.column_stack((delta(0),delta(3))))
 def eye(m,sign):
-    c=np.array([32.765*sign,82.64 if STYLE=='0' else 81.33,-78.38])
+    c=np.array([32.765*sign,82.79 if STYLE=='9' else 82.64 if STYLE=='0' else 81.33,-78.38])
     r=[16.18,14.44,15.23]
-    a=m.bulb(c,r,EYE,tint=(255,203,173) if STYLE=='0' else (255,255,255),sides=44,bands=30)
+    a=m.bulb(c,r,EYE,tint=(139,183,255) if STYLE=='9' else (255,203,173) if STYLE=='0' else (255,255,255),sides=44,bands=30)
     a[:,12:15]=(a[:,:3]-c)/r
     a[:,15]=sign
 def jaw(a):
@@ -108,6 +109,12 @@ def mouth(m):
                 arc+=width*np.cos(a*.94)
     m.bulb([0,5.15,-56.3],[21.5,5.71,25.11],GUM,(128,57,51),sides=16,bands=10,motion=jaw)
     m.bulb([0,10.22,-47.8],[29,20.56,20.4],GUM,(49,16,19),sides=18,bands=8)
+    if STYLE=='9':
+        for points,_ in m.parts:
+            if int(points[0,11]) in (GUM,ENAMEL):
+                points[:,1]+=9.25
+                points[:,2]-=4.83
+                points[:,0]*=.966
 def foundation(m):
     # The collar meets a fitted upper chest. The preview is never shown unclothed.
     def ring(rows,color,trim=False):
@@ -120,8 +127,8 @@ def foundation(m):
         n=make_normals(p,tri)
         color=np.array(color)[None,:]*(1+.022*np.sin(.56*p[:,0])[:,None])
         return m.add(p,n,tri,CLOTH,color)
-    ring([(-203,269,154,10),(-136,262,147,11),(-106,230,130,13),(-81,203,119,14),(-67,181,114,10),(-58,148,106,11),(-51,115,91,9),(-47,82,72,8),(-44,66,61,7)],(244,72,48) if STYLE=='0' else (235,211,167))
-    ring([(-48,72,68,7),(-45,70,65,7),(-38,65,60,6),(-37,61,58,6),(-39,59,57,6),(-43,47,45,5),(-47,33,30,4),(-48,13,12,3)],(28,37,52) if STYLE=='0' else (114,41,53),True)
+    ring([(-203,269,154,10),(-136,262,147,11),(-106,230,130,13),(-81,203,119,14),(-67,181,114,10),(-58,148,106,11),(-51,115,91,9),(-47,82,72,8),(-44,66,61,7)],(76,120,168) if STYLE=='9' else (244,72,48) if STYLE=='0' else (235,211,167))
+    ring([(-48,72,68,7),(-45,70,65,7),(-38,65,60,6),(-37,61,58,6),(-39,59,57,6),(-43,47,45,5),(-47,33,30,4),(-48,13,12,3)],(245,227,202) if STYLE=='9' else (28,37,52) if STYLE=='0' else (114,41,53),True)
 if __name__=='__main__':
     m=Mesh()
     p,n,uv,sample,tri=get_head()
@@ -132,14 +139,14 @@ if __name__=='__main__':
     from groom import beard,brows,lashes,scalp,frames,fringe,temple
     rng=np.random.default_rng(625688)
     if STYLE=='12':beard(m,a,tri,rng)
-    else:
+    elif STYLE=='0':
         from groom import stubble_mask
         line,upper=stubble_mask(a[:,:3])
         a[:,12]=np.maximum(line*.138,upper*.101)*(a[:,7]>.113)
     brows(m,a,tri,rng)
     lashes(m,a,rng)
-    scalp(m,a,tri,rng)
+    scalp(m,a,tri,rng,.546 if STYLE=='9' else 1.)
     temple(m,a,tri,rng)
     if STYLE=='0':fringe(m,rng)
-    frames(m)
+    if STYLE!='9':frames(m)
     m.save(stage/'head.bin')

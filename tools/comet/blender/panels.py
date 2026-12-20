@@ -91,6 +91,32 @@ def ducts(car):
                 [(-.006,-.007),(.003,-.003),(.004,.003),(-.004,.012)]])
         car.meshgrid('Scoop turning vane','body',rows,carbon)
 
+def cantrails(car):
+    # Match the pressed A and C pillar edges at both ends, then gently roll
+    # their profile down into the roof. The rubber channel has its own wall.
+    guide=car.info['cantrail']
+    for side in (-1,1):
+        cap=[];seal=[]
+        for x,y,camber,z in guide:
+            point=lambda u,h:(x*side*u,y+camber*(1-u*u)+h,z)
+            t=min(1,(z-guide[0][3])/.157,(guide[-1][3]-z)/.157)
+            height=1-.63*t*t*(3-2*t)
+            profile=[point(.95,-.0012)]
+            for u in (.95,.961,.982,.998,1):
+                lift=.006+.009*sin(pi*(u-.95)/.05)
+                profile.append(point(u,lift*height))
+            profile.append(point(1,-.002))
+            gasket=[point(.941,.0002),point(.943,.0019),point(.949,.0019),
+                    point(.951,.0008)]
+            if side>0:
+                profile.reverse()
+                gasket.reverse()
+            cap.append(profile)
+            seal.append(gasket)
+        car.meshgrid('Rolled cantrail','body',cap,material(0xffffff,1))
+        car.meshgrid('Header weatherstrip','body',seal,material(0x342c2b,10))
+
+
 def coachwork(car):
     lining=material(0x341e1c,10)
     for seam in car.info['seams']:
@@ -98,4 +124,5 @@ def coachwork(car):
     for side in (-1,1):lamp(car,side)
     grilles(car)
     ducts(car)
+    cantrails(car)
 

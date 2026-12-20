@@ -3,11 +3,12 @@ from pathlib import Path
 import argparse,sys,os,subprocess,shutil
 base=Path(__file__).parent.resolve()
 parser=argparse.ArgumentParser()
-parser.add_argument('styles',nargs='*',default=['12','0'])
+parser.add_argument('styles',nargs='*',default=['12','0','9'])
 parser.add_argument('--blender',default=os.getenv('BLENDER') or shutil.which('blender'))
 parser.add_argument('--render',action='store_true',help='Render a small Cycles proof in addition to the live game files')
 parser.add_argument('--preview-size',type=int,default=76,help='Cycles proof resolution as a percentage of the studio camera')
 parser.add_argument('--samples',type=int,default=4,help='Cycles samples per pixel for the proof')
+parser.add_argument('--test-edit',action='store_true',help='Test a reversible in-memory edit on a freshly built bob')
 args=parser.parse_args()
 if not 1<=args.preview_size<=200 or not 1<=args.samples<=1024:
     parser.error('Invalid proof size or sample count')
@@ -21,7 +22,7 @@ def run(*cmd):
     print(' '.join(str(x) for x in cmd),flush=True)
     subprocess.run(cmd,cwd=base,check=True,env=env)
 for style in args.styles:
-    character={'0':'Alex','12':'Rafa'}[style]
+    character={'0':'Alex','9':'Mira','12':'Rafa'}[style]
     env['CAST']=style
     dest=base/'studio'/style
     scene=dest/(character+'.blend')
@@ -29,6 +30,7 @@ for style in args.styles:
     if not scene.exists() and not raw.exists():
         run(sys.executable,'build.py',style)
     flags=['--open',str(scene)] if scene.exists() else []
+    if args.test_edit:flags.append('--test-edit')
     if args.render:flags+=['--render','--preview-size',str(args.preview_size),'--samples',str(args.samples)]
     priority=['nice','-n','15'] if sys.platform.startswith('linux') else []
     run(*priority,args.blender,'--factory-startup','--background','--threads','1',

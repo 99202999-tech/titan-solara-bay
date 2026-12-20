@@ -2,7 +2,8 @@
 import numpy as np
 from mesh import normalized,PI,HAIR,FIBER,METAL,TEAR,GLASS,triangle_grid,sn,make_normals
 from head import smooth,STYLE
-young=STYLE=='0'
+bob=STYLE=='9'
+young=STYLE in ('0','9')
 def length(v):return np.linalg.norm(v,axis=-1)
 def mix(a,b,x):return a+(b-a)*x
 def bell(x):return np.exp(-x*x)
@@ -141,7 +142,8 @@ def brows(m,a,tri,rng,quantity=1):
         num=int(590*quantity)
         u=rng.random(num)
         y=95.3+5.38*np.sin(u*2.822)-2.4*u+.45*sign+(.47 if sign>0 else -.47)*u
-        thick=3.12*(1.-u**2.5)+.353
+        if bob:y+=1.95+2.29*bell((u-.718)/.218)+.347*np.sin(u*19+.65*sign)
+        thick=(2.18 if bob else 3.12)*(1.-u**2.5)+.353
         y+=rng.normal(0,.522,num)*thick
         targets=np.column_stack((sign*(11.7+43.5*u),y))
         roots=face_samples(a,tri,targets)
@@ -159,7 +161,9 @@ def brows(m,a,tri,rng,quantity=1):
                     p+tangent*length+n*height+np.array((0,-1.,0))),1)
         grey=41+38*w[5]+53*(w[2]>.894)
         if young:grey=29+18*w[5]+8*w[2]
+        if bob:grey=58+27*w[5]+14*w[2]
         tint=np.column_stack((grey*1.12,grey*.904,grey*.78))
+        if bob:tint*=np.array([1.13,.909,.768])
         radius=(.163+.267*w[4])[:,None]*np.array([[.6,1,0]])
         strands(m,n,paths,[.69,.997,1.14],tint,radius,roots[:,16:34],occ=[.55,.91,.98])
 def lashes(m,a,rng):
@@ -179,8 +183,10 @@ def lashes(m,a,rng):
         w=rng.random((4,num))
         swing=.32+.766*smooth(21.3,42.4,x0)
         length=(1.42+1.421*w[0])*(.17+.83*smooth(19,28,x0))
+        if bob:length*=1.178+.24*smooth(38,48,x0)
         c=p+np.column_stack((length*sign*swing*.23,(-.627+.283*w[1])*length,-.81*length))
         end=p+np.column_stack((length*sign*swing*.74,(-.51+.417*w[1])*length,-length))
+        if bob:end[:,1]+=.279*length
         radii=(.08+.063*w[2])[:,None]*np.array([[1,.77,0]])
         tint=np.array([57,39,30])[None,:]*(.76+.64*w[3])[:,None]
         strands(m,np.tile([0,1,.1],(num,1)),np.stack((p,c,end),axis=1),[.71,.89,1],tint,radii,roots[:,16:34])
@@ -206,6 +212,7 @@ def scalp_field(p,n):
     peak=bell((x-6)/46)*bell((z+65)/43)*smooth(119,168,y)
     thickness=(3.53+2.42*top+8.64*top*front+9.8*peak-6.49*separation)
     if young:thickness+=top*front*(3.25+3.99*peak)
+    if bob:thickness=thickness*.646+3.71+6.32*top*smooth(-55,19,z)
     thickness*=1+.0441*np.cos(.24*x+.18*y-.149*z)+.045*np.sin(.402*x+.12*z+.183*y)
     depth=thickness*root-.662*(1-root)+np.minimum(0,margin*.59)
     back=smooth(-44,60,z)
@@ -216,7 +223,8 @@ def scalp_field(p,n):
     v=87+42*top+17*temple+8.24*np.sin(y*.35+x*.1)+7.03*np.cos(z*.16-.244*x)
     v-=32*separation
     color=np.column_stack((v*1.04,v*.98,v*.937))
-    if young:color=color*np.array((.259,.203,.212))
+    if bob:color=color*np.array((.938,.608,.408))
+    elif young:color=color*np.array((.259,.203,.212))
     return depth,tangent,top,front,separation,color,root,temple
 def split_surface(v,tri):
     # Local linear subdivisions provide enough samples for a rounded edge.
@@ -281,7 +289,8 @@ def scalp(m,a,tri,rng,quantity=1):
         if layer==1:bright+=14
         bright*=1-.163*part
         colors=np.column_stack((bright*1.056,bright,bright*.954))
-        if young:colors*=np.array([.267,.202,.215])
+        if bob:colors*=np.array([1.087,.711,.449])
+        elif young:colors*=np.array([.267,.202,.215])
         radius=(.331+.665*w[6]) if layer==0 else (.082+.264*w[6])
         extents=radius[:,None]*np.array([[.46,1,.65,0]])
         strands(m,n,position,[.681,.938,1.073,.932],colors,extents,occ=[.562,.933,.992,.923],roll=(w[7]-.5)*1.13)

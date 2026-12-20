@@ -1,3 +1,4 @@
+import {decodeCometStream} from './render/comet.js'
 import {collection} from './atelier/collection.js'
 import {PhotoStudio} from './atelier/photo.js'
 import {icon} from './ui/icons.js'
@@ -53,7 +54,24 @@ function error(message){
 function mark(){
  for(const [id,on] of [['rotate',spin],['split',explode],['light',night]])$('#'+id).setAttribute('aria-pressed',String(on))
 }
+const finishes=[['Rosso',0xec2821],['Ivory',0xffeed9],['Pacific',0x11608a],['Carbon',0x29354a],['Gold',0xe8a232]]
+const kits=['Factory','Street','Rally']
+function repaint(tint,kit){
+ view.paint=tint;view.kit=kit;$('#kit').textContent=kits[kit]
+ for(const b of document.querySelectorAll('.swatches button'))b.setAttribute('aria-pressed',String(+b.dataset.paint===tint))
+ request()
+}
+for(const [name,col] of finishes){
+ const b=document.createElement('button')
+ b.setAttribute('aria-label',name);b.title=name
+ b.style.setProperty('--paint','#'+col.toString(16).padStart(6,'0'))
+ b.dataset.paint=col
+ b.onclick=()=>repaint(col,view.kit)
+ $('.swatches').append(b)
+}
+$('#kit').onclick=()=>repaint(view.paint,(view.kit+1)%kits.length)
 function reset(){
+ if(current.id==='comet')repaint(finishes[0][1],0)
  view.yaw=current.yaw;view.pitch=current.pitch;view.zoom=1;view.parts=view.mood=0
  spin=explode=night=false;mark();request()
 }
@@ -120,17 +138,20 @@ async function load(item){
  for(const [i,t] of tabs.entries())t.setAttribute('aria-current',String(i===index))
  tabs[index].scrollIntoView({block:'nearest',inline:'center'})
  $('.excerpt').hidden=item.id!=='faro'
+ $('#coachwork').hidden=item.id!=='comet'
+ $('#split span').textContent=item.id==='comet'?'Doors':'Parts'
+ $('#split').title=item.id==='comet'?'Open doors · E':'Separate parts · E'
  subtitles()
  status.hidden=false;status.textContent='Loading '+item.name+'…'
  delete canvas.dataset.model
  reset();prev=0;view.t=0
  try{
     studio??=new PhotoStudio(canvas)
-    const res=await fetch('../models/'+item.file+'.glb',{signal})
+    const res=await fetch('../models/'+item.file+(item.packed?'.bin':'.glb'),{signal})
     if(!res.ok)throw Error('Missing model')
-    const bytes=await res.arrayBuffer()
+    const bytes=item.packed?await decodeCometStream(res.body):await res.arrayBuffer()
     if(signal.aborted)return
-    studio.load(bytes)
+    studio.load(bytes,item.packed)
     ready=true
     request()
  }catch(err){

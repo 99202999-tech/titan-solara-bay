@@ -6,8 +6,8 @@ import path from 'node:path'
 import {Mesh,STRIDE} from '../../../src/core/mesh.js'
 import {doorSpec} from '../../../src/assets/vehicles.js'
 import {cometParts,headPivot} from '../../../src/render/comet-pack.js'
-import {shell,front,back,step,spec,sidePoint,topPoint,form,bumper,nose,start,rail,tail,end} from '../comet-shell.js'
-import {cabin} from '../comet-cabin.js'
+import {shell,front,back,step,spec,sidePoint,topPoint,form,bumper,nose,start,rail,tail,end,roofA,roofB} from '../comet-shell.js'
+import {cabin,roof} from '../comet-cabin.js'
 import {frontEnd,rearEnd} from '../comet-fascia.js'
 import {sideDetails,cometKits} from '../comet-kit.js'
 import {span,sides,smooth,blend} from '../comet-form.js'
@@ -37,6 +37,7 @@ function classify(tag,part,col,id,uv,x,y,z){
     return (z<0?'Front lens ':'Tail lens ')+sx+' / '+role
   }
   if(tag==='Cabin'){
+    if(id===10&&col===0x423334&&y>1.10)return null
     if(y<.77&&z>.599)return 'Engine bay'
     if(z>.629&&y<.866)return 'Cam covers'
     if(z>.901&&y>.85)return 'Persiennes'
@@ -103,6 +104,11 @@ for(const s of sides)add(marks[s],s<0?'rallyLeft':'rallyRight','Door numbers')
 
 const manifest={parts,headPivot,wheels:spec.wheels,left:doorSpec('comet'),right:doorSpec('comet',1),
   pieces:[],seams:[],fins:[],vanes:[],rear:[],front:[]}
+// Edge width, edge height, roof camber and station for the folded cantrails.
+manifest.cantrail=[roofA,-.137,-.054,.103,.25,.367,.405,roofB].map(z=>{
+  const [x,y]=roof(1,z)
+  return [x,y,roof(0,z)[1]-y,z]
+})
 const stream=[]
 for(const {name,part,verts,idx} of cells.values()){
   manifest.pieces.push({name,part,nv:verts.length,ni:idx.length})

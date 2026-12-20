@@ -58,7 +58,7 @@ function bodyOf(buffer){return buffer.buffer.slice(buffer.byteOffset,buffer.byte
 test('GPU portraits contain finite expression channels and valid opaque and lens ranges',async()=>{
    const stride=Object.values(faceFields).reduce((a,b)=>a+b,0)
    assert.equal(stride,40)
-   for(const id of [12,0]){
+   for(const id of [12,0,9]){
      const f=await readFile('public/cast/'+id+'/face.bin')
      assert.ok(f.byteLength<2730000)
      const {vertices:v,indices,solid}=await decodeFace(bodyOf(f))
@@ -85,7 +85,7 @@ test('GPU portraits contain finite expression channels and valid opaque and lens
 })
 test('Jaw, eyelid and eye target follow a finite continuous head pose',()=>{
    const root=transform(4,5,724,0,.16)
-   for(const style of [12,0]){
+   for(const style of [12,0,9]){
       const data=new Float32Array(28)
       let open=0,blink=0,change=0
       for(let i=0;i<450;i++){

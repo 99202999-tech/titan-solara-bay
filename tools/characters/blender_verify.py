@@ -41,3 +41,33 @@ def verify_performance(scene,rig,channels):
         for k,value in zip(props,previous):rig[k]=value
         rig.update_tag()
         bpy.context.view_layer.update()
+
+def verify_curve_edit(scene,coords,attribute):
+    """Move one guide in memory and verify the volume and fibres follow it."""
+    from blender_bob import rebuild
+    guides=[g for g in scene.objects if g.get('follow_curve',False)]
+    if not guides:raise ValueError('The scene has no editable hair guide')
+    guide=max(guides,key=lambda ob:ob['cut_id'])
+    knot=guide.data.splines[0].bezier_points[2]
+    base=knot.co.copy()
+    children=sorted((child for child in guide.children if child.get('titan_section')=='Bob'),key=lambda ob:ob['titan_kind'])
+    assert len(children)==2
+    def vertices():
+        return [floats(child.data.vertices,'co',3) for child in children]
+    def distance(a,b):
+        return [round(1000.*float(np.max(np.linalg.norm(x-y,axis=1))),6) for x,y in zip(a,b)]
+    before=vertices()
+    try:
+        knot.co.x+=.00325
+        bpy.context.view_layer.update()
+        rebuild(scene,coords,attribute)
+        displacement=distance(before,vertices())
+        assert min(displacement)>.5,displacement
+    finally:
+        knot.co=base
+        bpy.context.view_layer.update()
+        rebuild(scene,coords,attribute)
+    residual=distance(before,vertices())
+    assert max(residual)<.001,residual
+    print('BLENDER_CURVE_EDIT',guide.name,'motion mm',displacement,'restored mm',residual,flush=True)
+

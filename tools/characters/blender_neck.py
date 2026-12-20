@@ -5,7 +5,7 @@ preserving the underside of the moving jaw. The new lower lip of the mesh
 nests inside the separately rigged neck and shoulders.
 """
 import numpy as np
-COLOURS={'0':(184,125,102),'12':(178,126,95)}
+COLOURS={'0':(184,125,102),'9':(188,130,97),'12':(178,126,95)}
 def smooth(a,b,t):
     v=np.clip((t-a)/(b-a),0,1)
     return v*v*(3.-2.*v)
@@ -18,6 +18,7 @@ def throat(style,y):
     front=np.interp(y,h,[-54,-47,-46,-44,-42,-39,-34,-23])
     back=np.interp(y,h,[69,58,56,55,55,53,49,41])
     if style=='12':width+=2.5;back+=1.
+    if style=='9':width*=.933;front*=.933;back*=.933
     return width,(back-front)*.5,(front+back)*.5
 def warp(points,style):
     x,y,z=points.T
@@ -29,6 +30,7 @@ def warp(points,style):
         width+=2.5
         depth+=.5
         middle+=.5
+    if style=='9':width*=.933;depth*=.933;middle*=.933
     R=np.sqrt((x/width)**2+((z-middle)/depth)**2)
     target=1.006+.181*smooth(-19,12,y)-.046*smooth(-14,-33,y)-.286*smooth(-29,-53,y)
     # A gentle clamping profile prevents collapse on oblique angles.

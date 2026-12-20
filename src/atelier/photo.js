@@ -9,12 +9,15 @@ const vs=`#version 300 es
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 normalAO;
 layout(location=2) in vec4 color;
+layout(location=3) in vec2 st;
+out vec2 tex;
 uniform mat4 vp,model;
 uniform vec3 tint;
 out vec3 p,n,base;
 out float ao;
 flat out int kind;
 void main(){
+  tex=st;
   p=(model*vec4(position,1.)).xyz;
   n=mat3(model)*normalAO.xyz;
   ao=normalAO.w;
@@ -53,6 +56,7 @@ vec3 film(vec3 z){
 const fs=`#version 300 es
 ${shared}
 in vec3 p,n,base;
+in vec2 tex;
 in float ao;
 flat in int kind;
 uniform float pulse;
@@ -82,6 +86,13 @@ vec3 softbox(vec3 l,vec3 normal,vec3 v,vec3 albedo,vec3 f0,float rough,float siz
 void main(){
  vec3 N=normalize(n),V=normalize(eye-p);
  if(dot(V,N)<0.)N=-N;
+ if(kind==50){
+    vec3 R=reflect(-V,N);
+    float f=.055+.885*pow(1.-sat(dot(V,N)),5.);
+    float a=clamp(.646-ao*.66+f,.22,.975);
+    vec3 col=card(R,.155)*(.036+f)*mix(.86,.43,mood)+vec3(.012,.024,.044);
+    outColor=vec4(film(col/a),a);return;
+ }
  float metallic=kind==2?.91:kind==13?.34:kind==3?.56:kind==1?.29:.05;
  float rough=kind==2?.235:kind==3?.096:kind==10?.88:kind==13?.31:kind==1?.22:.48;
  float em=kind==4?1.:kind==5?.81:0.;
@@ -98,6 +109,19 @@ void main(){
  c+=softbox(normalize(vec3(.79,.43,-.65)),N,V,a,F,rough,.255)*vec3(.68,1.21,1.53);
  c+=softbox(normalize(vec3(-.9,.26,-.64)),N,V,a,F,rough,.29)*vec3(.96,.47,.29);
  c+=softbox(normalize(vec3(.38,.47,1.)),N,V,a,F,rough,.47)*vec3(.31,.36,.42);
+ if(kind==1){
+   float fres=.052+.88*pow(1.-nv,5.);
+   c=.74*c+.93*base*max(0.,N.y*.29+.74)*(.38+.5*sha)+card(r,.139)*fres*.844;
+ }
+ if(kind==36){
+   int id=int(floor(.5*(tex.x+.5)));
+   float ridges=cos(tex.x*157.0796)*.16+sin(tex.y*18.85)*.111;
+   c=(base+vec3(.017,.015,.013))*(.21+sat(nl)*.35+ridges)+card(r,.19)*.035;
+   if(id==0||id==5)c+=vec3(.77,.016,.004)*(.7+ridges)*(.11+mood*2.);
+   if(id==6)c+=vec3(2.4,1.95,1.12)*(.76+ridges)*mood;
+   if(id==7||id==8)c+=base*.52*mood;
+   if(id==9)c=base*(.71+mood*.7);
+ }
  c*=mix(1.,.31,mood);
  c+=em*(base+vec3(.025))*(1.27+.26*pulse+1.11*mood);
  outColor=vec4(film(c*1.04),1.);
@@ -145,7 +169,7 @@ void main(){
 const depth=`#version 300 es
 precision highp float;
 void main(){}`
-const contacts={faro:[.58,.22],nine:[.436,.24],alba:[.42,.206],brisa:[.369,.36],turbo:[.25,.25],live:[.55,.305]}
+const contacts={comet:[.235,.46],faro:[.58,.22],nine:[.436,.24],alba:[.42,.206],brisa:[.369,.36],turbo:[.25,.25],live:[.55,.305]}
 const ident=mat4.create()
 function program(gl,v,f){
  const p=gl.createProgram()
@@ -162,15 +186,16 @@ function program(gl,v,f){
  return {p,...locations}
 }
 function upload(gl,piece){
- const {vertices,indices}=piece.freeze()
+ const {vertices,indices}=piece.freeze?piece.freeze():piece
  const vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer()
  gl.bindVertexArray(vao)
  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW)
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
- for(let i=0;i<3;i++)gl.enableVertexAttribArray(i)
+ for(let i=0;i<4;i++)gl.enableVertexAttribArray(i)
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,STRIDE,0)
  gl.vertexAttribPointer(1,4,gl.BYTE,true,STRIDE,12)
  gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,STRIDE,16)
+ gl.vertexAttribPointer(3,2,gl.FLOAT,false,STRIDE,20)
  gl.bindVertexArray(null)
  return {vao,vb,ib,len:indices.length,type:indices.BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT}
 }
@@ -201,9 +226,9 @@ export class PhotoStudio{
     mat4.multiply(this.light,this.light,mat4.lookAt(mat4.create(),[-.9,1.5,.6],[0,0,0],[0,1,0]))
     gl.enable(gl.DEPTH_TEST)
  }
- load(bytes){
+ load(bytes,packed=false){
     this.clear();this.shadowFrame=null
-    const data=readGLB(bytes)
+    const data=packed?Object.entries(bytes):readGLB(bytes)
     for(const [name,m] of data)this.parts.set(name,upload(this.gl,m))
  }
  available(){
@@ -235,7 +260,7 @@ export class PhotoStudio{
    const scale=Math.min(1920/w,1080/h,devicePixelRatio||1,this.soft?1000/w:1.75,this.soft?720/h:1.75)
    const width=Math.round(w*scale),height=Math.round(h*scale)
    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
-   const aspect=width/height,vfov=.509
+   const aspect=width/height,vfov=item.id==='comet'?.362:.509
    const tall=item.id==='turbo'
    const coverage=tall?Math.min(item.fill,aspect*1.12):Math.min(1.048,aspect*item.fill)
    const r=(1+parts*.164)/(2*Math.tan(vfov*.5)*coverage*zoom)+.123
@@ -249,21 +274,28 @@ export class PhotoStudio{
       if(!mesh)throw Error('Part not found: '+name)
       const m=transform(x,y,z,rx,ry,rz)
       mat4.multiply(m,parent,m);mat4.multiply(m,root,m)
-      obj.push({mesh,m,tint})
+      obj.push({mesh,m,tint,glass:name.toLowerCase().endsWith('glass')})
    }
-   item.pose(add,t,parts,amp)
+   item.pose(add,t,parts,amp,state)
    function partsPass(shader){
-     for(const {mesh,m,tint} of obj){
+     let glassPass=false
+     for(const {mesh,m,tint,glass} of obj){
+       if(glass&&shader===sun)continue
+       if(glass&&!glassPass){
+         gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+         gl.depthMask(false);glassPass=true
+       }
        gl.uniformMatrix4fv(shader.model,false,m)
        if(shader.tint)gl.uniform3f(shader.tint,(tint>>16)/255,(tint>>8&255)/255,(tint&255)/255)
        gl.bindVertexArray(mesh.vao)
        gl.drawElements(gl.TRIANGLES,mesh.len,mesh.type,0)
      }
+     if(glassPass){gl.depthMask(true);gl.disable(gl.BLEND)}
      gl.bindVertexArray(null)
    }
    // The camera is free to orbit, but most shadows are stationary. Only
    // update the light pass for moving parts or the exploded assembly.
-   const shadowKey=parts.toFixed(3)+'/'+(item.id==='live'?Math.floor(t*9):item.id==='turbo'?Math.floor(t*5):0)
+   const shadowKey=(item.id==='comet'?mood.toFixed(3)+'/'+state.kit+'/':'')+parts.toFixed(3)+'/'+(item.id==='live'?Math.floor(t*9):item.id==='turbo'?Math.floor(t*5):0)
    if(this.shadowFrame!==shadowKey){
     this.shadowFrame=shadowKey
     gl.bindTexture(gl.TEXTURE_2D,null)

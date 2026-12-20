@@ -1,6 +1,6 @@
 import {readFile} from 'node:fs/promises'
 import {join} from 'node:path'
-import {decodeFace} from '../../src/assets/face-format.js'
+import {decodeFace} from './src/assets/face-format.js'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 const [id='12',stage='out']=process.argv.slice(2)

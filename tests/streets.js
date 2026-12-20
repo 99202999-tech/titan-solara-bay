@@ -20,6 +20,7 @@ window.initStreet=async(gpu,preset)=>{
  await s.boot()
  const models=new Models(r,s)
  models.props.request('avenida')
+ if(cfg.detail>=1){models.props.request('comet-dash');models.props.request('radio')}
  if(cfg.detail>1.08)models.props.request('vista')
  await Promise.all([models.palmLoad,...models.props.pending.values()])
  if(!models.palms)throw Error('Missing palm family')

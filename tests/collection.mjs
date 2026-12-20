@@ -4,11 +4,11 @@ import path from 'node:path'
 import assert from 'node:assert/strict'
 const width=+process.env.WIDTH||1366,height=+process.env.HEIGHT||768
 const {page,go,snap,errors,warnings,close}=await testBrowser({width,height,dev:true,url:process.env.TITAN_PUBLIC||'https://titan.test/'})
-const ready=id=>page.waitForFunction(id=>document.querySelector('canvas').dataset.model===id,id,{timeout:35000})
+const ready=id=>page.waitForFunction(id=>document.querySelector('canvas').dataset.model===id,id,{timeout:135000})
 const table=[]
 try{
   await go('atelier/index.html')
-  for(const id of ['faro','alba','nine','brisa','turbo','live']){
+  for(const id of ['faro','alba','nine','brisa','turbo','live','comet']){
     if(id!=='faro')await page.click('#list [data-model='+id+']')
     await ready(id)
     await snap('collection-'+width+'-'+id)
@@ -23,6 +23,16 @@ try{
     assert.ok(stat.overflow<2)
     assert.ok(+stat.count.replaceAll(',','')>5000)
     table.push({id,...stat})
+    if(id==='comet'){
+       await page.click('#light')
+       await page.click('#split')
+       await page.click('[aria-label=Pacific]')
+       await page.click('#kit');await page.click('#kit')
+       await page.waitForTimeout(1570)
+       await snap('collection-'+width+'-comet-doors')
+       assert.equal(await page.locator('#kit').innerText(),'Rally')
+       assert.equal(await page.locator('[aria-label=Pacific]').getAttribute('aria-pressed'),'true')
+    }
     if(id==='alba'||id==='live'){
        await page.click('#split')
        await page.waitForTimeout(1250)

@@ -1,7 +1,7 @@
 // Orthographic visibility checks on decoded geometry. A fully closed lid must
 // cover the eye, and an opening jaw must actually reveal the oral cavity.
 import {readFile} from 'node:fs/promises'
-import {decodeFace} from '../../src/assets/face-format.js'
+import {decodeFace} from './src/assets/face-format.js'
 import assert from 'node:assert/strict'
 function sample({vertices:v,indices},blink,mouth,round=0,smile=0){
   const count=v.length/40
