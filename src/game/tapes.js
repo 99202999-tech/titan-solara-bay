@@ -32,13 +32,13 @@ export const cuts=[
    ]
  },
  {
-   id:'splice',channel:2,title:'Seventeen Seconds',date:'17 JUL 1969',reel:'A 02',
+   id:'splice',channel:2,title:'Seventeen Seconds',date:'17 JUL 1969',reel:'A 02',join:'archive',
    lines:[
      dani('kade','The missing words','…on the quay. I can’t see her through the glare.',
           '…op de kade. Door het tegenlicht zie ik haar niet.'),
      dani('lijn','A line home','Leave the red light under the wheel on. That’s my line home.',
           'Laat het rode licht onder het rad aan. Dat is mijn lijn naar huis.'),
-     dani('kind','Two short whistles','There she is. Got you. Tell my little one…',
+     dani('kind','My little one','There she is. Got you. Tell my little one…',
           'Daar is ze. Hebbes. Zeg tegen m’n kleine…')
    ]
  }

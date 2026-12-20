@@ -230,7 +230,7 @@ export class Models {
    const crowdClear=!spot?.who?()=>true:p=>(p.x-spot.x)**2+(p.z-spot.z)**2>(frame?48:1.75)
    this.props.draw(sim,cam)
    for(const car of sim.vehicles)if(car!==v&&car!==tr?.car&&!car.hidden&&(!frame||crowdClear(car)))this.car(car,false,car.driver)
-   for(const p of sim.people)if(!p.hidden&&crowdClear(p))this.person(p)
+   for(const p of sim.people)if(!p.hidden&&crowdClear(p)&&(!frame||!frame.actors.some(actor=>actor.style===p.style)))this.person(p)
    if(!frame&&tr){
      this.car(tr.car,true,null,false,tr)
      this.person(boardingPose(tr,sim.player),true)

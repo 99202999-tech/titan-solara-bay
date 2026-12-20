@@ -34,7 +34,10 @@ const code=(await build({write:false,bundle:true,target:'chrome113',format:'iife
         if(window.pauseOnStart!=null){
            const btn=document.querySelector('[data-clip="'+window.pauseOnStart+'"]')
            window.pauseOnStart=null
-           queueMicrotask(()=>btn.click())
+           queueMicrotask(()=>{
+              if(voice.current?.path==='archief/teo')window.dispatchEvent(new Event('blur'))
+              else btn.click()
+           })
         }
      }
   }
@@ -128,7 +131,7 @@ try{
          await wait(()=>app.deck.cue.mode==='replay')
          await click('play')
          await wait(()=>app.deck.cue.i===2&&app.deck.cue.mode==='replay')
-         assert.deepEqual(await page.evaluate(()=>played.slice(-3)),['archief/kade','archief/lijn','archief/kind'])
+         assert.deepEqual(await page.evaluate(()=>played.slice(-4)),['archief/negen','archief/kade','archief/lijn','archief/kind'])
       }
       await closeReel()
    }

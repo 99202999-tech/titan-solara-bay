@@ -35,7 +35,13 @@ class Deck{
     a.hud.root.hidden=true;a.monitor.hide();a.persist()
     a.sound.pause(false);a.sound.story('studio')
     this.voice?.pause(true)
-    if(this.voice?.enabled)for(const line of t.lines)if(line.clip)this.voice.load('archief/'+line.clip)
+    // The splice runs through the middle of a sentence. Only the full
+    // replay joins the previous reel to the newly discovered fragments.
+    if(t.join&&a.sim.save.seen.includes(t.join))this.lead=cuts.find(reel=>reel.id===t.join)
+    if(this.voice?.enabled){
+       for(const line of t.lines)if(line.clip)this.voice.load('archief/'+line.clip)
+       if(this.lead)this.voice.load('archief/'+this.lead.lines.at(-1).clip)
+    }
     const r=this.root=document.createElement('section')
     r.className='faro';r.setAttribute('role','dialog');r.setAttribute('aria-label','Radio Horizonte · Reel-to-reel recorder')
     const key=k=>esc(keyLabel(this.keys[k]))
@@ -303,7 +309,7 @@ class Deck{
        el.firstChild.textContent=el.lastChild.textContent=''
        return
     }
-    const line=this.tape.lines[cue.i]
+    const line=cue.line
     el.lang=subtitleLanguage(cfg.subtitleLanguage)
     el.firstChild.textContent=el.lang==='nl'&&line.nlSpeaker||line.speaker
     el.lastChild.textContent=line[el.lang]
@@ -335,14 +341,15 @@ class Deck{
        this.linesEl.children[i].lastChild.dataset.state!=='unavailable')
  }
  restored(){
-    const playable=!this.practice&&this.nextClip()!==-1
+    const first=this.nextClip(),playable=!this.practice&&first!==-1
     this.playEl.hidden=!playable
     at(this.root,'hint').textContent=this.practice?'Choose another reel to practice, or return to the city.':
+       this.lead&&first===0&&this.nextClip(1)===1&&this.nextClip(2)===2?'Replay the call to hear both reels joined together.':
        playable?'Select a clip to hear it again, or replay the restored audio.':
        'Select a clip to read its transcript.'
  }
- listen(i,chain=false,reveal=false){
-    const line=this.tape.lines[i],voice=this.voice
+ listen(i,{chain=false,reveal=false,lead=false}={}){
+    const line=lead?this.lead.lines.at(-1):this.tape.lines[i],voice=this.voice
     if(!line?.clip||i>=this.count||this.closed)return
     const previous=this.cue
     if(!chain&&previous?.i===i){
@@ -359,7 +366,7 @@ class Deck{
     this.idle();this.stopClip()
     // Stop the synthesized search tone as soon as the real voice cuts in.
     this.audio.tape('stop')
-    const cue=this.cue={i,chain,button:this.linesEl.children[i].lastChild,request:null,paused:false,read:false}
+    const cue=this.cue={i,line,chain,lead,button:this.linesEl.children[i].lastChild,request:null,paused:false,read:false}
     if(voice?.enabled&&cue.button.dataset.state!=='unavailable'){
        voice.speak('archief/'+line.clip,'tape')
        cue.request=voice.current
@@ -376,17 +383,31 @@ class Deck{
        // mission, even with no AudioContext or with all audio turned off.
        if(cue.request&&voice.current===cue.request)voice.stop()
        if(!cue.request?.data||!voice.enabled){
+          if(cue.lead){
+             this.lead=null
+             this.restored()
+             this.listen(cue.i,{chain:true})
+             return
+          }
           cue.read=cue.manual&&!this.app.cfg.subtitles
           this.clipState('unavailable')
        }else this.clipState('replay')
        if(cue.chain){
-          const next=this.nextClip(cue.i+1)
-          if(next!==-1)this.listen(next,true)
+          const next=this.nextClip(cue.lead?cue.i:cue.i+1)
+          if(next!==-1)this.listen(next,{chain:true})
        }
        return
     }
     this.clipState(cue.paused?'paused':voice.waiting?'loading':'playing')
     if(voice.active&&voice.duration){
+       // React to the end of the actual sound instead of waiting for a slow
+       // frame. On pause or a new selection, discard the stale notification.
+       if(cue.chain&&cue.source!==cue.request.src){
+          cue.source=cue.request.src
+          cue.source.addEventListener('ended',()=>{
+             if(this.cue===cue&&!cue.paused)this.updateClip()
+          },{once:true,signal:this.abort.signal})
+       }
        cue.button.style.setProperty('--played',(clamp(voice.elapsed/voice.duration)*100).toFixed(1)+'%')
     }
  }
@@ -400,8 +421,9 @@ class Deck{
     const action=busy?'Pause':missing?'Read transcript':cue.paused?'Resume':'Replay'
     b.dataset.state=mode
     b.setAttribute('aria-label',action+' · '+line.title)
+    const info=cue.lead&&busy?this.lead.reel:counter(this.peaks[cue.i])+' s'
     b.querySelector('small').textContent=missing?'Audio unavailable · Read transcript':
-       line.speaker+' · '+(mode==='loading'?'Loading…':cue.paused?'Paused':counter(this.peaks[cue.i])+' s')
+       line.speaker+' · '+(mode==='loading'?'Loading…':cue.paused?'Paused':info)
     b.lastChild.innerHTML=icon(busy?'pause':missing?'book':'play')
     if(missing||mode==='replay')b.style.removeProperty('--played')
     if(this.done){
@@ -483,7 +505,10 @@ class Deck{
     if(this.done){
       if(this.playEl.hidden)return
       if(this.cue?.request&&this.voice?.current===this.cue.request)this.pauseClip(!this.cue.paused)
-      else this.listen(this.nextClip(),true)
+      else{
+         const first=this.nextClip()
+         this.listen(first,{chain:true,lead:!!this.lead&&first===0})
+      }
       return
     }
     this.stopClip()
@@ -534,7 +559,7 @@ class Deck{
        row.lastChild.remove()
        row.insertAdjacentHTML('beforeend',`<button type="button" class="fd-listen" data-faro="listen" data-clip="${n-1}">
           <span>${esc(line.title)}<small></small></span><i></i></button>`)
-       this.listen(n-1,false,true)
+       this.listen(n-1,{reveal:true})
     }else{
        this.note(n-1)
        this.audio.tape(n===3?'onair':'cut')
