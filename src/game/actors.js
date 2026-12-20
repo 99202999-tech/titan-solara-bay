@@ -63,12 +63,12 @@ export function walk(sim,p,input,dt){
  p.sprintMeal=Math.max(0,(p.sprintMeal||0)-dt)
  const freeSprint=sim.rules.unlimited||p.sprintMeal>0
  const running=input.sprint&&(!p.tired||freeSprint)
- const maxSpeed=p.swimming?(running?5.8*(sim.save.perks.marine?1.32:1):3.58):(running?9.18:4.55)
+ const maxSpeed=p.swimming?(running?5.8*(sim.save.perks.marine?1.32:1):3.58):(running?7.46:input.down?1.49:3.26)
  const travel=clamp(Math.hypot(input.gas,input.turn))
  const speed=travel*maxSpeed
  const yaw=Number.isFinite(input.yaw)?input.yaw:p.dir
  const dir=travel?angle(yaw+Math.atan2(input.turn,input.gas)):p.dir
- p.dir=dampAngle(p.dir,sim.first?yaw:dir,p.swimming?6.7:14,dt)
+ p.dir=dampAngle(p.dir,sim.first?yaw:dir,p.swimming?6.7:12.4,dt)
  p.vx=damp(p.vx,Math.sin(dir)*speed,p.swimming?4:14,dt)
  p.vz=damp(p.vz,-Math.cos(dir)*speed,p.swimming?4:14,dt)
  const oldX=p.x,oldZ=p.z
@@ -457,13 +457,13 @@ export class Population {
      if(intro&&boulevard(e)&&sign<0)v.outer=false
      if(!v.plan&&remain<Math.max(29,.72*speed+.055*speed*speed))this.planTurn(v)
      const front=VEHICLES[v.key].length*.5
-     const gate=remain-Math.min(e.len-.72,node.half+2.48+front)
+     const gate=remain-Math.min(e.len-.72,node.half+5.3+front)
      // On curved roads one sampled segment may be shorter than a braking
      // distance. Read the next junction before committing to that segment.
      if(v.plan&&!node.junction){
        const after=v.plan.sign>0?v.plan.e.b:v.plan.e.a
        if(after.junction){
-         const before=remain+v.plan.e.len-after.half-2.6-front
+         const before=remain+v.plan.e.len-after.half-5.3-front
          speed=Math.min(speed,Math.sqrt(33+16*Math.max(0,before)))
        }
      }

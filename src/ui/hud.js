@@ -20,10 +20,24 @@ function ticks(yaw){
  }
  return out
 }
+function qAction(sim){
+ if(sim.transfer||sim.ride||sim.stopping)return ''
+ if(sim.jobs.live?.inside){
+    const type=sim.jobs.stage?.type
+    if(type==='tune'||type==='choice')return 'use'
+    if(type==='photo')return 'photo'
+    if(type==='stop'&&Math.abs(sim.focus.speed)>4)return ''
+ }
+ if(sim.jobs.hint?.startsWith('Stap uit'))return 'enter'
+ if(sim.explore.prompt)return 'use'
+ if(sim.vehicle?.damage>.87)return 'garage'
+ return ''
+}
 function hint(sim,cfg){
  const q=sim.jobs.live,s=sim.jobs.stage,o=sim.focus
  const k=a=>key(a,cfg)
- if(sim.ride)return k('enter')+' Uitstappen'
+ if(sim.transfer||sim.ride)return ''
+ if(sim.stopping)return 'Afremmen · stuur naar een veilige plek'
  if(q?.inside){
     if(s.type==='tune')return k('use')+' Ontvanger afstemmen'
     if(s.type==='photo')return k('photo')+' Maak de foto'
@@ -31,13 +45,14 @@ function hint(sim,cfg){
     if(s.type==='stop'&&Math.abs(o.speed)>4)return k('back')+' Rem af'
  }
  const where=sim.explore.prompt
- if(sim.jobs.hint&&sim.jobs.hint.startsWith('Stap uit'))return k('enter')+' Uitstappen'
+ if(sim.jobs.hint&&sim.jobs.hint.startsWith('Stap uit'))return sim.jobs.hint
  if(where)return k('use')+' '+esc(where.label)
- if(sim.closest)return k('enter')+' Instappen · '+VEHICLES[sim.closest.key].name
+
  if(sim.vehicle?.damage>.87)return k('garage')+' Repareren'
  if(sim.inAir&&o.y-o.ground<4)return k('use')+' Stijgen  '+k('down')+' Dalen'
  if(sim.inAir)return k('down')+' Dalen  '+k('jump')+' Zweven'
  if(sim.player.swimming&&!sim.vehicle)return k('sprint')+' Sneller zwemmen'
+ if(!sim.vehicle&&sim.player.rest<9&&sim.walkGuide>0)return k('forward')+k('left')+k('back')+k('right')+' Lopen  '+k('sprint')+' Rennen  ·  Sleep om te kijken'
  if(sim.tutorial>0){
     if(!sim.vehicle)return k('jump')+' Springen  '+k('sprint')+' Rennen  '+k('camera')+' Camera'
     if(Math.abs(o.speed)<1.4)return k('forward')+' Gas  '+k('left')+k('right')+' Sturen  '+k('back')+' Rem'
@@ -67,7 +82,8 @@ export class Hud {
         <div id="altitude"></div>
       </div>
       <div id="stamina"><b></b><small></small></div>
-      <div id="prompt"></div>
+      <button id="vehicle-action" data-world="enter" hidden></button>
+      <button id="prompt" type="button" disabled></button>
       <div id="destination" hidden><span></span><i><b></b></i></div>
       <div id="near-tape" hidden></div>
       <div id="announcement" hidden></div>
@@ -87,6 +103,7 @@ export class Hud {
    this.root.onclick=e=>{
       const btn=e.target.closest('button')
       if(!btn)return
+      if(btn.dataset.world)app.action(btn.dataset.world)
       if(btn.dataset.menu)app.menu(btn.dataset.menu)
       if(btn.dataset.photo==='capture')app.shutter()
       if(btn.dataset.photo==='close')app.togglePhoto()
@@ -95,7 +112,7 @@ export class Hud {
  }
  reset(){
    this.voiceTimer=0;this.announcement=0;this.saved=0;this.mini=0;this.next=0;this.radioDelay=0
-   for(const id of ['speaker','announcement','counter','saving','destination'])hide(this.nodes[id],true)
+   for(const id of ['vehicle-action','speaker','announcement','counter','saving','destination'])hide(this.nodes[id],true)
    this.app.controls.touchUI(by('touch'))
    this.keys()
  }
@@ -190,7 +207,22 @@ export class Hud {
     hide(t['near-tape'],!tape||w.level)
     if(tape&&!w.level)html(t['near-tape'],icon('spark')+' Cassette · '+fmtDist(distance(tape,o),cfg))
     const prompt=hint(sim,cfg)
+    const act=qAction(sim)
     html(t.prompt,prompt);hide(t.prompt,!prompt)
+    t.prompt.disabled=!act;t.prompt.dataset.world=act
+    if(!act)t.prompt.removeAttribute('tabindex')
+    const door=t['vehicle-action']
+    const exit=!!sim.vehicle||!!sim.ride
+    const active=(exit||!!sim.closest)&&!sim.transfer&&(!sim.inAir||o.y-o.ground<=.55)
+    hide(door,!active)
+    if(active){
+      const label=sim.stopping?'Annuleren':exit?Math.abs(o.speed)>.68?'Stoppen en uitstappen':'Uitstappen':'Instappen'
+      const input=this.app.controls.lastDevice==='pad'?'<kbd>B</kbd>':key('enter',cfg)
+      html(door,input+'<span>'+label+(!exit?'<small>'+esc(VEHICLES[sim.closest.key].name)+'</small>':'')+'</span>')
+      door.classList.toggle('on-foot',!sim.vehicle)
+      door.classList.toggle('moving',exit&&Math.abs(o.speed)>3&&!sim.stopping)
+      door.classList.toggle('urgent',!!sim.stopping||!!sim.jobs.hint?.startsWith('Stap uit'))
+    }
     hide(t.hotkeys,!!prompt||!!w.level)
  }
  map(sim,cfg,r,dt){

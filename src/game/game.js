@@ -4,6 +4,7 @@ import {isTunnel,tunnelY} from '../world/terrain.js'
 import {Weather} from './profile.js'
 import {newPlayer,walk,Population,Pursuit} from './actors.js'
 import {spawnVehicle,drive,stop,settle,stock,GARAGE,UPGRADES,place} from './vehicles.js'
+import {requestVehicle,advanceBoarding,parkState,restoreParked} from './boarding.js'
 import {Jobs} from './jobs.js'
 import {Explore,rankFor,perks} from './explore.js'
 import {fmtDistance,money} from './catalog.js'
@@ -26,13 +27,14 @@ export class Simulation {
    this.rng=random(.7952+.015*save.day);this.weather=new Weather(save)
    this.vehicle=null;this.player=newPlayer(save.style);this.vehicles=[];this.people=[]
    this.impact=0;this.horn=0;this.closest=null;this.first=false;this.ride=null;this.lastRide=null
-   this.flashTime=0;this.transition=0;this.gpsTimer=0;this.route=[];this.lastRoute=0;this.routeLeft=0;this.recoveryTime=-10
+   this.flashTime=0;this.transfer=null;this.stopping=null;this.gpsTimer=0;this.route=[];this.lastRoute=0;this.routeLeft=0;this.recoveryTime=-10
    this.wanted=new Pursuit(this);this.population=new Population(this)
    this.jobs=new Jobs(this);this.explore=new Explore(this)
    this.resetActors()
    this.player.accent=save.styleColors[save.style]||STYLES[save.style].accent
    const sp=save.spawn
    this.moveTo(sp.driving?sp.key:null,sp,{restore:true,loan:!save.garage[sp.key]})
+   restoreParked(this,save.parked)
    if(!this.jobs.restore(save.trip)&&!save.intro){
      this.save.intro=true
      if(!this.sandbox)this.jobs.start('story-0')
@@ -128,8 +130,8 @@ export class Simulation {
      const h=restore&&p.y!=null?Math.max(y,Math.min(p.y,y+12)):y
      Object.assign(this.player,{x,y:Math.max(-.1,h),z,dir,vy:0,vx:0,vz:0,ground:y,speed:0,air:0,swimming:y<-.75})
    }
-   this.ride=null;this.closest=null;this.impact=0;this.horn=0
-   this.lastRide=this.vehicle||old
+   this.ride=null;this.transfer=null;this.stopping=null;this.closest=null;this.impact=0;this.horn=0
+   this.lastRide=this.vehicle||old||this.lastRide
    if(!restore)this.save.waypoint=null
    this.gpsTimer=0
    if(!call)this.clearTraffic()
@@ -183,6 +185,7 @@ export class Simulation {
  }
  recover(force=false){
    if(!force&&this.time-this.recoveryTime<1.6)return
+   this.transfer=null;this.stopping=null
    this.recoveryTime=this.time
    const o=this.focus
    const reset=this.jobs.resetPoint()
@@ -258,11 +261,11 @@ export class Simulation {
    }
  }
  findNear(){
-   if(this.vehicle){this.closest=null;return}
+   if(this.vehicle||this.transfer){this.closest=null;return}
    const p=this.player
    let best=Infinity,car=null
    for(const v of this.vehicles){
-     if(v.hidden||v.owner==='rival'||v.owner==='law'||Math.abs(v.speed)>8.5)continue
+     if(v.hidden||v.owner==='rival'||v.owner==='law'||Math.abs(v.speed)>3.6)continue
      const r=v.kind==='boat'?9.5:v.kind==='heli'?6.25:4.7
      const d=distance(v,p)
      if(d>r||d>=best||Math.abs(p.y-v.y)>3.6)continue
@@ -271,50 +274,12 @@ export class Simulation {
    }
    this.closest=car
  }
- enterExit(){
-   if(this.ride){this.ride=null;this.emit('camera');return}
-   const p=this.player,v=this.vehicle
-   if(v){
-     if(v.kind==='heli'&&v.y-v.ground>3){
-       this.notify('Land eerst met de helikopter.','gold','spark');return
-     }
-     if(Math.abs(v.speed)>9){this.notify('Rem af om uit te stappen.','gold','car');return}
-     const spec=VEHICLES[v.key]
-     let found=null
-     for(const side of [-1,1,-1.7,1.7,-2.4,2.4]){
-       for(const ahead of [0,.9,-1.1]){
-         const off=localPoint(v,(spec.width*.5+.9)*side,ahead)
-         const ground=this.terrain.ground(off.x,off.z,v.y)
-         const y=Math.max(ground,this.walls.roof(off.x,off.z,v.y+.8))
-         if(y>v.y+1.75||v.kind!=='boat'&&y<v.y-3||this.walls.circle(off.x,off.z,y,.42,1.8))continue
-         if(this.vehicles.some(t=>v!==t&&!t.hidden&&d2(t,off)<3.2))continue
-         found={...off,ground:y,y:Math.max(y,0)}
-         break
-       }
-       if(found)break
-     }
-     if(!found){this.notify('Parkeer met meer ruimte naast je.','gold','car');return}
-     stop(v);v.light=false
-     Object.assign(p,found,{dir:v.dir,swimming:found.ground<-.75,vx:0,vy:0,vz:0,speed:0,action:'idle'})
-     this.lastRide=v;this.vehicle=null
-     this.emit('sfx','door');this.emit('camera')
-     this.findNear()
-   }else{
-     this.findNear()
-     const c=this.closest
-     if(!c){this.notify('Ga naast een voertuig staan.','paper','car');return}
-     if(this.inRace&&this.jobs.task.key!==c.key){this.notify('Gebruik het racevoertuig.','gold','flag');return}
-     if(c.owner==='traffic'){
-       c.owner='borrowed';c.driver=null;c.stunned=0
-       this.wanted.add(1.0,'Voertuig meegenomen')
-     }
-     this.vehicle=c;this.closest=null;this.lastRide=c
-     this.emit('sfx','door');this.emit('camera');this.emit('entered',c)
-   }
-   this.gpsTimer=0
- }
+ // Cut straight to the destination for scripted placement, animate user actions.
+ enterExit(animate=false){return requestVehicle(this,animate)}
+ useVehicle(){return requestVehicle(this,true)}
  interact(){
-   if(this.ride){this.enterExit();return}
+   if(this.transfer||this.stopping)return
+   if(this.ride){this.useVehicle();return}
    if(this.jobs.action())return
    const where=this.explore.prompt
    if(where){
@@ -325,7 +290,7 @@ export class Simulation {
      }else this.emit('open',where.type)
      return
    }
-   if(this.closest){this.enterExit();return}
+   if(this.closest){this.useVehicle();return}
    if(!this.inAir)this.emit('open','quick')
  }
  earn(value,xp=0,toast=true){
@@ -389,6 +354,7 @@ export class Simulation {
    const s=this.save
    s.seconds=this.time
    s.spawn={x:f.x,z:f.z,y:f.y,dir:f.dir,driving:!!this.vehicle,key:this.vehicle?.key||s.active}
+   s.parked=parkState(this)
    s.climate={hour:this.weather.hour,type:this.weather.type,remaining:this.weather.remaining}
    s.trip=this.jobs.serialize()
    if(this.vehicle?.owner==='player'&&s.garage[f.key])s.garage[f.key].damage=f.damage
@@ -400,13 +366,25 @@ export class Simulation {
  }
  update(input,dt){
    this.input=input;this.time+=dt;this.frame++
+   this.walkGuide=Math.max(0,(this.walkGuide||0)-dt)
    this.tutorial=Math.max(0,(this.tutorial||0)-dt)
    this.impact=Math.max(0,this.impact-dt*1.12)
    this.horn=Math.max(0,this.horn-dt)
    if(input.horn&&this.vehicle&&this.horn<=0){this.emit('sfx','horn');this.horn=.64}
    this.weather.update(this,dt)
    if(this.jobs.ready)input=restingInput
-   if(this.ride){
+   if(this.stopping){
+     const v=this.vehicle
+     if(v!==this.stopping)this.stopping=null
+     else if(Math.hypot(v.vx,v.vz)<=.6){
+       this.stopping=null;this.useVehicle();input=restingInput
+     }else{
+       const brake=v.kind==='boat'||v.kind==='heli'||Math.abs(v.speed)<.35
+       input={...restingInput,gas:brake?0:-Math.sign(v.speed),turn:input.turn,jump:brake}
+     }
+   }
+   if(this.transfer)advanceBoarding(this,dt)
+   else if(this.ride){
      this.ride.phase+=dt*.117
      if(this.ride.phase>1.5*PI){this.ride=null;this.emit('camera')}
    }else if(this.vehicle)drive(this,this.vehicle,input,dt)
@@ -432,7 +410,9 @@ export class Simulation {
       if(v.hidden&&v.returnWhenFar&&d2(v,o)>83*83){v.hidden=false;v.returnWhenFar=false}
       if(!v.hidden&&d2(v,o)<160*160)settle(this,v,dt)
    }
-   this.jobs.update(dt,input);this.explore.update(dt);this.updateRoute(dt)
+   if(!this.transfer||this.jobs.task?.limit)this.jobs.update(dt,input)
+   if(!this.transfer)this.explore.update(dt)
+   this.updateRoute(dt)
    if((this.nextSave-=dt)<0)this.saveNow()
  }
 }

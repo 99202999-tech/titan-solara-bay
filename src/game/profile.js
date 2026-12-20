@@ -17,7 +17,7 @@ export function fresh(mode='story'){
    achievements:[],params:{...defaultRules(),...(sandbox?{damage:.25,fastTravel:true,freeCars:true,unlimited:true}:{})},
    stats:{driven:0,walked:0,swum:0,flown:0,sailed:0,races:0,bestSpeed:0,drift:0,jumps:0,airtime:0,deliveries:0,taxis:0,
           photos:0,caught:0,escapes:0,maxHeat:0,earned:0,crashes:0,repairs:0,activities:0,beacons:0,arcade:0},
-   spawn:{...start,key:'comet',driving:true},climate:{hour:17.44,type:'clear',remaining:130},trip:null,objective:null,radio:0,
+   parked:null,spawn:{...start,key:'comet',driving:true},climate:{hour:17.44,type:'clear',remaining:130},trip:null,objective:null,radio:0,
    waypoint:null,unlockedFast:['playa'],perks:{tracker:false,boots:false,marine:false,shield:false},records:{},intro:false,
    generation:0,day:1,payouts:[],daily:[],ghosts:{},seen:[],combo:0}
 }
@@ -74,6 +74,13 @@ export function normalize(data,mode){
  const spawn=spot(data.spawn)
  if(spawn){
     s.spawn={...spawn,key:Object.hasOwn(GARAGE,data.spawn.key)?data.spawn.key:'comet',driving:!!data.spawn.driving}
+ }
+ const parked=spot(data.parked),v=data.parked
+ if(!s.spawn.driving&&parked&&Object.hasOwn(GARAGE,v.key)){
+    const base=stock(v.key)
+    s.parked={...parked,key:v.key,paint:int(v.paint,base.paint,0,0xffffff),accent:int(v.accent,base.accent,0,0xffffff),
+      kit:int(v.kit,0,0,2),damage:finite(v.damage,0,0,1),pitch:finite(v.pitch,0,-.8,.8),nitro:finite(v.nitro,1,0,1),
+      owner:['player','loan','public','borrowed'].includes(v.owner)?v.owner:'loan'}
  }
  const climate=data.climate
  if(climate){

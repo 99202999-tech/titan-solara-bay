@@ -210,3 +210,42 @@ export class Terrain {
   return [nx/len,step*2/len,nz/len]
  }
 }
+
+// Render a local copy of the physics height field. Every vertex of a five
+// metre triangle which can touch a road must stay below that road, including
+// the triangles at a sharp bend and where two different gradients meet.
+// The authoritative height field stays intact for players, props and AI.
+export function roadBed(terrain,x0,z0,size,links){
+ const side=size+1,source=terrain.data
+ const base=(x0+EDGE)/STEP+(z0+EDGE)/STEP*SIDE
+ const heights=new Float32Array(side*side),protectedLane=new Uint8Array(side*side)
+ for(let row=0;row<side;row++){
+   const k=base+row*SIDE
+   heights.set(source.subarray(k,k+side),row*side)
+ }
+ const reach=STEP*Math.SQRT2+.06
+ if(links)for(const e of links){
+   if(e.grid||e.tunnel)continue
+   const {a,b,tx,tz,len,half}=e
+   const turn=n=>n.tx===undefined?0:Math.abs(n.tx*tz-n.tz*tx)
+   const shift=half*Math.max(turn(a),turn(b))
+   const grade=(b.y-a.y)/len
+   const margin=half+reach,tail=reach+shift,pad=margin+shift
+   const minX=Math.max(0,Math.floor((Math.min(a.x,b.x)-x0-pad)/STEP))
+   const maxX=Math.min(size,Math.ceil((Math.max(a.x,b.x)-x0+pad)/STEP))
+   const minZ=Math.max(0,Math.floor((Math.min(a.z,b.z)-z0-pad)/STEP))
+   const maxZ=Math.min(size,Math.ceil((Math.max(a.z,b.z)-z0+pad)/STEP))
+   for(let j=minZ;j<=maxZ;j++)for(let i=minX;i<=maxX;i++){
+     const x=x0+i*STEP,z=z0+j*STEP,dx=x-a.x,dz=z-a.z
+     if(isTunnel(x,z)||Math.abs(x)<=960&&z>=-840&&z<=720)continue
+     const along=tx*dx+tz*dz,cross=tx*dz-tz*dx
+     if(along < -tail||along>len+tail||Math.abs(cross)>margin)continue
+     const k=i+j*side
+     const limit=a.y+roadY+along*grade-.045-Math.abs(grade)*shift
+     if(heights[k]>limit)heights[k]=limit
+     // The river bed is independent of the bridge above it.
+     if(!e.bridge||heights[k]>limit-2)protectedLane[k]=1
+   }
+ }
+ return {heights,protectedLane,base}
+}

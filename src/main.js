@@ -121,8 +121,9 @@ class Titan {
         if(a==='photo'||a==='pause'||a==='camera')this.togglePhoto()
         return
     }
+    if(sim.transfer&&!['pause','reset'].includes(a))return
     switch(a){
-      case 'enter':sim.enterExit();break
+      case 'enter':sim.useVehicle();break
       case 'use':if(!sim.inAir||sim.jobs.stage?.type==='photo'&&sim.jobs.live.inside)sim.interact();break
       case 'camera':if(!sim.ride){
           this.camera.toggle(sim);this.r.frames=0;this.sound.ui('tick')
@@ -235,6 +236,12 @@ class Titan {
      case 'crash':this.effects?.impact(data);break
      case 'dialogue':this.hud.dialogue(data);break
      case 'open':this.menu(data);break
+     case 'board':
+       this.camera.intro=0;this.hud.next=0;this.r.frames=0
+       break
+     case 'boarded':
+       this.camera.finishTransfer(sim);this.hud.next=0;this.r.frames=0
+       break
      case 'entered':if(sim?.vehicle)sim.notify(VEHICLES[data.key].name,'paper','car');break
      case 'warp':
        if(this.state!=='loading'&&this.stream){
@@ -388,7 +395,7 @@ class Titan {
     this.load(.04,'De baai ontwaakt')
     txt(by('load-tip'),bench?'Vijf scènes, metingen van beeldtijd en geometrie. Esc stopt de prestatietest.':
       save.mode==='sandbox'?'Met '+keyLabel(this.cfg.bindings.sandbox)+' bepaal je de tijd, het weer, de zwaartekracht en het verkeer. Je verhaal blijft apart.':
-      intro?'Gebruik W A S D of de pijltjestoetsen om te rijden. Volg de gouden route naar de pier.':
+      intro?'Rijd met W A S D naar de pier. Met F stap je uit en weer in. Sleep om rond te kijken.':
       'Open de kaart met '+keyLabel(this.cfg.bindings.map)+' en kies een bestemming. Met '+keyLabel(this.cfg.bindings.phone)+' open je het snelmenu.')
     this.sound.radio(bench?-1:save.radio);this.sound.pause(true)
     this.resetClock()

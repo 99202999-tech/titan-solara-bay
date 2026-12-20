@@ -1,3 +1,4 @@
+import {cityStreet} from './road-detail-city.js'
 import {lerp,clamp,PI} from '../core/math.js'
 import {roadY} from './roads.js'
 import {sign} from './architecture.js'
@@ -15,6 +16,7 @@ function streetPoint(e,t,side,rise){
  return [lerp(a.x,b.x,t)+nx*side,lerp(a.y,b.y,t)+roadY+rise,lerp(a.z,b.z,t)+nz*side]
 }
 export function buildRoad(m,e,lod){
+ if(e.grid)return cityStreet(m,e,lod)
  const {a,b,len,half:h,grid,tunnel,bridge,type}=e
  const full=lod===0,near=lod!==2
  const trimA=e.trimA||0,trimB=1-(e.trimB||0)
@@ -26,9 +28,9 @@ export function buildRoad(m,e,lod){
  const wall=(s0,s1,y0,y1,col,mat=0)=>{
    m.quad(p(0,s0,y0),p(1,s0,y0),p(1,s1,y1),p(0,s1,y1),col,mat)
  }
- const rim=grid?0:lod===2?.37:.016
+ const rim=0
  // A small depth offset absorbs terrain triangle interpolation on steep grades.
- const y=grid?(e.tz!==0?.004:0):.034
+ const y=0
  const surface=type==='gravel'?0xb38b62:asphalt
  span(-h,h,y+rim,surface,type==='gravel'?23:17)
  if(!grid&&!bridge&&!tunnel){

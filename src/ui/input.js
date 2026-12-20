@@ -123,11 +123,20 @@ export class Controls {
     const button=i=>pad?.buttons[i]?.value||0
     const p=(a,i)=>this.held(a)||button(i)>.25
     const gas=clamp(Number(this.held('forward'))-Number(this.held('back'))+button(7)-button(6)-axis(pad?.axes[1]||0)+this.axisY,-1,1)
-    const turn=clamp(Number(this.held('right'))-Number(this.held('left'))+axis(pad?.axes[0]||0)+this.axisX,-1,1)
+    let turn=clamp(Number(this.held('right'))-Number(this.held('left'))+axis(pad?.axes[0]||0)+this.axisX,-1,1)
     const use=p('use',2),down=p('down',4)
     if(this.app.camera?.photo){
        this.app.camera.look(turn*750*dt,gas*(-640)*dt)
        this.app.camera.photoHeight=clamp(this.app.camera.photoHeight+(use-down)*dt*5,-.4,18)
+    }
+    else if(!this.app.sim?.vehicle&&!this.app.sim?.transfer){
+       // WASD walks relative to the camera. The unbound arrow keys also
+       // allow a keyboard-only player to turn and look around on foot.
+       const yawKeys=Number(this.keys.has('ArrowRight'))-Number(this.keys.has('ArrowLeft'))
+       if(yawKeys&&!Object.values(this.cfg.bindings).includes(yawKeys>0?'ArrowRight':'ArrowLeft')){
+         turn=clamp(turn-yawKeys,-1,1)
+         this.app.camera.look(yawKeys*820*dt,0)
+       }
     }
     return {gas,turn,lift:Number(use)-Number(down),use,down,jump:p('jump',0),sprint:p('sprint',5),horn:p('horn',10),lookBack:p('lookBack',11),yaw:this.app.camera.yaw}
  }

@@ -316,6 +316,10 @@ class Scene {
         this.burst('triangle',f,f*.81,.022*a,.168,x,delay)
         this.burst('white',f*1.43,f*.89,.21*a,.12,x,delay)
       }
+    }else if(name==='latch'&&this.ready(name,.23)){
+      this.burst('pink',1560,347,.33,.111,-.34)
+      this.burst('triangle',1284,609,.026,.049,-.27,.015)
+      this.burst('white',3960,975,.145,.082,-.3,.063)
     }else if(name==='door'&&this.ready(name,.21)){
       if(v?.kind==='moto'||v?.kind==='boat'){
         this.burst('pink',397,94,.39,.19)

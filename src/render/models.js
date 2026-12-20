@@ -5,7 +5,8 @@ import {ALL,BLEND,CAST,MAIN,MIRROR} from './batch.js'
 import {FLORA,plant} from '../assets/flora.js'
 import {LANDMARKS,landmark} from '../assets/landmarks.js'
 import {person,pose,STYLES} from '../assets/people.js'
-import {VEHICLES,vehicle,cockpit,steering,rotor,accessory,wheel,speedNeedle} from '../assets/vehicles.js'
+import {boardingPose} from '../game/boarding.js'
+import {VEHICLES,vehicle,doorSpec,driverDoor,cockpit,steering,rotor,accessory,wheel,speedNeedle} from '../assets/vehicles.js'
 
 const glint=0xffeed7
 const identity=transform()
@@ -59,9 +60,9 @@ export class Models {
      mat4.multiply(this.temp,root,frames[p.id])
      batch.instance(p.mesh,this.temp,flags,0xffffff,actor.accent||STYLES[style].accent)
    }
-   if(!base&&d<50&&!actor.swimming)this.flat(x,(actor.ground??y)+.028,z,1.06,1.35,40,0x151728,.48,dir)
+   if(!base&&d<50&&!actor.noShade&&!actor.swimming)this.flat(x,(actor.ground??y)+.028,z,1.06,1.35,40,0x151728,.48,dir)
  }
- car(car,priority=false,driver=null,fp=false){
+ car(car,priority=false,driver=null,fp=false,transfer=null){
    const {x,y,z,dir=0,key,paint=0xffffff,accent=0xffcc66,damage=0,turn=0}=car
    const {r}=this,{batch:b,cam,cfg}=r
    const spec=VEHICLES[key];if(!spec)return
@@ -83,10 +84,18 @@ export class Models {
      if(cfg.shadow)b.instance(this.get('car'+key+1,m=>vehicle(m,key,1)),root,CAST,paint,accent)
      return
    }
-   const mesh=this.get('car'+key+lod,m=>vehicle(m,key,lod))
+   const opening=transfer?.door&&transfer.open>.001?transfer.side:0
+   const seating=lod===0&&(driver||transfer)&&doorSpec(key)
+   const windowSide=seating?(transfer?.side||-1):0
+   const shellID='car'+key+lod+':'+opening+':'+windowSide
+   const mesh=this.get(shellID,m=>vehicle(m,key,lod,opening,windowSide))
    b.instance(mesh,root,flags,paint,accent,clamp(damage)*.89,brake,1,turn)
    if(lod===0){
-     if(car.kit)this.local(this.get('kit'+key+car.kit,m=>accessory(m,key,car.kit)),root,0,0,0,0,0,0,1,flags,paint,accent)
+     if(opening){
+       const door=this.get('panel'+key+opening+':'+car.kit,m=>driverDoor(m,key,opening,car.kit,true))
+       this.local(door,root,...transfer.door.pivot,0,transfer.door.angle*transfer.open,0,1,flags,paint,accent)
+     }
+     if(car.kit)this.local(this.get('kit'+key+car.kit+':'+opening,m=>accessory(m,key,car.kit,opening)),root,0,0,0,0,0,0,1,flags,paint,accent)
      for(const [i,[ox,oy,oz,radius,,steer]] of spec.wheels.entries()){
         this.local(this.get('tyre'+key+i,m=>wheel(m,key,i)),root,ox,oy+(car.suspension?.[i]||0),oz,-(car.odometer||0)/radius,steer?-(car.wheelAngle??(car.steer||0)*.46):0,0,1,flags,paint,accent)
      }
@@ -95,7 +104,11 @@ export class Models {
        this.local(this.get('tail',m=>rotor(m,true)),root,...spec.tail,(car.rotor||0)*2,0,0,1,flags)
      }
    }
-   if(driver&&spec.kind==='moto'){
+   if(seating&&driver&&!transfer){
+     const mount=mat4.multiply(new Float32Array(16),root,transform(...seating.seat))
+     this.person({...driver,action:'sit',speed:-1,phase:this.time*1.41,x,y,z},true,mount)
+   }
+   if(driver&&spec.kind==='moto'&&!transfer){
      const mount=mat4.multiply(new Float32Array(16),root,transform(...spec.seat))
      this.person({...driver,action:'moto',x,y,z},true,mount)
    }
@@ -167,7 +180,7 @@ export class Models {
          this.animated(o,flags,d);count++
          continue
        }
-       const variant=lod===0||lod===1&&quality>1?o.variant||0:0
+       const variant=plants?(o.variant||0):0
        const id=(plants?'tree':'decor')+key+lod+(plants?variant:'')
        const model=this.get(id,m=>plants?plant(m,key,lod,variant):landmark(m,key,lod))
        b.place(model,x,y,z,rot,scale,flags,o.color)
@@ -206,9 +219,13 @@ export class Models {
    r.begin(cam,sim.weather,sim.time,dt,lights)
    this.world.draw(dt)
    this.scenery(sim.time)
-   for(const car of sim.vehicles)if(car!==v&&!car.hidden)this.car(car,false,car.driver)
+   const tr=sim.transfer
+   for(const car of sim.vehicles)if(car!==v&&car!==tr?.car&&!car.hidden)this.car(car,false,car.driver)
    for(const p of sim.people)if(!p.hidden)this.person(p)
-   if(v)this.car(v,true,sim.player,cam.first)
+   if(tr){
+     this.car(tr.car,true,null,false,tr)
+     this.person(boardingPose(tr,sim.player),true)
+   }else if(v)this.car(v,true,sim.player,cam.first)
    else if(!cam.first)this.person(sim.player,true)
    sim.drawExtras?.(this,cam)
    r.end()

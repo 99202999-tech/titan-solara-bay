@@ -161,3 +161,38 @@
  #photo-ui header{top:11%}
 }
 
+
+/* Vehicle & interaction controls stay clickable with or without a keyboard. */
+#vehicle-action{
+ position:absolute;display:flex;align-items:center;gap:.7em;right:var(--edge);
+ bottom:calc(var(--ve) + 10em);padding:.54em .97em .55em .64em;
+ color:var(--paper);font:italic 780 1.03em/1.1 var(--narrow);letter-spacing:.04em;
+ text-transform:uppercase;isolation:isolate
+}
+#vehicle-action:before{
+ content:'';position:absolute;inset:0;transform:skewX(-7deg);border-right:solid .22em var(--aqua);
+ background:linear-gradient(116deg,#061428ec,#0a1e36ec);z-index:-1;box-shadow:0 .25em .7em #03091233
+}
+#vehicle-action kbd{font-style:normal;color:var(--aqua);border-color:#65f3dac9;font-weight:800;min-width:1.75em}
+#vehicle-action span{font-size:1.09em}
+#vehicle-action small{display:block;color:#a6c4d5;font-size:.81em;margin-top:.18em}
+#vehicle-action.on-foot{bottom:calc(var(--ve) + 3.2em)}
+#vehicle-action.moving{font-size:.87em;bottom:calc(var(--ve) + 11.6em);opacity:.84}
+#vehicle-action.urgent:before{border-color:var(--gold)}
+#vehicle-action:hover,#vehicle-action:focus-visible,#prompt:enabled:hover{color:var(--aqua);opacity:1}
+#vehicle-action:is(:hover,:focus-visible):before{background:#102e47}
+#hud #prompt:disabled{opacity:1;pointer-events:none;cursor:default}
+#hud #prompt:enabled{cursor:pointer;border-color:var(--aqua)}
+#hud #prompt{font-weight:600;text-shadow:var(--shadow);line-height:1.26}
+.has-touch #vehicle-action{bottom:calc(7% + 21.8em);right:4%;font-size:.82em}
+.has-touch #vehicle-action.on-foot{bottom:calc(7% + 13.95em)}
+@media(max-height:520px) and (orientation:landscape){
+ #vehicle-action{font-size:.86em;bottom:calc(var(--ve) + 10.1em)}
+ .has-touch #vehicle-action,.has-touch #vehicle-action.on-foot{bottom:41%;right:19%;font-size:.76em}
+ #hud #prompt{font-size:.81em}
+}
+@media(max-width:680px) and (orientation:portrait){
+ #vehicle-action{font-size:.88em}
+ #hud #prompt{white-space:normal;text-align:center;max-width:96%;width:max-content;justify-content:center}
+}
+

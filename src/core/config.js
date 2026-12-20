@@ -16,7 +16,7 @@ export const DEFAULT_KEYS={
 }
 export const KEY_NAMES={
  forward:'Vooruit / gas',back:'Achteruit / remmen',left:'Links',right:'Rechts',enter:'In- en uitstappen',use:'Gebruiken / opstijgen',
- jump:'Springen / handrem',sprint:'Rennen / nitro',down:'Dalen',camera:'Camera wisselen',reset:'Terug op de weg',lookBack:'Achterom kijken',horn:'Claxon',
+ jump:'Springen / handrem',sprint:'Rennen / nitro',down:'Rustig lopen / dalen',camera:'Camera wisselen',reset:'Terug op de weg',lookBack:'Achterom kijken',horn:'Claxon',
  radio:'Andere zender',photo:'Fotomodus',map:'Kaart',jobs:'Opdrachten',garage:'Garage',pause:'Pauzeren',perf:'Prestatiemeter',light:'Koplampen',
  cancel:'Opdracht stoppen',sandbox:'Sandboxopties',phone:'Snelmenu'
 }

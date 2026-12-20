@@ -80,526 +80,603 @@ function cap(m,a,tip,col,mat=0,reverse=false) {
   }
 }
 
-// Coconut palms bend downwind near the base, then recover towards the sun.
-// Fan palms stand taller, with a much straighter line and a retained skirt.
+// Shared ring topology: packed normals and vertex colour keep rounded surfaces
+// economical. Each vertex is written once even where two triangles meet.
+function vertex(m,p,n,c,mat=LEAF,ao=1) {
+  const scale=1/sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2])
+  return m.vert(...p,n[0]*scale,n[1]*scale,n[2]*scale,c,mat,0,0,ao)
+}
+function direction(a,r=1,y=0,side=0) {
+  return [r*cos(a)-side*sin(a),y,r*sin(a)+side*cos(a)]
+}
+function join(m,a,b) {
+  const n=a.length
+  for(let i=0;i<n;i++) {
+    const j=(i+1)%n
+    m.index(a[i],b[i],b[j]).index(a[i],b[j],a[j])
+  }
+}
+function seal(m,line,tip,lower=false) {
+  for(let i=0;i<line.length;i++) {
+    const j=(i+1)%line.length
+    if(lower)m.index(line[j],tip,line[i])
+    else m.index(line[i],tip,line[j])
+  }
+}
+
+// Palm bark changes width, albedo and normal across the old frond scars.
+// They are part of the continuous surface, never floating decals.
 function palmTrunk(m,lod,v,fan) {
   const rand=randomStream(v+207*(1+Number(fan)))
   const height=(fan?13.85:10.85)*[1,.965,.91][v]
   const lean=(fan ? .3:1.55)*[.53,1.05,-.91][v]
   const tilt=rand(-.32,.32), sweep=fan ? .08:rand(.16,.42)
-  const center=t=>[
-    lean*t*(1.9-.94*t),
-    t*height,
-    t*tilt+sweep*sin(t*Math.PI)
-  ]
+  const center=t=>[lean*t*(1.9-.94*t),t*height,t*tilt+sweep*sin(t*Math.PI)]
   const base=(fan ? .28:.213)*rand(.91,1.11)
   const radius=t=>base*(1.04-.37*t+.74*Math.exp(-32*abs(t))+.19*max(0,t-.86)*7)
-  const rings=[
-    [-.045,0,.026,.053,.105,.17,.245,.324,.41,.49,.58,.67,.75,.83,.91,.963,1],
-    [-.045,.056,.39,.73,1],
-    [-.045,1]
-  ][lod]
-  const n=[8,5,3][lod]
-  const bark=[0x9a735c,0x806964,0xa17660][v]
+  const bark=[0x967965,0x897368,0x9b775e][v]
+  const n=[9,6,4][lod]
   let last
-  for (let i=0;i<rings.length;i++) {
-    const t=rings[i], p=center(t)
-    const next=ring(p,n,radius(t),.16)
-    if(last) {
-      const col=tone(bark,(t<.06 ? .77:t>.87 ? .82:1)*rand(.89,1.09))
-      connect(m,last,next,col)
+  function section(t,w,k,edge=0,phase=0) {
+    const next=[], p=center(t)
+    const r=radius(t)*w
+    const light=k*(t<.06?.76:t>.87?.82:1)
+    for(let i=0;i<n;i++) {
+      const a=i*TAU/n+.16
+      const ridge=sin(5*a+v+t)*.032
+      const y=lod===0?.033*cos(a+phase)+.013*sin(3*a+t*31):0
+      const q=radial(p,a,r*(1+ridge),y)
+      const normal=direction(a,1,edge-.16*lean*(1-t)*cos(a))
+      const c=tone(bark,light*(1+ridge)*rand(.93,1.06))
+      next.push(vertex(m,q,normal,c,27,t<.05 ? .68:.96))
     }
+    if(last)join(m,last,next)
     last=next
   }
+  section(-.048,1.48,.57)
   if(lod===0) {
-    // Leaf-scar ridges on the sun-worn trunk, wider towards the foot.
-    for(let i=0;i<13;i++) {
-      const t=.047+i*.064+rand(-.009,.009)
+    section(0,1,.75,.3)
+    const scars=fan?15:14
+    for(let i=0;i<scars;i++) {
+      const t=.027+i*.91/scars+rand(-.009,.009)
       const phase=rand(0,TAU)
-      const scar=u=>radial(center(t+.0015*sin(u+phase)),u,radius(t)*1.045)
-      const color=tone(bark,rand(.48,.72))
-      for(let j=0;j<4;j++) {
-        const a=phase+TAU*j/n, b=a+TAU/n
-        const l=scar(a),r=scar(b)
-        m.quad(l,offset(l,0,.026,0),offset(r,0,.038,0),r,color)
-      }
+      section(t,1.055,.78,-.13,phase)
+      section(t+.005,1.02,1.06,.19,phase)
     }
+  } else {
+    for(const t of lod===1?[.037,.31,.59,.873]:[.45])section(t,1.05,.94)
   }
+  section(1,1.02,.72)
   return center(1)
 }
 
-// The two halves of each pinnate frond each have individual tapered blades.
-// A curved, continuous strip remains at the centre to carry the silhouette
-// through the next two LODs, even in a shallow view from street level.
+// The fronds share their nodes across LODs. A thin curving rachis supports
+// wind-swept, tapering leaflets. At distance the folds merge into ribbons.
 function coconut(m,lod,v) {
   const crown=palmTrunk(m,lod,v,false)
   const greens=[
-    [0x41674a,0x3f925c,0x79ae4b,0x8dbd5b],
-    [0x376755,0x398661,0x65a55b,0x96c665],
-    [0x526d3e,0x558e45,0x81b44d,0xb0cb54]
+    [0x39563e,0x38734d,0x639846,0x92ad4d],
+    [0x335844,0x357855,0x588f4c,0x8db455],
+    [0x506039,0x517641,0x739449,0xaab558]
   ][v]
   const groups=[
-    // count, reach, end rise, lift, leaflet length
-    [6,3.55,-2.62,1.38,.69],
-    [6,4.76,-.88,1.56,.76],
-    [4,3.35,1.36,1.55,.61],
-    [2,1.66,2.52,.68,.39]
+    // Count, reach, end rise, lift, leaflet length, divisions
+    [6,3.55,-2.62,1.31,.76,12],
+    [6,4.76,-.88,1.52,.83,15],
+    [4,3.35,1.36,1.48,.69,11],
+    [2,1.66,2.52,.61,.41,7]
   ]
   for(let tier=0;tier<groups.length;tier++) {
-    const [count,span,drop,arch,width]=groups[tier]
+    const [count,span,drop,arch,width,divisions]=groups[tier]
     for(let j=0;j<count;j++) {
-      if(lod===2 && ((tier===0&&j%2) || (tier===2&&j%2) || tier===3)) continue
       const rand=randomStream(780+j+31*tier+601*v)
       const a=j*TAU/count+tier*.59+v*.19+rand(-.18,.18)
-      const len=span*rand(.88,1.07), rise=drop+rand(-.37,.35)+(lod===2&&tier===2 ? .37:0)
+      const len=span*rand(.88,1.07), rise=drop+rand(-.37,.35)
       const lift=arch*rand(.91,1.14), w=width*rand(.91,1.1)
       const skew=rand(-.48,.46)
       const col=tone(greens[tier],rand(.85,1.08))
+      const twist=rand(-.32,.29)
       const stem=(t,side=0,fall=0)=>radial(crown,a,
-        len*t*(1.34-.34*t),
-        rise*t+4*lift*t*(1-t)-fall,
-        t*t*skew+side)
+        len*t*(1.34-.34*t),rise*t+4*lift*t*(1-t)-fall,t*t*skew+side)
       const open=t=>w*max(0,sin(Math.PI*t))**.61
-      if(lod===0) {
-        const count=[15,16,12,8][tier]
-        for(const sign of [-1,1]) {
-          const tint=tone(col,sign<0 ? .94:1.035)
-          const line=(t,side)=>stem(t,sign*side*.36,side*.095)
-          for(let i=0;i<count;i++) {
-            const t=i/count, u=(i+1)/count
-            const l=stem(t), r=stem(u)
-            const c=rand(.9,1.1)*(.78+.36*t)
-            const edge=blend(tint,0xabc959,t*.13)
-            const p=line(t,open(t)),q=line(u,open(u))
-            const body=tone(edge,c)
-            if(i!==0) m.tri(l,p,q,body,LEAF)
-            if(i!==count-1) m.tri(l,q,r,body,LEAF)
-            const f=(t+u)*.5
-            const length=open(f)*rand(.86,1.1)
-            const end=min(1,f+(.087+rand(0,.056))*sin(Math.PI*f))
-            const blade=stem(end,sign*length*.86,length*rand(.53,.85))
-            m.tri(p,blade,q,tone(edge,c*1.08),LEAF)
-          }
+      const face=(t,side=0)=>direction(a,-(rise+4*lift*(1-2*t))/len,1,side)
+      const shoot=(t,s,edge)=>{
+        const lift=.48+.32*t+s*twist
+        return stem(t,s*edge,edge*lift)
+      }
+      const root=vertex(m,crown,face(0),tone(col,.55),LEAF,.52)
+      const tip=vertex(m,stem(1),face(1),blend(col,0xc6bb65,.37))
+      if(lod===2) {
+        const p=vertex(m,shoot(.4,-1,w*.94),face(.4,-.54),col)
+        const q=vertex(m,shoot(.48,1,w*.97),face(.48,.54),tone(col,1.09))
+        m.index(root,p,q).index(p,tip,q)
+        continue
+      }
+      let l=root,r=root
+      const steps=lod===0?divisions:tier<3?5:3
+      for(let i=1;i<=steps;i++) {
+        const t=i/steps,u=(i-1)/steps
+        const hue=blend(col,0xbbbd64,t*.24)
+        const c=tone(hue,.68+.46*sin(2.42*t))
+        const size=open(t)
+        const inner=lod===0?size*rand(.136,.22):size*.74
+        const p=i===steps?tip:vertex(m,shoot(t,-1,inner),face(t,-.5),tone(c,.94))
+        const q=i===steps?tip:vertex(m,shoot(t,1,inner),face(t,.5),tone(c,1.08))
+        if(i>1)m.index(l,p,r)
+        if(i<steps)m.index(r,p,q)
+        for(const s of [-1,1]) {
+          if(lod===1 && (i<=1||i>=steps))continue
+          const a0=s<0?l:r,a1=s<0?p:q
+          const f=(t+u)*.5
+          const length=open(f)*rand(.84,1.08)
+          const rake=min(.96,f+(.077+rand(.02,.091))*sin(Math.PI*f))
+          const tint=tone(c,rand(.88,1.14))
+          const end=stem(rake,s*length,length*(rand(.45,.86)+s*twist))
+          const edge=vertex(m,end,face(rake,s*1.04),blend(tint,0xdbc266,.18))
+          if(lod===0) {
+            const knee=stem(mix(u,rake,.45),s*length*.72,length*(.26+s*twist*.5))
+            const curve=vertex(m,knee,face(f,s*.7),tint)
+            m.index(a0,curve,a1).index(curve,edge,a1)
+          } else m.index(a0,edge,a1)
         }
-      } else {
-        const segments=lod===1?(tier===3?3:4):3
-        const edge=(t,s)=>{
-          const w=open(t)
-          return lod===2?stem(t,w*s*1.21,w*(.38+s*.38)):stem(t,w*s*.86,w*(.48+s*.21))
-        }
-        if(lod===1) {
-          for(const s of [-1,1]) {
-            for(let i=0;i<segments;i++) {
-              const t=i/segments, u=(i+1)/segments
-              const l=stem(t), r=stem(u)
-              const p=edge(t,s), q=edge(u,s)
-              if(i!==0)m.tri(l,p,q,col,LEAF)
-              if(i!==segments-1)m.tri(l,q,r,col,LEAF)
-              if(i===1 && tier<3) {
-                const end=stem(.55,s*w*1.1,w*.62)
-                m.tri(p,end,q,tone(col,1.14),LEAF)
-              }
-            }
-          }
-        } else {
-          const left=edge(.37,-1), right=edge(.37,1)
-          const next=edge(.73,-1), last=edge(.73,1), tip=stem(1)
-          m.tri(crown,left,right,col,LEAF)
-          m.quad(left,next,last,right,col,LEAF)
-          m.tri(next,tip,last,col,LEAF)
-        }
+        l=p;r=q
       }
     }
   }
-  if(lod<2) {
-    const base=offset(crown,0,-.17,0)
-    const n=lod===0?10:5
-    const collar=ring(base,n,.39)
-    cap(m,collar,offset(crown,0,.48,0),0x6b833e,LEAF)
-    cap(m,collar,offset(crown,0,-.78,0),0x714e36,0,true)
-    if(lod===0) {
-      const rand=randomStream(930+v)
-      for(let i=0;i<12;i++) {
-        const a=GOLDEN*i
-        const end=radial(crown,a,rand(.44,.9),rand(-1.38,-.4))
-        const col=tone(0x98633b,rand(.65,1.14))
-        const b=radial(crown,a,.48,-.13)
-        m.tri(collar[i%n],b,end,col,LEAF)
-        m.tri(b,radial(crown,a,.35,-.18,.12),end,tone(col,.82),LEAF)
-      }
-      for(let i=0;i<5;i++) {
-        const center=radial(base,i*GOLDEN,.42,rand(-.45,-.08))
-        const edge=ring(center,5,.15)
-        const col=tone(0xa69b42,rand(.72,1.08))
-        cap(m,edge,offset(center,0,.18,0),col)
-        cap(m,edge,offset(center,0,-.19,0),tone(col,.8),0,true)
-      }
-    }
-  }
+  skirt(m,lod,v,crown,false)
 }
 
 function fanPalm(m,lod,v) {
   const crown=palmTrunk(m,lod,v,true)
   const greens=[
-    [0x3b7550,0x57a15c,0x8abc5d],
-    [0x337365,0x449564,0x79b86a],
-    [0x456944,0x638d4f,0x9fb858]
+    [0x315e45,0x477f4d,0x719b52],
+    [0x305e4d,0x468356,0x70a059],
+    [0x485d3e,0x657d49,0x90a255]
   ][v]
-  for(let i=0;i<22 && lod!==2;i++) {
+  for(let i=0;i<22;i++) {
     const tier=i<9?0:i<17?1:2
     const rand=randomStream(3157+v*173+i)
     const a=GOLDEN*i+v*.42+rand(-.09,.09)
     const elev=-.58+1.96*i/21+rand(-.14,.12)
-    const stemLen=rand(.83,1.42)
-    const leafLen=rand(1.42,1.87)
+    const stemLen=rand(.83,1.42),leafLen=rand(1.42,1.87)
     const base=radial(crown,a,stemLen*cos(elev),stemLen*sin(elev))
-    const col=tone(greens[tier],rand(.83,1.09))
+    const col=tone(greens[tier],rand(.87,1.08))
     const pitch=elev-.85+.93*i/21+rand(-.14,.26)
     const roll=rand(-.48,.49)
-
     const ray=(t,r,bend)=>{
-      const theta=t*1.33
-      const d=cos(theta)*r*leafLen
-      const lift=sin(theta)*r*leafLen
-      return radial(base,a,cos(pitch)*d,sin(pitch)*d-.24*r*r-bend+roll*lift,lift*.8)
+      const theta=t*1.3, d=cos(theta)*r*leafLen
+      const side=sin(theta)*r*leafLen
+      return radial(base,a,cos(pitch)*d,sin(pitch)*d-.24*r*r-bend+roll*side,side*.8)
     }
-    const root=radial(crown,a,0,.06,.12)
+    const face=(t,r)=>direction(a,-sin(pitch)+r*.53,cos(pitch),t*.71-roll)
+    const root=vertex(m,crown,face(0,0),tone(col,.43),LEAF,.58)
+    if(lod===2) {
+      const left=vertex(m,ray(-.71,.96,.08),face(-.71,.84),col)
+      const right=vertex(m,ray(.71,.96,.08),face(.71,.84),col)
+      const tip=vertex(m,ray(0,1.04,.28),face(0,1),tone(col,1.17))
+      m.index(root,left,right).index(left,tip,right)
+      continue
+    }
+    const joint=vertex(m,base,face(0,0),tone(col,.72),LEAF,.77)
+    const spine=vertex(m,radial(crown,a,0,.03,.17),face(0,0),tone(col,.87))
+    m.index(root,spine,joint)
     if(lod===0) {
-      m.tube(crown,base,.061,3,tone(col,.88),LEAF,.045,false)
-      const count=11
-      for(let j=0;j<count;j++) {
-        const t=j/count*2-1,u=(j+1)/count*2-1
-        const l=ray(t,.69,.08),r=ray(u,.69,.08)
-        const ridge=ray((t+u)*.5,.72,-.03)
-        const tip=ray((t+u)*.5,rand(.88,1.12),rand(.18,.34))
-        const tint=tone(col,rand(.93,1.07))
-        m.tri(base,l,ridge,tint,LEAF)
-        m.tri(base,ridge,r,tone(tint,.81),LEAF)
-        m.tri(l,tip,ridge,tone(tint,1.16),LEAF)
-        m.tri(ridge,tip,r,tone(tint,1.02),LEAF)
+      const heel=vertex(m,offset(crown,0,.19,0),face(0,0),tone(col,.65))
+      m.index(root,heel,joint)
+    }
+    const ribs=lod===0?11:4
+    let l
+    for(let k=0;k<=ribs;k++) {
+      const t=k*2/ribs-1
+      const r=rand(.51,.68)+(lod===1?.12:0)
+      const right=vertex(m,ray(t,r,.04),face(t,r),tone(col,rand(.78,.97)))
+      if(k>0) {
+        const mid=t-1/ribs
+        const tip=vertex(m,ray(mid,rand(.93,1.1),rand(.18,.37)),face(mid,1),blend(col,0xb8b767,.3))
+        if(lod===0) {
+          const crease=vertex(m,ray(mid,.74,-.034),face(mid,.7),tone(col,rand(1.03,1.23)))
+          m.index(joint,l,crease).index(joint,crease,right)
+          m.index(l,tip,crease).index(crease,tip,right)
+        } else m.index(joint,l,right).index(l,tip,right)
       }
-    } else if(lod===1) {
-      m.tri(crown,base,root,tone(col,.8),LEAF)
-      m.tri(crown,base,offset(crown,0,.24,0),col,LEAF)
-      for(let j=0;j<4;j++) {
-        const t=j*.5-1
-        const p=ray(t,.9,.16),q=ray(t+.5,.9,.16)
-        m.tri(base,p,q,tone(col,j%2 ? .94:1.09),LEAF)
-        m.tri(p,ray(t+.25,1.05,.29),q,tone(col,1.12),LEAF)
-      }
+      l=right
     }
   }
-  if(lod===2) {
-    // At long range retain separate hanging, spreading, and skyward blades.
-    const bottom=offset(crown,0,-2.62,0)
-    const lower=ring(offset(crown,0,-1.02,0),6,2.1)
-    const top=offset(crown,0,2.7,0)
-    const upper=ring(offset(crown,0,1.06,0),6,1.87,.31)
-    cap(m,lower,bottom,greens[0],LEAF,true)
-    connect(m,lower,upper,greens[1],LEAF)
-    cap(m,upper,top,greens[2],LEAF)
-    for(let i=0;i<6;i++) {
-      const a=i*TAU/6
-      const leaf=radial(crown,a,2.89,-.48+.85*sin(i*3.4))
-      m.tri(lower[i],leaf,upper[i],greens[1],LEAF)
-      m.tri(lower[(i+1)%6],leaf,upper[i],greens[1],LEAF)
-    }
-    return
+  skirt(m,lod,v,crown,true)
+}
+
+// A tapered crown and trailing, drying sheaths at the base of the live fronds.
+function skirt(m,lod,v,crown,fan) {
+  const n=[10,6,4][lod],r=fan?.89:.39
+  const shoulder=offset(crown,0,-r*.51,0)
+  const collar=[]
+  const green=0x5c6e38,wood=0x785538
+  const rand=randomStream(2391+v)
+  for(let i=0;i<n;i++) {
+    const a=TAU*i/n
+    collar.push(vertex(m,radial(shoulder,a,r),direction(a),tone(wood,rand(.62,1))))
   }
-  // Inner unopened blades tie the fan stalks together at the growing point.
-  const bud=ring(offset(crown,0,.61,0),6,.75)
-  const budTip=offset(crown,0,1.83,0)
-  cap(m,bud,budTip,greens[1],LEAF)
-  cap(m,bud,crown,greens[0],LEAF,true)
-  const shade=offset(crown,0,-.48,0)
-  const n=[13,7,4][lod]
-  const skirt=ring(shade,n,[.92,.88,.84][lod])
-  const bottom=offset(crown,0,-2.21,0)
-  cap(m,skirt,offset(crown,0,.68,0),0x677443,LEAF)
-  cap(m,skirt,bottom,0x6d4b37,0,true)
-  if(lod===0) {
-    const rand=randomStream(2391+v)
-    for(let i=0;i<25;i++) {
-      const angle=GOLDEN*i
-      const top=radial(crown,angle,.56,-.11)
-      const outer=radial(crown,angle,rand(.95,1.33),rand(-.73,-.51))
-      const l=radial(outer,angle,-.18,0,-.25)
-      const r=radial(outer,angle,-.18,0,.25)
-      const tip=radial(outer,angle,rand(-.56,.08),rand(-1.92,-.94))
-      const col=tone(0xa57448,rand(.71,1.15))
-      m.quad(l,top,r,outer,col,LEAF)
-      m.tri(l,outer,tip,tone(col,.81),LEAF)
-      m.tri(outer,r,tip,tone(col,.65),LEAF)
+  seal(m,collar,vertex(m,offset(crown,0,r*(fan?1.8:1.27),0),[0,1,0],green))
+  seal(m,collar,vertex(m,offset(crown,0,-2.42*r,0),[0,-1,0],tone(wood,.63)),true)
+  if(lod===2)return
+  const count=fan?18:8
+  for(let i=0;i<count;i++) {
+    const a=GOLDEN*i
+    const top=radial(crown,a,r*.54,-.05)
+    const outer=radial(crown,a,r*rand(1.11,1.44),r*rand(-.87,-.57))
+    const end=radial(outer,a,r*rand(-.44,.15),r*rand(-2.08,-1.23))
+    const col=tone(0xa97b4c,rand(.69,1.09))
+    const left=vertex(m,radial(outer,a,(lod===1?-.68:-.2)*r,0,-r*.31),direction(a,1,0,-.7),col)
+    const right=vertex(m,radial(outer,a,-.2*r,0,r*.31),direction(a,1,0,.7),tone(col,.8))
+    const tip=vertex(m,end,direction(a,1,-.41),tone(col,.61))
+    if(lod===1)m.index(left,tip,right)
+    else {
+      const base=vertex(m,top,direction(a,1,.68),tone(col,.73))
+      const ridge=vertex(m,outer,direction(a),tone(col,1.17))
+      m.index(base,left,ridge).index(base,ridge,right)
+      m.index(left,tip,ridge).index(ridge,tip,right)
     }
+  }
+  if(!fan&&lod===0)for(let i=0;i<4;i++) {
+    const p=radial(shoulder,i*GOLDEN,.36,rand(-.26,-.04))
+    m.ellipsoid(p,[.145,.19,.145],5,3,tone(0xa39941,rand(.74,1.05)),LEAF)
   }
 }
 
-// Exposed roots and tapering trunk. A line of successive tilted centres
-// also supports the windswept pines farther from the bay.
+// Tapered bark and spreading roots. A coarse ridged normal and the fine
+// mineral grain in the shared atlas work together at walking distance.
 function timber(m,lod,pivot,height,radius,bark,v,roots=5) {
   const rand=randomStream(4642+v)
-  const n=[8,5,3][lod]
-  const steps=[[-.42,0,.25,1.3,height*.54,height],[-.42,.25,height],[-.42,height]][lod]
+  const n=[10,5,3][lod]
+  const steps=[[-.48,0,.26,.72,height*.49,height*.74,height],[-.48,.41,height],[-.48,height]][lod]
   let last
   for(const y of steps) {
     const t=max(0,y/height)
-    const r=radius*(1-.83*t)
-    const barkRing=ring(pivot(y),n,r*(y<=0?1.54:1),.28)
-    if(last) {
-      for(let j=0;j<n;j++) {
-        const k=(j+1)%n
-        const stripe=tone(bark,rand(.82,1.07)*(y<=.25 ? .75:1))
-        m.quad(last[j],barkRing[j],barkRing[k],last[k],stripe)
-      }
+    const r=radius*(1-.82*t)*(y<=0?1.54:y<.38?1.17:1)
+    const row=[]
+    for(let i=0;i<n;i++) {
+      const a=i*TAU/n+v+t*.24
+      const k=sin(i*7.83+v)
+      const normal=direction(a,1,y<.5?.24:.08,k*.19)
+      const q=radial(pivot(y),a,r*(1+k*.12))
+      const color=tone(bark,(.91+.14*k)*rand(.91,1.08)*(y<.38?.72:1))
+      row.push(vertex(m,q,normal,color,27,y<=.26?.68:.96))
     }
-    last=barkRing
+    if(last)join(m,last,row)
+    last=row
   }
-  if(lod===0) {
-    for(let i=0;i<roots;i++) {
-      const a=i*GOLDEN+rand(-.18,.18)
-      const p=radial(pivot(0),a,radius*.92,0)
-      const b=radial(p,a,0,radius*rand(1.1,2.1))
-      const q=radial(p,a,radius*rand(1.8,3.8),-.08)
-      const l=radial(p,a,.1,-.14,-radius*.68)
-      const r=radial(p,a,.1,-.14,radius*.68)
-      m.tri(l,b,q,bark)
-      m.tri(q,b,r,tone(bark,.85))
-    }
+  if(lod===0)for(let i=0;i<roots;i++) {
+    const a=TAU*i/roots+rand(-.23,.23)
+    const p=pivot(0)
+    const inside=radial(p,a,radius*.66,radius*rand(1.38,2.4))
+    const knee=radial(p,a,radius*rand(1.49,2.01),.31*radius)
+    const toe=radial(p,a,radius*rand(2.4,3.8),-.23)
+    const l=radial(p,a,radius*1.25,-.2,-radius*.73)
+    const r=radial(p,a,radius*1.25,-.2,radius*.76)
+    const i0=vertex(m,inside,direction(a),bark,27)
+    const i1=vertex(m,knee,direction(a,.53,1),tone(bark,.85),27)
+    const i2=vertex(m,toe,direction(a,.5,1),tone(bark,.49),27)
+    const iL=vertex(m,l,direction(a,.68,.32,-1),tone(bark,.68),27)
+    const iR=vertex(m,r,direction(a,.68,.32,1),tone(bark,.68),27)
+    m.index(i0,iL,i1).index(i0,i1,iR)
+    m.index(i1,iL,i2).index(i1,i2,iR)
   }
 }
 
+// Continuous branch cross-sections rotate in the radial plane along a bent
+// limb so the inner and outer bark meet at the elbow.
+function limb(m,path,a,width,bark,n) {
+  let last
+  for(let i=0;i<path.length;i++) {
+    const p=path[i],l=path[max(0,i-1)],r=path[min(path.length-1,i+1)]
+    const run=(r[0]-l[0])*cos(a)+(r[2]-l[2])*sin(a)
+    const pitch=Math.atan2(run,r[1]-l[1])
+    const t=i/(path.length-1)
+    const k=width*(1-.79*t)
+    const row=[]
+    for(let j=0;j<n;j++) {
+      const b=j*TAU/n
+      const norm=direction(a,cos(pitch)*cos(b),-sin(pitch)*cos(b),sin(b))
+      const q=offset(p,k*norm[0],k*norm[1],k*norm[2])
+      row.push(vertex(m,q,norm,tone(bark,.82-.23*t+.12*sin(b)),27,.81))
+    }
+    if(last)join(m,last,row)
+    last=row
+  }
+}
+
+
+// A tapering centre carries irregular whorls. Drooping branchlets fork away
+// from the central rib and curl up slightly at their sunlit tips.
 function pine(m,lod,v) {
   const height=[13.85,13.4,12.82][v]
   const spread=[3.09,2.53,3.16][v]
   const low=[2.45,3.1,2.24][v]
   const bark=[0x77523b,0x76584c,0x684a40][v]
-  const dark=[0x14453b,0x154e52,0x285742][v]
-  const light=[0x428359,0x478b7d,0x67954a][v]
+  const dark=[0x163c31,0x173f3b,0x284735][v]
+  const light=[0x588851,0x518875,0x71914b][v]
   const lean=[.12,.55,-.33][v]
   const pivot=y=>[lean*(y/height)**2,y,.1*sin(y*.49)]
   const outer=t=>spread*(1-t)**.76
   timber(m,lod,pivot,lod===2?height*.4:height*.98,.273,bark,v)
-  if(lod===2) {
-    // At skyline distances, stacked rims retain a serrated outer contour.
-    const count=5
-    for(let i=0;i<count;i++) {
-      const t=i/count, y=mix(low,height,t)
-      const n=7, col=blend(dark,light,.33+t*.55)
-      const tip=pivot(min(height,y+height*(.39-.13*t)))
-      const base=ring(pivot(y-.16),n,outer(t),i*.7)
-      for(let j=0;j<n;j++) {
-        const next=(j+1)%n
-        m.tri(base[j],tip,base[next],col,LEAF)
-      }
-      if(i===0) cap(m,base,pivot(y-.75),dark,LEAF,true)
-    }
-    return
-  }
-  let lower=null
-  const rings=lod===0?10:7
-  for(let i=0;i<rings;i++) {
-    const t=i/rings
+  const layers=lod===2?5:9
+  const n=lod===2?5:6
+  let last
+  for(let i=0;i<layers;i++) {
+    const t=i/layers
     const radius=outer(t)
     const y=mix(low,height,t)
-    const n=lod===0?9-Math.floor(4.7*t):6
     const phase=i*GOLDEN+v*.93
-    const center=pivot(y)
-    const start=pivot(min(height,y+mix(lod===0?2.16:3.18,lod===0?1.38:2.13,t)))
-    const core=blend(dark,light,t*.89)
-    const base=ring(center,n,radius*.61,phase)
-    const inner=ring(center,6,radius*.73,t+v)
-    if(lower)connect(m,lower,inner,tone(core,.89),LEAF)
-    else cap(m,inner,pivot(y-.55),dark,LEAF,true)
-    lower=inner
+    const core=blend(dark,light,t*.64)
+    const row=[]
     for(let j=0;j<n;j++) {
       const rand=randomStream(i*37+j+v*153+39)
-      const a=phase+TAU*j/n+rand(-.17,.17)
-      const reach=radius*rand(.83,1.1)
-      const tint=tone(core,rand(.9,1.17))
-      const col=blend(tint,light,.36)
-      const shift=rand(-.69,.75)*(1-.66*t)
-      const p=offset(center,0,shift,0)
-      const tip=radial(p,a,reach,rand(-.37,.46))
-      const next=(j+1)%n
-      const shadow=point(center,pivot(y-.81),.75)
-      if(lod===1) {
-        const l=radial(p,a,reach*.73,.11,-reach*.51)
-        const r=radial(p,a,reach*.73,.22,reach*.49)
-        const b=radial(p,a,reach*.66,.98)
-        m.tri(start,l,b,tint,LEAF)
-        m.tri(start,b,r,col,LEAF)
-        m.tri(l,tip,b,col,LEAF)
-        m.tri(r,b,tip,tint,LEAF)
-        if(i===0)m.tri(l,shadow,r,core,LEAF)
-        if(i===0) m.tri(l,r,tip,tint,LEAF)
-        continue
+      const a=phase+TAU*j/n+rand(-.16,.16)
+      const reach=radius*rand(.83,1.08)
+      const shift=rand(-.59,.48)*(1-.66*t)
+      const tint=tone(blend(core,light,.41),rand(.82,1.12))
+      const q=pivot(y+shift)
+      const r=reach*(lod===2?1.035:.7)
+      const node=radial(q,a,r,rand(-.24,.32))
+      const col=lod===2?blend(core,tint,.62):core
+      row.push(vertex(m,node,direction(a,1,.48),col,LEAF,.73+.2*t))
+      if(lod===2||j>=n-Math.floor(t*2.7))continue
+      const root=pivot(min(height,y+shift+1.93-t*.79))
+      const side=rand(-.11,.12)
+      const width=reach*rand(.28,.44)+.13
+      const tip=radial(q,a,reach,rand(-.04,.39),side)
+      const ridge=radial(q,a,reach*.64,.91-.41*t,side*.73)
+      const normal=(s=0)=>direction(a,.54,.85,s)
+      const i0=vertex(m,root,normal(),tone(core,.69),LEAF,.63)
+      const i1=vertex(m,ridge,normal(),tint)
+      const end=vertex(m,tip,normal(),blend(tint,light,.46))
+      if(i<2&&lod===0) {
+        const joint=radial(q,a,reach*.52,.51)
+        limb(m,[pivot(y+shift+.42),joint],a,.066,bark,3)
       }
-      m.tri(base[j],start,base[next],tone(core,.81),LEAF)
-      if(i===0)m.tri(base[j],base[next],shadow,tone(core,.63),LEAF)
-      const elbow=radial(p,a,reach*.5,1.08-.27*t)
-      const shoulder=radial(p,a,reach*.81,.53-.16*t,.06*reach)
-      const width=reach*rand(.21,.32)+.115
-      for(const s of [-1,1]) {
-        const c0=tone(tint,s===1 ? .92:1)
-        const twig=(d,w,h)=>radial(p,a,reach*d,h,s*width*w)
-        const b=twig(.34,.77,.32)
-        const c=twig(.58,.88,.08)
-        const d=twig(.81,.48,-.04)
-        const tip1=twig(.62,1.35,rand(-.32,.08))
-        const tip2=twig(.85,1.08,rand(-.41,-.09))
-        const tip3=twig(.985,.49,rand(-.34,-.03))
-        m.tri(start,elbow,b,c0,LEAF)
-        m.tri(b,elbow,c,c0,LEAF)
-        m.tri(c,elbow,shoulder,tint,LEAF)
-        m.tri(c,shoulder,d,tone(col,.89),LEAF)
-        m.tri(d,shoulder,tip,col,LEAF)
-        m.tri(b,c,tip1,tint,LEAF)
-        m.tri(c,d,tip2,tone(col,1.08),LEAF)
-        m.tri(d,tip,tip3,tone(col,1.16),LEAF)
-        m.tri(c,tip,shadow,tone(core,.72),LEAF)
+      for(const sign of [-1,1]) {
+        const branch=(f,h,w)=>radial(q,a,reach*f,h,side*f+sign*width*w)
+        const elbow=branch(.56,.15,.86)
+        const c0=tone(tint,rand(.69,.88))
+        const wing=vertex(m,elbow,normal(sign*.76),c0)
+        m.index(i0,wing,i1)
+        if(lod===1) {
+          m.index(i1,wing,end)
+          continue
+        }
+        const outer=vertex(m,branch(.86,.06,.52),normal(sign*.57),tint)
+        m.index(wing,outer,i1).index(i1,outer,end)
+        const rootlet=vertex(m,branch(.31,.43,.65),normal(sign),tone(core,.78),LEAF,.74)
+        m.index(i0,rootlet,wing)
+        let prev=rootlet
+        for(let k=0;k<3;k++) {
+          const f=.55+.19*k
+          const d=[1.11,1.02,.58][k]
+          const h=rand(-.29,.17)-k*.085
+          const child=vertex(m,branch(f+.09,h,d),normal(sign*.82),blend(c0,tint,.61))
+          const turn=vertex(m,branch(f,.26-t*.3,d*.93),normal(sign*.56),tone(tint,1.12))
+          const next=[wing,outer,end][k]
+          m.index(prev,turn,next).index(turn,child,next)
+          prev=next
+        }
+        const low=vertex(m,branch(.79,-.23,.42),normal(sign),tone(core,.86))
+        m.index(wing,outer,low).index(outer,end,low)
+        m.index(i1,low,wing)
       }
-      if(i<2) m.tube(shadow,elbow,.072,3,bark,0,.037,false)
     }
+    // Neighbouring whorls are re-indexed before joining to avoid twisting.
+    const delta=Math.round(phase*n/TAU)%n
+    const aligned=row.slice(n-delta).concat(row.slice(0,n-delta))
+    if(last)join(m,last,aligned)
+    else seal(m,aligned,vertex(m,pivot(y-.55),[0,-1,0],dark,LEAF,.52),true)
+    last=aligned
   }
-  cap(m,lower,pivot(height),light,LEAF)
-  const n=lod===0?8:4
-  const apex=ring(pivot(height-1.11),n,.43)
-  cap(m,apex,pivot(height),light,LEAF)
-  cap(m,apex,pivot(height-1.59),dark,LEAF,true)
+  seal(m,last,vertex(m,pivot(height),[0,1,0],light))
 }
+
 
 function cypress(m,lod,v) {
   const height=[9.7,8.35,9.43][v]
   const spread=[1.04,1.12,.85][v]
   const bottom=[.84,.48,1.53][v]
-  const dark=[0x163d3b,0x214936,0x164449][v]
-  const light=[0x4e8a4c,0x708e42,0x449374][v]
+  const dark=[0x153831,0x263e2b,0x183f38][v]
+  const light=[0x5b8948,0x768640,0x538966][v]
   const lean=[.13,-.28,.32][v]
   const pivot=y=>[lean*y/height,y,.14*sin(y*.67)]
   const pole=t=>pivot(mix(bottom,height,t))
-  const outer=t=>spread*max(0,sin(Math.PI*t**.7))**.61
+  const outer=t=>spread*max(0,sin(Math.PI*t**.74))**.61
   timber(m,lod,pivot,3.18,.173,0x665145,v,4)
-  const n=[9,7,4][lod]
-  const layers=[10,7,5][lod]
+  const n=[9,7,5][lod],layers=[11,7,5][lod]
   let last
   for(let i=0;i<layers;i++) {
-    const t=i/layers
+    const t=(i+.41)/(layers+.05)
     const p=pole(t)
-    const r=outer(t)*[.87,1.08,1.24][lod]+.14
+    const r=outer(t)*[.94,1.13,1.21][lod]+.084
     const col=blend(dark,light,t*.89)
-    const rand=randomStream(6157+v*67+i)
-    const line=ring(p,n,r,t*.64)
+    const row=[]
     for(let j=0;j<n;j++) {
-      const a=TAU*j/n
-      line[j]=radial(line[j],a,rand(-.1,.12),rand(-.26,.28))
-      if(i>0 && lod===0) {
-        const base=radial(last[j],a,-.06,-.2)
-        const goal=min(.978,t+rand(.06,.24))
-        const top=radial(pole(goal),a,outer(goal)*rand(.91,1.07))
-        const mid=radial(point(base,top,.49),a,.28)
-        const l=radial(mid,a,-.24,-.11,-.33)
-        const q=radial(mid,a,-.24,-.09,.34)
-        const tint=tone(col,rand(.9,1.26))
-        m.tri(base,l,mid,col,LEAF)
-        m.tri(base,mid,q,tone(tint,.81),LEAF)
-        m.tri(mid,l,top,tint,LEAF)
-        m.tri(mid,top,q,tone(tint,.89),LEAF)
-        m.tri(base,top,l,tone(col,.63),LEAF)
-        m.tri(q,top,base,tone(col,.71),LEAF)
-        for(const s of [-1,1]) {
-          const side=s<0?l:q
-          const end=radial(mid,a,.12,rand(.2,.8),.25*s)
-          m.tri(base,end,side,tint,LEAF)
-          m.tri(side,end,mid,tone(tint,1.18),LEAF)
-          m.tri(end,top,mid,tone(tint,.8),LEAF)
+      const rand=randomStream(6157+v*67+i*19+j)
+      const a=TAU*j/n-i*.27
+      const q=radial(p,a,r*rand(.88,1.12),rand(-.18,.18))
+      const face=direction(a,1,t-.29)
+      const c=tone(col,rand(.82,1.17))
+      const node=vertex(m,q,face,c,LEAF,.78+.19*t)
+      row.push(node)
+      if(lod===2||i===layers-1)continue
+      const goal=min(.986,t+rand(.086,.21))
+      const top=radial(pole(goal),a,outer(goal)*rand(.91,1.08))
+      const mid=radial(point(q,top,.49),a,.31)
+      const tint=blend(c,light,.53)
+      const tip=vertex(m,top,direction(a,1,.48),tint)
+      if(lod===1) {
+        const side=vertex(m,radial(mid,a,-.11,0,.39),direction(a,.82,.16,.53),c)
+        m.index(node,tip,side)
+        continue
+      }
+      const ridge=vertex(m,mid,face,tone(tint,1.11))
+      for(const sign of [-1,1]) {
+        const s=vertex(m,radial(mid,a,-.22,-.11,.37*sign),direction(a,.81,.24,sign),c)
+        m.index(node,ridge,s).index(s,ridge,tip)
+        const limb=radial(mid,a,.09,rand(.16,.41),.23*sign)
+        const shoulder=vertex(m,limb,direction(a,.86,.27,.54*sign),tone(tint,1.14))
+        m.index(s,ridge,shoulder).index(s,shoulder,tip)
+        const leaf=vertex(m,radial(mid,a,.14,.12,.43*sign),direction(a,.75,.19,sign),tint)
+        m.index(s,shoulder,leaf)
+      }
+    }
+    if(last)join(m,last,row)
+    else seal(m,row,vertex(m,pivot(bottom-.27),[0,-1,0],dark,LEAF,.61),true)
+    last=row
+  }
+  seal(m,last,vertex(m,pole(1),[0,1,0],light))
+}
+
+// A curved kite with a dark base, two differently oriented flanks and a
+// translucent-looking tip. Sprays share the actual surface vertex of a crown.
+function leaflet(m,base,p,a,reach,rise,width,tint,roll) {
+  const mid=radial(p,a,reach*.59,rise*.52+reach*.17)
+  const tip=radial(p,a,reach,rise,roll*reach*.33)
+  const left=radial(mid,a,0,-width*roll,-width)
+  const right=radial(mid,a,0,width*roll,width)
+  const slant=-rise/(reach+.03)
+  const l=vertex(m,left,direction(a,slant,1,-.38-roll),tone(tint,.81))
+  const r=vertex(m,right,direction(a,slant,1,.48-roll),tint)
+  const t=vertex(m,tip,direction(a,slant+.48,1),blend(tint,0xc0c863,.16))
+  m.index(base,l,r).index(l,t,r)
+}
+
+// Five cupped petals around a golden centre. Small four-vertex clusters
+// occupy the same attachment points when individual petals are sub-pixel.
+function corolla(m,p,a,size,col,lod) {
+  const face=direction(a,.72,1)
+  const hub=vertex(m,p,face,lod===0?0xffbe53:tone(col,.93))
+  const petal=(t,r,bend)=>{
+    const x=r*cos(t),z=r*sin(t)
+    return radial(p,a,(x*.8+.6*bend)*size,(bend*.8-.6*x)*size,z*size)
+  }
+  const n=lod===0?5:3
+  for(let i=0;i<n;i++) {
+    const t=i*TAU/n
+    const l=vertex(m,petal(t-2.7/n,.85,.39),face,tone(col,1.08))
+    const r=vertex(m,petal(t+2.7/n,.83,.44),face,tone(col,.81))
+    m.index(hub,l,r)
+    if(lod===0) {
+      const tip=vertex(m,petal(t,1.12,.47),direction(a,.4,1,-sin(t)*.32),blend(col,0xffdbcd,.31))
+      m.index(l,tip,r)
+    }
+  }
+}
+
+// Overlapping crowns use offset rings. Their normals describe the volume,
+// while scalloped edges and leaf sprays break up the silhouette.
+function clump(m,p,w,h,d,dark,light,seed,n,layers,angle,leaves,buds,ground=false,limit=Infinity) {
+  const rand=randomStream(seed),detail=randomStream(seed+4129)
+  const phase=rand(0,TAU)
+  const bottom=offset(p,0,-h*(ground?1.42:.89),0)
+  const base=vertex(m,bottom,[0,-1,0],tone(dark,.73),LEAF,.52)
+  let last
+  for(let k=0;k<layers;k++) {
+    const t=(k+1)/(layers+1)
+    const row=[]
+    for(let i=0;i<n;i++) {
+      const a=i*TAU/n+phase-k*Math.PI/n+rand(-.081,.081)
+      const u=Math.PI*t
+      const r=sin(u)**.86*rand(.91,1.08)
+      let y=-cos(u)+rand(-.094,.088)
+      if(ground&&k===0)y=min(y,-p[1]/h-.31)
+      const q=offset(p,cos(a)*r*w,y*h,sin(a)*r*d)
+      const normal=direction(a,r,y*.75,rand(-.23,.23))
+      const mixLight=clamp(.45+.46*y+rand(-.19,.15))
+      const c=tone(blend(dark,light,mixLight),rand(.84,1.13))
+      const idx=vertex(m,q,normal,c,LEAF,.56+.42*mixLight)
+      row.push(idx)
+      if(!leaves&&!buds)continue
+      const visible=cos(a-angle)
+      if(visible<-.26&&y<.49||ground&&k===0)continue
+      const scale=min(w,h,d)
+      if(leaves) {
+        const green=blend(c,light,.57)
+        for(let j=0;j<leaves;j++) {
+          const theta=a+detail(-.45,.45)+(j%2?-.81:.84)
+          const length=scale*detail(.21,.41)
+          const lift=min(limit-q[1]-.015,scale*detail(-.24,.4)+y*.104)
+          const width=scale*detail(.081,.16)
+          leaflet(m,idx,q,theta,length,lift,width,tone(green,detail(.81,1.22)),detail(-.79,.81))
         }
       }
-      if(i>0 && lod===1) {
-        const b=last[(j+1)%n]
-        m.tri(b,line[j],radial(line[j],a,.21,.6),tone(col,rand(.91,1.36)),LEAF)
+      if(buds&&k===layers-1&&visible>-.24&&i%2===0) {
+        corolla(m,q,a,scale*(leaves?.18:.23),tone(buds,detail(.9,1.13)),leaves?0:1)
       }
     }
-    if(last) {
-      for(let j=0;j<n;j++) {
-        const k=(j+1)%n
-        m.tri(last[j],line[j],line[k],col,LEAF)
-        m.tri(last[j],line[k],last[k],col,LEAF)
-      }
-    } else cap(m,line,pivot(bottom-.3),dark,LEAF,true)
-    last=line
+    if(!last)seal(m,row,base,true)
+    else join(m,last,row)
+    last=row
   }
-  cap(m,last,pole(1),light,LEAF)
-}
-
-// Gently irregular crown volumes, with small outward-facing sprays attached
-// directly to their rim. Colour darkens inside and below the outer foliage.
-function crownMass(m,p,w,h,d,col,rand,n,rich=false,petals=0) {
-  const phase=rand(0,TAU)
-  const tip=offset(p,rand(-.18,.18)*w,h,rand(-.17,.17)*d)
-  const foot=offset(p,0,-h*.77,0)
-  const rim=[], upper=[]
-  for(let i=0;i<n;i++) {
-    const theta=i*TAU/n+phase
-    const x=cos(theta)*w, z=sin(theta)*d
-    const k=rand(.86,1.08)
-    rim.push(offset(p,x*k,h*rand(-.29,.1),z*k))
-    if(rich)upper.push(offset(p,x*rand(.55,.89),h*rand(.45,.83),z*rand(.63,.91)))
-  }
-  for(let i=0;i<n;i++) {
-    const j=(i+1)%n
-    const tint=tone(col,rand(.87,1.11))
-    const lower=tone(tint,rich ? .68:.79)
-    if(rich) {
-      const a=point(rim[i],foot,.36), b=point(rim[j],foot,.36)
-      a[1]-=.17*h
-      b[1]-=.17*h
-      m.quad(rim[i],rim[j],b,a,lower,LEAF)
-      m.tri(a,b,foot,tone(lower,.91),LEAF)
-    } else m.tri(rim[i],rim[j],foot,lower,LEAF)
-    if(!rich) {
-      m.tri(rim[i],tip,rim[j],tint,LEAF)
-      continue
-    }
-    m.tri(rim[i],upper[i],rim[j],tone(tint,.87),LEAF)
-    m.tri(upper[i],upper[j],rim[j],tint,LEAF)
-    m.tri(upper[i],tip,upper[j],tone(tint,1.09),LEAF)
-    const a=phase+i*TAU/n
-    const bud=rand(.18,.27)*w
-    const b=rand(.17,.34)*h
-    const root=point(rim[i],upper[i],rand(.08,.51))
-    const l=radial(root,a,bud*.29,-b*.1,-bud*.64)
-    const r=radial(root,a,bud*.32,b*.14,bud*.72)
-    const end=radial(root,a,bud,rand(-b,b))
-    const leaf=tone(petals||tint,rand(.96,1.28))
-    m.tri(rim[i],l,end,leaf,LEAF)
-    m.tri(rim[i],end,r,tone(leaf,.85),LEAF)
-    m.tri(l,upper[i],r,tint,LEAF)
-    if(petals) {
-      const flower=radial(root,a,bud*.74,b*.39)
-      m.tri(l,flower,end,tone(leaf,1.16),LEAF)
-      m.tri(r,end,flower,leaf,LEAF)
+  const head=offset(p,rand(-.21,.21)*w,h,rand(-.21,.21)*d)
+  const tip=vertex(m,head,[0,1,0],light)
+  seal(m,last,tip)
+  if(leaves) {
+    for(let j=0;j<3;j++) {
+      const a=j*GOLDEN+phase
+      leaflet(m,tip,head,a,w*.27,min(h*detail(-.09,.12),limit-head[1]),w*.1,light,detail(-.65,.71))
     }
   }
 }
 
-function midCrown(m,center,w,h,d,col,rand,n) {
-  const lower=[],upper=[]
-  const a=rand(0,TAU)
-  for(let i=0;i<n;i++) {
-    const t=i*TAU/n+a
-    lower.push(offset(center,w*cos(t),h*rand(-.43,-.14),d*sin(t)))
-    upper.push(offset(center,w*.84*cos(t+.28),h*rand(.27,.75),d*.84*sin(t+.28)))
+function shrub(m,lod,v,flowering=false) {
+  const scale=flowering ? .83:.97
+  const dark=[0x224734,0x354727,0x244a40][v]
+  const light=[0x73a44e,0x8caa4a,0x58996a][v]
+  const flower=flowering?[0xe94261,0xff8d49,0xc66fe4][v]:0
+  const rand=randomStream(948+v)
+  if(lod===2) {
+    // At street distance keep an uneven multi-peaked hedge and a dark skirt
+    // extending into the soil even on curbs, instead of a floating polygon.
+    const n=7,bottom=[],rim=[],tops=[]
+    const foot=vertex(m,[0,-.48,0],[0,-1,0],dark,LEAF,.45)
+    const head=vertex(m,[.11,1.35*scale,.04],[0,1,0],light)
+    for(let i=0;i<n;i++) {
+      const a=i*TAU/n+v
+      const r=rand(1.09,1.38)
+      const low=radial([0,-.26,0],a,r*.92)
+      const side=radial([0,scale*rand(.37,.73),0],a,r)
+      const top=radial([0,scale*rand(.75,1.25),0],a+.28,r*rand(.51,.89))
+      const tint=blend(dark,light,rand(.21,.56))
+      const col=flower&&i%3===0?blend(light,flower,.49):tone(light,rand(.78,1.09))
+      bottom.push(vertex(m,low,direction(a,1,-.51),tone(dark,.68),LEAF,.54))
+      rim.push(vertex(m,side,direction(a),tint,LEAF,.78))
+      tops.push(vertex(m,top,direction(a,.57,.84),col))
+      if(i%2===0) {
+        const tip=radial(side,a,.19,.15,.13)
+        m.index(rim[i],tops[i],vertex(m,tip,direction(a,.96,.46),col))
+      }
+    }
+    seal(m,bottom,foot,true)
+    join(m,bottom,rim)
+    join(m,rim,tops)
+    seal(m,tops,head)
+    return
   }
-  cap(m,lower,offset(center,0,-h*.85,0),tone(col,.73),LEAF,true)
-  connect(m,lower,upper,col,LEAF)
-  cap(m,upper,offset(center,0,h*.95,0),tone(col,1.08),LEAF)
+  for(let i=0;i<7;i++) {
+    const a=GOLDEN*i
+    const y=scale*(i===0 ? .73:rand(.31,.65))
+    const r=i===0?0:rand(.58,.87)
+    const p=radial([0,y,0],a,r)
+    const w=rand(.53,.71)
+    const h=scale*rand(.55,.74)
+    const c=tone(light,rand(.84,1.07))
+    const shade=blend(dark,c,i===0?.34:.01)
+    const seed=5382+v*87+i
+    clump(m,p,w,h,w*.92,shade,c,seed,lod===0?7:4,lod===0?4:3,a,lod===0?2:0,flower,i>0,1.49*scale)
+  }
 }
+
 
 function broadleaf(m,lod,v,flowering=false) {
   const scale=flowering ? .78:1
   const bark=[0x715048,0x806253,0x725244][v]
-  const dark=[0x1e563b,0x296948,0x285e4f][v]
-  const light=[0x82ae50,0x9dba4d,0x58ab79][v]
+  const dark=[0x224e39,0x2d5539,0x295344][v]
+  const light=[0x799747,0x96a549,0x5d9866][v]
   const flowers=flowering?[0xf27382,0xb378e3,0xff9f55][v]:0
   const tint=flowers||light
   const lean=[.61,-.37,.2][v]
@@ -609,23 +686,8 @@ function broadleaf(m,lod,v,flowering=false) {
   const high=treeBase+1.9*scale
   timber(m,lod,pivot,treeBase,.38*scale,bark,v)
   if(lod===2) {
-    const lower=ring(pivot(low-.7*scale),7,3.8*scale,v)
-    const upper=ring(pivot(high-.8*scale),7,3.36*scale,v+.37)
-    const rand=randomStream(421+v)
-    for(let i=0;i<7;i++) {
-      lower[i][1]+=rand(-.74,.44)*scale
-      upper[i][1]+=rand(-.36,.74)*scale
-    }
-    const mid=blend(dark,tint,flowering ? .79:.51)
-    cap(m,lower,pivot(low-1.6*scale),blend(dark,mid,.55),LEAF,true)
-    cap(m,upper,pivot(high+1.23*scale),tone(tint,.97),LEAF)
-    for(let i=0;i<7;i++) {
-      const outer=radial(point(lower[i],upper[i],.41),i*TAU/7+v,1.24*scale)
-      m.tri(lower[i],outer,upper[i],mid,LEAF)
-      m.tri(upper[(i+1)%7],outer,lower[(i+1)%7],mid,LEAF)
-      m.tri(upper[i],outer,upper[(i+1)%7],tint,LEAF)
-      m.tri(lower[i],lower[(i+1)%7],outer,mid,LEAF)
-    }
+    const shade=flowering?blend(dark,tint,.37):dark
+    clump(m,pivot(treeBase+.49*scale),4.56*scale,2.95*scale,4.23*scale,shade,tint,v+421,9,3,0,0,0)
     return
   }
   const main=randomStream(853+v)
@@ -637,123 +699,27 @@ function broadleaf(m,lod,v,flowering=false) {
     const start=pivot((2.01+i*.21)*scale)
     const elbow=radial(start,a,reach*.62,scale*main(.87,1.52),scale*main(-.31,.31))
     const top=radial(pivot(height),a,reach)
-    const w=scale*main(1.46,2.1)
-    const h=main(1.2,1.74)*scale
-    const d=w*main(.81,1.07)
+    const w=scale*main(1.46,2.1),h=main(1.2,1.74)*scale,d=w*main(.81,1.07)
     const k=axis ? .83:main(.27,.58)+i*.034
-    const col=blend(dark,tint,flowering ? .57+.39*k:k)
     const local=randomStream(753*v+i+42)
+    const shade=blend(dark,tint,(flowering?.27:.02)+.26*k)
+    const sun=blend(dark,tint,(flowering?.76:.59)+.31*k)
+    const seed=233+v*153+i*51
     if(!axis) {
-      if(lod===0) {
-        const c=tone(bark,local(.78,1.08))
-        const thickness=scale*(.2-.01*i)
-        m.tube(start,elbow,thickness,6,c,0,thickness*.64,false)
-        m.tube(elbow,top,thickness*.71,5,c,0,.043*scale,false)
-      } else {
-        const end=point(start,top,.89)
-        m.tube(start,end,.173*scale,3,bark,0,.063*scale,false)
-      }
+      const fork=radial(point(start,elbow,.47),a,-.27*scale,.19*scale,.18*scale)
+      const path=lod===0?[start,fork,elbow,top]:[start,top]
+      limb(m,path,a,scale*(.218-.01*i),bark,lod===0?5:3)
     }
-    if(lod===1) {
-      midCrown(m,top,w*1.1,h,d*1.19,col,local,5)
-    } else {
-      crownMass(m,top,w,h,d,col,local,8,true,flowers)
-      for(const s of [-1,1]) {
-        const tip=radial(top,a,local(-.37,.43)*w,local(-.53,.57)*h,w*s*.86)
-        const size=w*local(.45,.71)
-        const hue=blend(col,local()<.53?dark:tint,local(.16,.42))
-        const c=tone(hue,local(.89,1.11))
-        crownMass(m,tip,size,h*.72,size*.85,c,local,6)
-        const b=point(elbow,top,.39)
-        m.tube(b,tip,scale*.092,4,bark,0,scale*.029,false)
-        const twig=radial(tip,a,size*.59,-h*.41,s*size*.35)
-        m.tube(point(b,tip,.45),twig,scale*.038,3,bark,0,scale*.015,false)
-        for(let j=0;j<4;j++) {
-          const angle=local(0,TAU)
-          const base=radial(tip,angle,size*.46,local(-.16,.22)*h)
-          const bud=radial(base,angle,size*local(.61,.77),local(-.29,.44)*h)
-          const edge=radial(base,angle,.17*size,.29*size,.24*size*s)
-          m.tri(base,bud,edge,tone(leafTint(c,flowers),local(.91,1.17)),LEAF)
-          m.tri(base,radial(base,angle,.3*size,-.28*size,-.13*size*s),bud,hue,LEAF)
-        }
-      }
-    }
-  }
-}
-
-function leafTint(c,flowers) {
-  return flowers?blend(c,flowers,.77):blend(c,0xa9d468,.25)
-}
-
-function shrub(m,lod,v,flowering=false) {
-  const scale=flowering ? .86:1
-  const dark=[0x25664b,0x396231,0x24604f][v]
-  const light=[0x6bab50,0x81ae45,0x4ca677][v]
-  const flower=flowering?[0xed4764,0xff9659,0xc96eed][v]:0
-  if(lod===2) {
-    const rim=ring([0,.39*scale,0],7,1.36,v)
-    const top=ring([0,1.06*scale,0],7,1.03,v+.25)
-    cap(m,rim,[0,-.26,0],dark,LEAF,true)
-    connect(m,rim,top,light,LEAF)
-    cap(m,top,[0,1.28*scale,0],flower?blend(light,flower,.35):light,LEAF)
-    return
-  }
-  const rand=randomStream(948+v)
-  for(let i=0;i<7;i++) {
-    const a=GOLDEN*i
-    const y=scale*(i===0 ? .73:rand(.31,.65))
-    const r=i===0?0:rand(.58,.87)
-    const p=radial([0,y,0],a,r)
-    const w=rand(.53,.71)
-    const h=scale*rand(.55,.74)
-    const col=blend(dark,light,clamp((y/scale-.05)*1.31))
-    const local=randomStream(5382+v*87+i)
-    if(lod===0)crownMass(m,p,w,h,w*.92,col,local,6,true)
-    else midCrown(m,p,w,h,w*.92,col,local,4)
-    if(i>0) {
-      const top=radial(p,a,.1,.11)
-      const bottom=radial(p,a,.26,-y-.07)
-      const sides=ring(bottom,4,.28,a)
-      cap(m,sides,top,dark,LEAF)
-      if(lod===0) {
-        const l=radial(p,a,.51,-.14,.3)
-        const r=radial(p,a,.43,-.14,-.27)
-        const bud=radial(p,a,.71,-y*.81)
-        m.tri(l,top,bud,col,LEAF)
-        m.tri(r,bud,top,tone(col,.75),LEAF)
-        m.tri(l,bud,bottom,dark,LEAF)
-        m.tri(r,bottom,bud,dark,LEAF)
-      }
-    }
-    if(lod===0) {
-      for(let j=0;j<6;j++) {
-        const theta=GOLDEN*j+a
-        const base=radial(p,theta,w*.53,h*.24)
-        const tip=radial(base,theta,w*.61,h*local(.32,.68))
-        const side=radial(base,theta,w*.51,h*.16,w*.19)
-        m.tri(base,tip,side,light,LEAF)
-        m.tri(base,radial(base,theta,.12,.08,-.09),tip,col,LEAF)
-      }
-    }
-    if(flower) {
-      for(let j=0;j<(lod===0?6:3);j++) {
-        const theta=GOLDEN*j+a
-        const pos=radial(p,theta,w*.71,h*local(.34,.66))
-        const tip=radial(pos,theta,.089,.092)
-        const color=tone(flower,local(.78,1.14))
-        const left=radial(pos,theta,.052,.109,-.081)
-        const right=radial(pos,theta,.052,.091,.088)
-        const down=radial(pos,theta,.115,-.019)
-        const raised=radial(pos,theta,0,.147)
-        m.tri(left,right,down,color,LEAF)
-        m.tri(p,left,down,tone(col,.9),LEAF)
-        if(lod===0) {
-          m.tri(left,tip,raised,tone(color,1.18),LEAF)
-          m.tri(tip,right,raised,color,LEAF)
-          m.tri(pos,left,down,tone(color,.77),LEAF)
-          m.tri(pos,down,right,color,LEAF)
-        }
-      }
+    const size=lod===0?1:1.16
+    clump(m,top,w*size,h,d*size,shade,sun,seed,lod===0?8:4,3,a,lod===0?2:0,lod===0?flowers:0)
+    if(lod===1)continue
+    for(const s of [-1,1]) {
+      const tip=radial(top,a,local(-.37,.43)*w,local(-.53,.57)*h,w*s*.86)
+      const radius=w*local(.45,.71)
+      const hue=tone(sun,local(.79,1.13))
+      const outside=a+s*1.14
+      clump(m,tip,radius,h*.72,radius*.85,shade,hue,seed+s,4,2,outside,0,0)
+      if(!axis)limb(m,[point(elbow,top,.26),tip],outside,.086*scale,bark,3)
     }
   }
 }
