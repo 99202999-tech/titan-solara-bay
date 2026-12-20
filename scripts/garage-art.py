@@ -16,8 +16,12 @@ bpy.ops.object.delete(use_global=False)
 scene.render.engine = 'CYCLES'
 scene.cycles.device = 'CPU'
 scene.cycles.samples = int(samples)
-scene.cycles.use_adaptive_sampling = False
-scene.cycles.use_denoising = False
+scene.cycles.use_adaptive_sampling = True
+scene.cycles.adaptive_threshold = .012
+scene.cycles.adaptive_min_samples = min(32,int(samples))
+scene.cycles.use_denoising = True
+scene.cycles.denoiser = "OPENIMAGEDENOISE"
+scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
 scene.cycles.max_bounces = 4
 scene.cycles.diffuse_bounces = 2
 scene.cycles.glossy_bounces = 2
@@ -34,15 +38,26 @@ scene.view_settings.look = 'None'
 scene.view_settings.exposure = -0.62
 scene.render.image_settings.color_depth = '8'
 # Conservative edge-preserving filter for polished panels and small metal parts.
-scene.use_nodes=True
-tree=scene.node_tree
+modern=bpy.app.version>=(5,0,0)
+if modern:
+    tree=bpy.data.node_groups.new('Garage compositor','CompositorNodeTree')
+    scene.compositing_node_group=tree
+    tree.interface.new_socket(name='Image',in_out='OUTPUT',socket_type='NodeSocketColor')
+else:
+    scene.use_nodes=True
+    tree=scene.node_tree
 tree.nodes.clear()
 render=tree.nodes.new('CompositorNodeRLayers')
 filter_node=tree.nodes.new('CompositorNodeBilateralblur')
-filter_node.iterations=1
-filter_node.sigma_space=.95
-filter_node.sigma_color=.125
-composite=tree.nodes.new('CompositorNodeComposite')
+if modern:
+    for label,value in [('Iterations',1),('Space Sigma',.95),('Color Sigma',.125)]:
+        socket=filter_node.inputs.get(label)
+        if socket: socket.default_value=value
+else:
+    filter_node.iterations=1
+    filter_node.sigma_space=.95
+    filter_node.sigma_color=.125
+composite=tree.nodes.new('NodeGroupOutput' if modern else 'CompositorNodeComposite')
 tree.links.new(render.outputs[0],filter_node.inputs[0])
 tree.links.new(render.outputs[0],filter_node.inputs[1])
 tree.links.new(filter_node.outputs[0],composite.inputs[0])
@@ -204,6 +219,9 @@ for item in models:
         mesh.materials.append(paint(entry,item['colors']))
     mesh.polygons.foreach_set('material_index',item['labels'])
     mesh.update()
+    if 'normals' in item:
+        mesh.polygons.foreach_set('use_smooth',[True]*len(mesh.polygons))
+        mesh.normals_split_custom_set_from_vertices(item['normals'])
     az,el={
         'comet':(52,10),'volt':(52,10),'jet':(56,15),'moto':(58,8),
         'heli':(56,8),'freight':(50,9),'van':(50,9)

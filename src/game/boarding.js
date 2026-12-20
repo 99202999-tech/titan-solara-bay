@@ -1,6 +1,7 @@
 // An explicit, reversible hand-off between walking and driving. Coordinates in
 // the door models are local (+X to the right, -Z forward), in metres.
 import {angle,clamp,d2,distance,ease,heading,lerp,localPoint,transform,apply,TAU} from '../core/math.js'
+import {dismount} from '../assets/people-boarding.js'
 import {VEHICLES,doorSpec} from '../assets/vehicles.js'
 import {spawnVehicle,stock,stop} from './vehicles.js'
 
@@ -96,26 +97,30 @@ export function boardingPose(t,player){
    actor.phase=(traveled/1.82*TAU)%TAU
    return actor
  }
- const lift=t.lift
+ const model=VEHICLES[v.key],motor=model.kind==='moto'
+ // The motorcycle has no door to delay a step. Use the full transition
+ // for the turn over the saddle and both supporting steps.
+ const lift=motor?(t.outside??t.lift):t.lift
  if(lift>=1){
    actor.action=spot.ground<-.75?'tread':'idle'
    actor.swimming=spot.ground<-.75;actor.phase=t.elapsed*1.6;actor.speed=0
    return actor
  }
- const model=VEHICLES[v.key]
  const seat=door?.seat??model.seat??[model.driver[0],model.driver[1]-.7,model.driver[2]]
  const root=transform(v.x,v.y,v.z,v.pitch,-v.dir,v.roll)
  // A blocked driver door uses the opposite side. Move across while inside.
  const [x,y,z]=apply(root,[door?lerp(-Math.abs(seat[0]),seat[0],ease(0,.29,t.outside)):seat[0],seat[1],seat[2]])
- const out=ease(.06,.91,lift)
- const high=ease(.43,.98,lift)
+ const ride=motor?dismount(lift):null
+ const out=ride?ride.slide:ease(.06,.91,lift)
+ const high=ride?out:ease(.43,.98,lift)
  const hump=Math.sin(lift*Math.PI)
- actor.x=lerp(x,spot.x,out)-Math.sin(v.dir)*hump*.08
- actor.y=lerp(y,spot.y+.93,high)+hump*(door?.sill>.7?.08:.027)
- actor.z=lerp(z,spot.z,out)+Math.cos(v.dir)*hump*.08
- actor.action=t.leaving?'exitCar':'enterCar'
+ const back=ride?ride.back:hump*.08
+ actor.x=lerp(x,spot.x,out)-Math.sin(v.dir)*back
+ actor.y=lerp(y,spot.y+.93,high)+(ride?ride.lift:hump*(door?.sill>.7?.08:.027))
+ actor.z=lerp(z,spot.z,out)+Math.cos(v.dir)*back
+ actor.action=motor?(t.leaving?'exitMoto':'enterMoto'):(t.leaving?'exitCar':'enterCar')
  actor.speed=side;actor.phase=t.leaving?lift:1-lift
- actor.ground=spot.y;actor.noShade=out<.46||spot.ground<-.75
+ actor.ground=spot.y;actor.noShade=(motor?lift<.41:out<.46)||spot.ground<-.75
  return actor
 }
 
@@ -180,7 +185,7 @@ export function requestVehicle(sim,animated=true){
  stop(v)
  if(leaving)v.light=false
  const approach=path&&path.length>.16?clamp(path.length/3.65,.12,2.1):0
- const duration=door?v.kind==='truck'?1.64:1.32:v.kind==='moto'?.76:.84
+ const duration=door?v.kind==='truck'?1.64:1.32:v.kind==='moto'?1.16:.84
  const transfer={car:v,spot,door,side,leaving,elapsed:0,duration,approach,path,latched:false}
  motion(transfer)
  sim.transfer=transfer

@@ -399,3 +399,15 @@
 .duo textarea{display:block;width:100%;margin:.65em 0;resize:none;min-height:4.7em;background:#060f20;color:#fff4da;border:1px solid #6cc3d489;border-radius:.25em;padding:.8em;font:14px/1.35 monospace;user-select:text;letter-spacing:normal;text-transform:none}
 .duo label{display:block;margin:1.55em 0 .45em}
 .duo p{margin:.75em 0}
+
+.case-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(29em,100%),1fr));align-content:start;gap:.9em;margin:1.3em 0}
+.case-entry{display:grid;grid-template-columns:6.8em minmax(0,1fr) 2em;align-items:start;gap:1.22em;background:#14253b;border-top:.15em solid var(--speaker);padding:1.25em}
+.case-entry>div:first-child{display:grid;justify-items:center;gap:.6em}
+.case-entry img{width:5.7em;height:5.7em;border-radius:50%;background:#0b1528;object-fit:contain}
+.case-entry b,.case-entry small{color:var(--speaker);line-height:1.14;text-transform:uppercase;letter-spacing:.06em;font:600 1em var(--narrow)}
+.case-entry h3{margin:.16em 0 .28em;font:600 1.65em/1.04 var(--narrow)}
+.case-entry p{margin:0;color:#e3e5e9;font-size:1.02em;line-height:1.37}
+.case-answer{display:flex;align-items:center;gap:.5em;color:#95efe0;border-top:1px solid var(--line);margin-top:.73em;padding-top:.71em;font-weight:600}
+.case-answer .icon{width:1.1em}
+.case-entry .icon-key{width:1.9em;height:1.9em}
+@media(max-width:540px){.case-entry{gap:.65em;grid-template-columns:4em minmax(0,1fr) 2em}.case-entry img{width:4em;height:4em}.case-entry b{font-size:.85em;text-align:center}}

@@ -28,11 +28,11 @@ export class Renderer {
    if(preferGPU){
      try{
        const adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'})
-       if(!adapter)throw Error('Geen geschikte WebGPU-adapter')
+       if(!adapter)throw Error('No compatible WebGPU adapter')
        const requiredFeatures=adapter.features.has('texture-compression-bc')?['texture-compression-bc']:[]
        const device=await adapter.requestDevice({requiredFeatures})
        backend=await new GPUBackend(canvas,adapter,device).init(textures)
-       device.lost.then(info=>{if(info.reason!=='destroyed')failure(info.message||'Verbinding met de GPU verloren')})
+       device.lost.then(info=>{if(info.reason!=='destroyed')failure(info.message||'GPU connection lost')})
        device.addEventListener('uncapturederror',event=>failure(event.error.message))
      }catch(e){
        warning=e.message
@@ -44,7 +44,7 @@ export class Renderer {
    }
    if(!backend){
      backend=await new GLBackend(canvas).init(textures)
-     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();failure('Verbinding met de grafische kaart verloren')})
+     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();failure('Graphics context lost')})
    }
    return new Renderer(backend,cfg,hardware,warning)
  }
@@ -124,7 +124,8 @@ export class Renderer {
    this.forward=vec3.normalize([],vec3.subtract([],target,eye))
    this.right=[this.view[0],this.view[4],this.view[8]]
    this.up=[this.view[1],this.view[5],this.view[9]]
-   const range=cam.film?cam.film.shot===`wheel`?42:9:cfg.shadow>=2048?87:55
+   const frame=cam.film,close=frame&&frame.shot!=='wheel'
+   const range=close?9:frame?46:cfg.shadow>=3072?75:cfg.shadow>=2048?57:42
    this.shadowRange=range
    const focus=vec3.scaleAndAdd([],eye,this.forward,range*.32)
    if(cam.ground!==undefined)focus[1]=cam.ground
@@ -135,6 +136,14 @@ export class Renderer {
    mat4.ortho(this.shadowProjection,-range,range,-range,range,1,750)
    mat4.multiply(u.light,this.shadowProjection,this.shadowView)
    u.eye.set([...eye,elapsed%50000]);u.sun.set([...l.sun,l.daylight]);u.key.set(l.key);u.ambient.set(l.ambient)
+   // shadow size in metres per texel and a diffused key above the scene.
+   u.key[3]=step
+   if(close){
+      const indoor=frame.stage.id==='studio'||frame.stage.id==='splice'
+      u.practical.set([...frame.spot(1.47,2.38,.73),(indoor?.67:.37)+.19*l.night])
+   }else if(Math.abs(eye[0]-420)<24&&Math.abs(eye[2]-314)<14&&eye[1]<11){
+      u.practical.set([428.99,8.489,309.686,.62])
+   }else u.practical.fill(0)
    u.horizon.set(l.horizon);u.zenith.set(l.zenith);u.sky.set(l.sky);u.fog.set([...l.fog,l.density])
    u.weather.set([l.rain,l.cover,cfg.flashes?l.flash:0,1])
    this.mirror=!!(cfg.reflection&&cam.mirror!==false)
@@ -145,6 +154,14 @@ export class Renderer {
    u.tone.set([cfg.brightness*.01,cfg.saturation*.01,cfg.vignette*.01,cfg.contrast*.01]);u.misc.set([near,lights.damage||0,0,0])
    u.envFx.set([cfg.ssr*.01,cfg.dof*.01,cfg.shafts*.01,this.backend.hdr?1:0])
    u.surface.set([this.surfaces.current,cfg.relief*.01,cfg.clouds,cfg.bounce*.01])
+   if(close){
+      u.tone[2]=Math.max(.25,u.tone[2])
+      // Focus on the speaking plane. Low presets retain a single forward pass.
+      if(cfg.preset!=='Custom'&&cfg.detail>=1){
+         const wide=['wide','out'].includes(frame.shot)
+         u.envFx[1]=Math.max(u.envFx[1],(wide?.23:.61)*Math.min(1.65,cfg.detail))
+      }
+   }
    u.misc[2]=cam.focus||Math.max(7,vec3.distance(cam.eye,cam.target)+2);u.misc[3]=cfg.preset==='Potato'?1:0
    v.data.set(u.data);v.params[3]=-1;v.eye[1]=-v.eye[1];v.view[3]=0
    this.batch.begin()

@@ -301,3 +301,43 @@ test('Recorded speech can drive just the dialogue lips with a bounded 0..1 envel
     assert.ok(y(open)>y(parted)&&y(parted)>y(closed))
   }
 })
+
+test('Character names keep their saved slot numbers and English role labels',()=>{
+  assert.deepEqual(STYLES.map(s=>s.label),[
+    'Kai','Nova','Rio','Ayla','Patrol officer','Beachgoer','Jogger','Commuter',
+    'Dockworker','Surfer','Athlete','Traveler','Walker','Student','Radio pioneer'
+  ])
+})
+
+test('Mounting and dismounting match the saddle pose and clear the tail in both directions',()=>{
+  const car={key:'moto',x:0,y:0,z:0,pitch:0,roll:0,dir:0}
+  const spec=VEHICLES.moto
+  for(const style of [0,1,2,3])for(const side of [-1,1]){
+    const spot={x:side*(spec.width*.5+.91),y:0,z:0,side,ground:0}
+    const frame=(outside,leaving)=>boardingPose({car,side,spot,outside,lift:outside,leaving,elapsed:outside},{style})
+    const start=frame(0,true)
+    assert.equal(start.action,'exitMoto')
+    assert.deepEqual([start.x,start.y,start.z],spec.seat)
+    const feet=assemble(style,0).filter(p=>p.id.startsWith('foot'))
+    for(const lod of [0,1]){
+      const seated=pose(style,lod,'moto')
+      assert.deepEqual(pose(style,lod,'exitMoto',0,side,{},start.y),seated)
+      assert.deepEqual(pose(style,lod,'enterMoto',1,side,{},start.y),seated)
+    }
+    for(const i of range(64)){
+      const t=i/64,leaving=frame(t,true),entering=frame(t,false)
+      assert.equal(entering.action,'enterMoto')
+      const q=pose(style,0,leaving.action,leaving.phase,side,{},leaving.y)
+      const r=pose(style,0,entering.action,entering.phase,side,{},entering.y)
+      assert.deepEqual(q,r)
+      for(const m of Object.values(q))checkRigid(m)
+      checkLinks(q)
+      const boots=feet.map(p=>leaving.y+lowestPoint(p.mesh,q[p.id]))
+      const floor=Math.min(...boots)
+      assert.ok(floor>-.003,'shoe intersects road')
+      if(t>=.27)assert.ok(floor<.013,'no support after stepping off peg')
+      if(t===.5)assert.ok(Math.max(...boots)>.895,'far boot hits rear saddle')
+    }
+    assert.equal(frame(1,true).action,'idle')
+  }
+})

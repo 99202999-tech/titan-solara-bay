@@ -8,7 +8,7 @@ import {piers} from '../world/plan.js'
 import {crew} from '../game/story.js'
 import {scenes} from '../game/cinema.js'
 import {landmark} from '../assets/landmarks.js'
-import {MAIN,ALL} from './batch.js'
+import {MAIN} from './batch.js'
 
 const kit={spool:'horizonte',mic:'horizonte',recorder:'horizonte',camera:'camera',roll:'camera',lantern:'rescue',lifering:'rescue'}
 const flightTop=.96
@@ -17,25 +17,25 @@ function roadCase(m){
  const alloy=0xb6b9b2,black=0x26263a,wood=0x873c31
  for(const x of [-.47,.47]){
    for(const s of [-1,1]){
-     m.tube([x,.013,s*.255],[x,.782,-s*.21],.019,7,alloy,3)
+     m.tube([x,.013,s*.255],[x,.782,-s*.21],.019,7,alloy,2)
      m.tube([x,.014,s*.255],[x,.065,s*.224],.023,8,black)
    }
-   m.box(x,.381,0,.051,.041,.046,alloy,3)
+   m.box(x,.381,0,.051,.041,.046,alloy,2)
  }
  m.tube([-.47,.354,0],[.47,.354,0],.022,8,black)
  m.box(0,.847,0,1.14,.214,.62,wood)
  m.box(0,.899,0,1.152,.031,.629,black)
- for(const h of [.751,.894,.947])m.box(0,h,0,1.16,.019,.636,alloy,3)
+ for(const h of [.751,.894,.947])m.box(0,h,0,1.16,.019,.636,alloy,2)
  for(const x of [-.56,.56])for(const z of [-.301,.301]){
-   m.box(x,.854,z,.029,.21,.036,alloy,3)
+   m.box(x,.854,z,.029,.21,.036,alloy,2)
    m.box(x,.746,z,.058,.044,.052,black)
  }
  for(const x of [-.414,.414]){
    m.box(x,.886,.324,.08,.096,.017,black)
-   m.box(x,.886,.333,.053,.066,.007,alloy,3)
+   m.box(x,.886,.333,.053,.066,.007,alloy,2)
  }
  m.box(0,.833,.325,.216,.072,.012,black)
- m.box(0,.848,.346,.161,.018,.022,alloy,3)
+ m.box(0,.848,.346,.161,.018,.022,alloy,2)
  m.box(.255,.824,.318,.106,.066,.012,0xf4deaa,0,0,0,.09)
  m.box(.255,.836,.327,.105,.018,.012,0xef6356,0,0,0,.09)
  // Airmail envelope with red wax, set on the corner of the case.
@@ -43,9 +43,9 @@ function roadCase(m){
  m.tube([-.312,.963,.166],[-.312,.969,.166],.015,9,0xa12226)
 }
 function rescueStand(m){
- m.tube([0,.01,0],[0,1.22,0],.047,9,0x405257,3)
- m.tube([0,1.16,0],[0,1.21,.161],.023,7,0xb6b9b2,3)
- m.tube([0,0,0],[0,.087,0],.131,10,0x32353e,3)
+ m.tube([0,.01,0],[0,1.22,0],.047,9,0x405257,2)
+ m.tube([0,1.16,0],[0,1.21,.161],.023,7,0xb6b9b2,2)
+ m.tube([0,0,0],[0,.087,0],.131,10,0x32353e,2)
 }
 export class Props{
  constructor(models){
@@ -142,7 +142,7 @@ export class Props{
    const near=(x,z,r)=>Math.abs(ex-x)<r&&Math.abs(ez-z)<r
    const show=(x,y,z,rad)=>m.r.visible(x,y+.8,z,rad)
    const frame=cam.film
-   const mark=sim.jobs.stage
+   const mark=sim.jobs?.stage
    if(frame){
       this.insert(frame)
       for(const actor of frame.actors)m.person(actor,true)
@@ -193,7 +193,7 @@ export class Props{
        }
      }
    }
-   if((sim.save.ending||frame?.stage.id==='live')&&near(-360,899,505)){
+   if((sim.save?.ending||frame?.stage.id==='live')&&near(-360,899,505)){
       const p=[-360,7.835,899]
       const lamp=m.get('red-buoy',mesh=>mesh.tube([0,-.218,0],[0,.218,0],.25,12,0xff2420,4))
       m.r.batch.place(lamp,...p,0,1,MAIN)

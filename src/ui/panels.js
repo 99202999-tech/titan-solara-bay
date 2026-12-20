@@ -27,7 +27,7 @@ function help(p){
   ['shield','Police',`Taking a vehicle from traffic, a serious crash or speeding past a camera can trigger a pursuit. The police search your last known location. Stay out of sight until the search bar fills. If you stay still while surrounded, you’ll be fined.`],
   ['money','Money and exploration',`Discover districts to unlock fast travel. Complete missions, find 64 cassettes and beat your records. Use ${K('garage')} to call or customize a vehicle. Press ${K('phone')} for outfits, achievements, the arcade and your photo album. Everything is free in Sandbox.`],
   ['cube','Sandbox',`Select Sandbox from the main menu, then press ${K('sandbox')} to change the weather, time and traffic. Every vehicle is available. Sandbox has its own save, so your story progress stays intact.`],
-  ['volume','Subtitles',`Open Settings, then Audio. Turn subtitles on or off and choose English or Dutch. The menus stay in English.`],
+  ['volume','Subtitles',`Open Settings, then Audio. Turn subtitles on or off and choose English or Dutch. In a scene, press C to cycle subtitles, R to replay, A to switch between manual and automatic timing, and Space for the next line. Press X to skip to the next decision or the end. Use 1 or 2 to answer. Press Esc to pause.`],
   ['keyboard','Gamepad',`Steer with the left stick and look with the right. RT accelerates and LT brakes. Press A to jump or use the handbrake, B to get in or out, X to interact or climb, LB to descend, RB to sprint or boost and Y to change camera. On the D-pad, press up for missions, right for the garage, left for radio and down for the quick menu.`],
   ['cube','Touch controls',`Use the left stick to move and drag the view to look around. Tap F to get in or out and E to interact. Hold E to climb or ↓ to descend. Use ⬥ to jump or brake and » to sprint or boost. The top buttons open the map, quick menu, camera and pause screen.`]
  ]
@@ -38,7 +38,10 @@ function credits(p){
  const body=`<div class="p-scroll profile credits"><div class="credits-head">${badge}<span>Solara Bay</span></div>
  <div class="credits-grid"><section><h3>The setting</h3><p>Solara Bay, summer 1989. Follow the signal from Playa Sol to the radio towers of Sierra Cobalto and discover what remains of the original pirate station.</p>
  <h3>Production</h3><p>TITAN is an original browser game made with Codex. Its world, characters, vehicles, music and gameplay were created for Solara Bay. The main menu artwork was made with image generation.</p></section>
- <section><h3>Technology</h3><p>WebGPU and WebGL 2 render the world. A dedicated worker builds the scenery. TITAN uses Web Audio, gl-matrix for matrix operations and fonts from Fontsource. Blender was used to model in-game equipment.</p>
+ <section><h3>Technology</h3><p>WebGPU and WebGL 2 render the world. A dedicated worker builds the scenery. TITAN uses Web Audio, gl-matrix for matrix operations and fonts from Fontsource. Original equipment was built with Blender. The FARO studio runs in Unity 6 with an optional lightweight WebGL 2 version.</p>
+ <h3>Voices</h3><p>Guest performance as Alex Marín. Other English performances created and edited for TITAN with Piper.
+ <a href="https://doi.org/10.7488/ds/2645" target="_blank" rel="noopener">CSTR VCTK 0.92</a> by J. Yamagishi, C. Veaux and K. MacDonald, University of Edinburgh.
+ <a href="https://www.openslr.org/109/" target="_blank" rel="noopener">Hi-Fi TTS</a> by E. Bakhturina, V. Lavrukhin, B. Ginsburg and Y. Zhang, NVIDIA. Both <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Kathleen voice data by OHF-Voice and Nabu Casa, CC0.</p>
  <h3>Licenses</h3><p><a target="_blank" rel="noopener" href="./gl-matrix-LICENSE.txt">gl-matrix</a> · ${['Barlow','Barlow Condensed','Yellowtail','Teko','Orbitron','Space Grotesk'].map(f=>`<a target="_blank" rel="noopener" href="./fonts/${f.toLowerCase().replaceAll(' ','-')}-LICENSE.txt">${f}</a>`).join(' · ')}</p>
  </section></div>
  <div class="p-actions"><a class="btn" href="./rapport/" target="_blank" rel="noopener">${icon('monitor')} Test report</a><a class="btn" href="./downloads/" target="_blank" rel="noopener">${icon('save')} Source code</a>${btn('go:help','How to play','help')}</div>
@@ -214,6 +217,7 @@ export class Panels {
       case 'job':this.args={id:v};this.refresh();break
       case 'category':if(this.view==='jobs')this.replace('jobs',{cat:v});else app.menu('jobs',{cat:v});break
       case 'start':startJob(this,v);break
+      case 'jobfile':this.open('jobs',{cat:'story',id:v});break
       case 'logtab':this.replace('log',{tab:v});break
       case 'photo':app.resume();app.togglePhoto();break
       case 'unstuck':s.recover();app.resume();break

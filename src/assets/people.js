@@ -2,6 +2,7 @@
 // Rig coordinates in metres, +Y up, -Z forward. Pose matrices transform each
 // bone directly from part space into character space. No inverse bind required.
 import {jacket,hips,upperArm,lowerArm,hand,upperLeg,lowerLeg,trainingShoe} from './people-costume.js'
+import {dismount} from './people-boarding.js'
 import {closeUp,expression} from './people-expression.js'
 import {portrait,hasGlasses} from './people-face.js'
 import {cream,ink,white,loft,surface,sweep,quad,tri,circle,sides} from './people-form.js'
@@ -324,6 +325,72 @@ function constrain(a,b,length){
   return b
 }
 
+
+// Dismount in two planted steps. The outside boot settles first and the
+// opposite knee and boot then describe separate arcs over the rear saddle.
+// Work in motorcycle space for the ground and bars, subtract the hip path
+// for the joint solver. The same poses run in reverse when mounting.
+function leaveMotorcycle(out,s,lod,t,side,hipHeight){
+  if(t===0)return seated(out,s,lod,true,0)
+  const {slide,back,lift}=dismount(t)
+  const rootX=side*1.305*slide,rootZ=.22*(1-slide)+back
+  const rise=clamp(hipHeight??(.87+.06*slide+lift),.56,1.26)
+  const up=ease(.49,1,t)
+  const over=ease(.16,.5,t)*(1-ease(.5,.8,t))
+  const shift=ease(.075,.421,t)*(1-ease(.566,.938,t))
+  const rest=s.cut==='bob'||s.role==='runner'?-1:1
+  const root=[0,0,0]
+  const body=place(out,'body',root,lerp(-.46,-.026,up)-.188*over,
+    side*.44*shift-.048*rest*up,-side*.156*shift+.01*rest*up)
+  const pelvis=place(lod?helper:out,'pelvis',root,-.145*(1-up),
+    side*.53*over+.044*rest*up,-side*.294*over-.017*rest*up)
+  if(!lod)place(out,'head',apply(body,[0,.636+.008*up,-.024+.004*up]),
+    lerp(-.087,-.043,up)-.127*shift,-.364*side*over+.136*up,-side*.067*shift)
+  for(const d of sides){
+    const l=label(d),outer=d===side
+    const start=apply(pelvis,[d*hip,0,0])
+    const release=ease(outer?.017:.132,outer?.264:.483,t)
+    const drop=outer?release:ease(.518,.713,t)
+    const walk=ease(outer?.69:.844,outer?.897:1,t)
+    const arc=sin(PI*ease(outer?.713:.875,outer?.875:1,t))
+    const sweep=outer?0:sin(PI*ease(.129,.713,t))
+    const across=outer?0:ease(.34,.708,t)
+    const swing=outer?0:ease(.476,.618,t)*(1-ease(.68,.87,t))
+    const pitch=-.152*(1-release)-.431*sweep-.288*arc
+    const toe=-d*(.073+.018*up)-side*.209*sweep
+    const flat=.081*cos(pitch)-.194*sin(pitch)
+    const x=outer?side*lerp(.25,.393,release):side*lerp(-lerp(.25,.36,release),.702,across)
+    const y=outer?rise-.415:lerp(rise-.415,1.138,release)
+    // Extend the trailing leg behind the rack while crossing. A shorter
+    // path would force the knee up into the ribcage halfway through.
+    const z=outer?.258-.082*release:
+      .258+.664*ease(.137,.455,t)+.14*ease(.41,.563,t)-.89*ease(.586,.721,t)
+    // The leading foot passes in front of the planted boot.
+    const stride=outer?sin(PI*walk):0
+    const ankle=constrain(start,[
+      lerp(x,side*1.305+d*(s.female?.124:.139),walk)-rootX,
+      lerp(y,flat,drop)+.113*arc-rise,
+      lerp(z,d*.073*rest,walk)-rootZ-.266*stride
+    ],thigh+shin-.001)
+    const pole=[d*(.283+.767*sweep-1.583*swing-.159*up+.34*stride),.1*(1-up)+.218*sweep+.487*swing,-1]
+    solve(out,'thigh'+l,'shin'+l,start,ankle,pole,thigh,shin,-d*(.094+.573*sweep-.022*up))
+    place(out,'foot'+l,ankle,pitch,toe)
+
+    const base=apply(body,[width(s)*d,shoulder,0])
+    const letGo=ease(outer?.42:.154,outer?.808:.549,t)
+    const balance=sin(PI*letGo)
+    const wrist=constrain(base,[
+      lerp(d*.325-rootX,base[0]+.061*d,letGo)+.093*d*balance,
+      lerp(lerp(.177,1.047-rise,shift),base[1]-.541,letGo)+.081*balance,
+      lerp(-.27-rootZ,base[2]-.028,letGo)
+    ],arm+forearm-.002)
+    solve(out,'arm'+l,'fore'+l,base,wrist,[d*(.45+.53*balance),-.5,1],arm,forearm,-d*.12)
+    if(!lod)place(out,'hand'+l,wrist,.189*letGo,d*lerp(PI/2,.116,letGo),d*lerp(PI/2-.226,.02,letGo))
+  }
+}
+
+
+
 function car(out,s,lod,t,side,phase,hipHeight){
   // The door-side leg crosses the sill first. Entering reverses the motion.
   // The caller moves the hips in world space between seat and pavement.
@@ -433,15 +500,20 @@ function target(leg,x,y,z,angle){
 function movement(style,lod,action,phase,speed,out,hipHeight){
   const s=STYLES[style]||STYLES[0]
   const swimming=action==='swim',treading=action==='tread'
+  const mounting=action==='enterMoto',dismounting=action==='exitMoto'
   const motor=action==='moto',sitting=action==='sit'
   const drive=action==='sitCar',enter=action==='enterCar',exit=action==='exitCar'
   const tCar=enter?1-clamp(phase):exit?clamp(phase):0
   if(lod>=2){
     const gait=action==='walk'||action==='run'||action==='panic'
-    const level=swimming?-.34:treading?-1.531:motor||sitting?-.92:drive||enter||exit?-.93:0
+    const level=swimming?-.34:treading?-1.531:motor||sitting?-.92:drive||enter||exit||mounting||dismounting?-.93:0
     const sway=gait?.018*sin(phase):0
     out.body=transform(0,level+(gait?.014*abs(sin(phase)):0),swimming?.885:0,
       swimming?-1.34:0,sway*2,sway,1,1,1,out.body)
+    return out
+  }
+  if(mounting||dismounting){
+    leaveMotorcycle(out,s,lod,mounting?1-clamp(phase):clamp(phase),speed>0?1:-1,hipHeight)
     return out
   }
   if(drive||enter||exit){
@@ -564,6 +636,7 @@ function hairMotion(out,head,action,phase){
   const run=action==='run'||action==='panic',walk=action==='walk',swim=action==='swim'
   const sit=action==='sitCar'?1:action==='exitCar'?1-clamp(phase):action==='enterCar'?clamp(phase):0
   if(action==='exitCar'||action==='enterCar')phase=TAU*(1-sit)
+  if(action==='enterMoto'||action==='exitMoto')phase=TAU*(action==='enterMoto'?1-clamp(phase):clamp(phase))
   const trail=run?-.24:swim?-.17:walk?-.066:0
   const pitch=trail+(run?.16:walk?.09:swim?.12:.03)*sin(2*phase-.69)+sit*.108
   const roll=(run?.29:walk?.197:swim?.26:.065)*sin(phase-.54)-sit*.383
@@ -589,6 +662,7 @@ function hairMotion(out,head,action,phase){
  * Social gestures: wave, cheer, clap, salute, look, dance, rest, talk, listen.
  * reach is a 0..1 extension. enterCar/exitCar use 0..1 progress, speed
  * selects left (-1) or right (+1), and sitCar is their seated endpoint.
+ * enterMoto/exitMoto follow the same convention and start or end at moto.
  * All car poses use the hips as origin, standing hip height is 0.930 m.
  * Supply the current height of that origin above the road as hipHeight to
  * place the heels above the pavement and inside a low sports footwell.

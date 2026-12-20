@@ -67,7 +67,7 @@ try{
  assert.equal(proof.engine,1)
  await page.reload()
  await wait('#main-nav [data-menu=play]')
- assert.equal((await page.locator('#main-nav [data-menu=play]').textContent()).trim(),'Doorgaan')
+ assert.equal((await page.locator('#main-nav [data-menu=play]').textContent()).trim(),'Continue')
  assert.equal((await current()).garage.comet.engine,1)
  proof.restored=true
  for(const name of ['/','/main.js','/worker.js','/titan.css'])assert.ok(responses.some(([path,status])=>path===name&&status===200),name)

@@ -7,7 +7,7 @@ export class GLBackend {
  constructor(canvas){
   this.canvas=canvas
   const gl=this.gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,depth:true,stencil:false,powerPreference:'high-performance'})
-  if(!gl)throw Error('WebGL 2 is uitgeschakeld. Controleer grafische versnelling in Chrome.')
+  if(!gl)throw Error('WebGL 2 is disabled. Check graphics acceleration in Chrome.')
   this.name='WebGL 2'
   this.ram=0
   this.targets=[];this.textures=[];this.meshes=new Set()

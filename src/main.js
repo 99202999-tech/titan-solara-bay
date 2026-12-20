@@ -9,6 +9,7 @@ import {Guidance} from './render/guidance.js'
 import {Stream} from './world/stream.js'
 import {placeName} from './world/geo.js'
 import {Camera} from './game/camera.js'
+import {DisplayMotion} from './game/motion.js'
 import {Simulation} from './game/game.js'
 import {hasSave,loadProfile,storeProfile,fresh} from './game/profile.js'
 import {Album} from './game/album.js'
@@ -35,6 +36,7 @@ class Titan {
    this.sound=new Sound(this.cfg)
    this.voice=new Voice(this.sound)
    this.camera=new Camera(this.cfg)
+   this.motion=new DisplayMotion()
    this.time=0;this.savedOnHide=false
    this.controls=new Controls(this)
    this.home=setupHome(this)
@@ -250,6 +252,7 @@ class Titan {
        break
      case 'entered':if(sim?.vehicle)sim.notify(VEHICLES[data.key].name,'paper','car');break
      case 'warp':
+       this.motion.clear()
        if(this.state!=='loading'&&this.stream){
           this.stream.retarget(data.x,data.z)
           this.effects.reset()
@@ -295,6 +298,7 @@ class Titan {
     if(this.sim&&this.state!=='loading')this.sim.saveNow(manual)
  }
  resetClock(){
+    this.motion.clear()
     this.last=0;this.next=0;this.acc=0
     this.monitor.reset()
  }
@@ -545,17 +549,23 @@ class Titan {
       if(this.benchmark)cam=this.benchmark.frame(this,seconds)
       else{
          if(!photo){
+            const interpolate=!cfg.limit||cfg.limit>60
             this.acc+=seconds*(sim.rules.speed||1)
             while(this.acc+1e-8>=dt&&this.canDrive){
-               this.acc-=dt;sim.update(input,dt)
+               this.acc-=dt
+               if(interpolate&&this.acc+1e-8<dt)this.motion.capture(sim)
+               sim.update(input,dt)
             }
          }
          if(!this.canDrive)return
          if(!photo)primeFilm(this)
-         cam=this.camera.calculate(sim,seconds,input)
          this.peers?.update?.(sim,seconds)
+         if(!photo&&(!cfg.limit||cfg.limit>60))this.motion.present(sim,this.acc/dt)
       }
-      this.models.draw(sim,cam,elapsed)
+      try{
+         if(!this.benchmark)cam=this.camera.calculate(sim,seconds,input)
+         this.models.draw(sim,cam,elapsed)
+      }finally{this.motion.restore()}
       if(this.shoot&&photo)this.takeShot()
       this.hud.draw(seconds)
       if(!this.benchmark&&!photo)this.sound.update(sim,seconds,cam)

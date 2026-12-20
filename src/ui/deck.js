@@ -7,6 +7,7 @@ import {createFaro} from '../render/faro.js'
 
 const origin=location.origin
 const at=(r,n)=>r.querySelector('.fd-'+n)
+const instructions='Find the three peaks on the tape. Mark each one when the signal turns green.'
 const controls=(k,text,btn,klass='')=>`<button type="button" class="fd-${btn} ${klass}" data-faro="${btn}"><kbd>${k}</kbd><span>${text}</span></button>`
 const arrows=`<svg width="20" height="15" viewBox="0 0 20 15" fill="currentColor" aria-hidden="true"><path d="M1 0L10 7.5L1 15ZM10 0L19 7.5L10 15Z"/></svg>`
 export function openDeck(app,options={}){
@@ -65,7 +66,7 @@ class Deck{
        <div class="fd-side">
         <div class="fd-reel"><span>${t.date}</span><b>${t.reel}</b></div>
         <h1>${esc(t.title)}</h1>
-        <p>Find the three peaks on the tape. Mark each one when the signal turns green.</p>
+        <p class="fd-hint">${instructions}</p>
         <div class="fd-lines" aria-live="polite">${t.lines.map((l,i)=>`<div><b>0${i+1}</b><span>Clip ${i+1}</span></div>`).join('')}</div>
         <div class="fd-status" role="status">Looking for a signal</div>
        </div>
@@ -177,6 +178,7 @@ class Deck{
     this.timeout=setTimeout(()=>{if(!this.ready&&!this.closed)this.light()},27000)
  }
  send(command){
+    if(this.lite)this.redraw=true
     if(this.ready&&this.frame)this.frame.contentWindow.postMessage({target:'faro',command},origin)
  }
  receive(e){
@@ -246,7 +248,13 @@ class Deck{
        this.lensEl.hidden=true
     }
     this.ready=true
-    let last=0
+    // At rest only the two VU needles move. Keep the audio and controls
+    // responsive without continuously shading a static 3D studio.
+    const rest=this.app.cfg.reduced||this.app.hw?.soft?Infinity:this.app.cfg.preset==='Potato'?180:116
+    let last=0,painted=-Infinity
+    const repaint=()=>{this.redraw=true}
+    window.addEventListener('resize',repaint,{signal:this.abort.signal})
+    canvas.addEventListener('webglcontextrestored',repaint,{signal:this.abort.signal})
     const update=now=>{
        if(this.closed)return
        this.animation=requestAnimationFrame(update)
@@ -255,6 +263,8 @@ class Deck{
        if(!this.done)this.cursor=clamp(this.cursor+dt*(this.moving*.22+(this.playing?1/17:0)))
        if(this.cursor>=1&&this.playing)this.idle()
        this.render(this.cursor,this.done?0:nearPeak(this.cursor,this.peaks[this.count]))
+       if(!this.redraw&&!this.playing&&!this.moving&&now-painted<rest)return
+       this.redraw=false;painted=now
        this.model?.draw({cursor:this.cursor,strength:this.strength,playing:this.playing,moving:this.moving,
             yaw:this.yaw,pitch:this.pitch,zoom:this.zoom,done:this.done,time:now/1000})
     }
@@ -309,9 +319,27 @@ class Deck{
  pauseClip(paused){
     const cue=this.cue
     if(!cue?.request||this.voice?.current!==cue.request)return
+    // Audio can finish before a busy renderer dispatches the ended event.
+    // A take paused at its very end must still offer a working Replay.
+    if(paused&&this.voice.active&&this.voice.elapsed+.005>=this.voice.duration){
+       this.voice.stop()
+       this.clipState('replay')
+       return
+    }
     cue.paused=paused
     this.voice.pause(paused)
     this.updateClip()
+ }
+ nextClip(from=0){
+    return this.tape.lines.findIndex((line,i)=>i>=from&&i<this.count&&line.clip&&
+       this.linesEl.children[i].lastChild.dataset.state!=='unavailable')
+ }
+ restored(){
+    const playable=!this.practice&&this.nextClip()!==-1
+    this.playEl.hidden=!playable
+    at(this.root,'hint').textContent=this.practice?'Choose another reel to practice, or return to the city.':
+       playable?'Select a clip to hear it again, or replay the restored audio.':
+       'Select a clip to read its transcript.'
  }
  listen(i,chain=false,reveal=false){
     const line=this.tape.lines[i],voice=this.voice
@@ -332,7 +360,7 @@ class Deck{
     // Stop the synthesized search tone as soon as the real voice cuts in.
     this.audio.tape('stop')
     const cue=this.cue={i,chain,button:this.linesEl.children[i].lastChild,request:null,paused:false,read:false}
-    if(voice?.enabled){
+    if(voice?.enabled&&cue.button.dataset.state!=='unavailable'){
        voice.speak('archief/'+line.clip,'tape')
        cue.request=voice.current
        voice.pause(false)
@@ -350,9 +378,11 @@ class Deck{
        if(!cue.request?.data||!voice.enabled){
           cue.read=cue.manual&&!this.app.cfg.subtitles
           this.clipState('unavailable')
-       }else if(cue.chain&&cue.i+1<this.count){
-          this.listen(cue.i+1,true)
        }else this.clipState('replay')
+       if(cue.chain){
+          const next=this.nextClip(cue.i+1)
+          if(next!==-1)this.listen(next,true)
+       }
        return
     }
     this.clipState(cue.paused?'paused':voice.waiting?'loading':'playing')
@@ -375,6 +405,7 @@ class Deck{
     b.lastChild.innerHTML=icon(busy?'pause':missing?'book':'play')
     if(missing||mode==='replay')b.style.removeProperty('--played')
     if(this.done){
+       if(missing)this.restored()
        const label=busy?'Pause':cue.paused?'Resume':'Replay'
        this.playEl.lastChild.innerHTML=icon(busy?'pause':'play')+' '+label
     }
@@ -428,6 +459,11 @@ class Deck{
        this.lastMiss=null
     }
     if(!strong&&this.messageTime>now)return
+    if(this.cue&&!this.moving&&!this.playing&&['loading','playing','paused'].includes(this.cue.mode)){
+       const hint=this.cue.paused?'Clip paused · Select it to resume':'Clip '+(this.cue.i+1)+' found · Keep going'
+       if(this.statusEl.textContent!==hint)this.statusEl.textContent=hint
+       return
+    }
     const label=strong?'Strong signal · Mark now':v>=.998?'End of tape · Rewind':
             v>this.peaks[this.count]?'Past the signal · Rewind':'Press Play or drag along the tape'
     if(this.statusEl.textContent!==label)this.statusEl.textContent=label
@@ -445,9 +481,9 @@ class Deck{
  toggle(){
     if(!this.ready)return
     if(this.done){
-      if(this.practice)return
+      if(this.playEl.hidden)return
       if(this.cue?.request&&this.voice?.current===this.cue.request)this.pauseClip(!this.cue.paused)
-      else this.listen(this.tape.lines.findIndex(l=>l.clip),true)
+      else this.listen(this.nextClip(),true)
       return
     }
     this.stopClip()
@@ -489,7 +525,7 @@ class Deck{
     if(n!==this.count+1||n>3)return
     this.idle();this.stopClip()
     this.count=n;this.lastMiss=null;this.messageTime=performance.now()+1800
-    this.target=false
+    this.target=false;this.redraw=true
     this.root.classList.remove('on-signal')
     const line=this.tape.lines[n-1],row=this.linesEl.children[n-1]
     row.className='found'
@@ -508,7 +544,7 @@ class Deck{
     if(this.done){
        this.root.classList.add('complete')
        for(const el of [this.backEl,this.forwardEl,this.markEl])el.hidden=true
-       this.playEl.hidden=this.practice
+       this.restored()
        for(const el of [this.nextEl,this.finishEl])if(el)el.hidden=false
        this.finishEl.focus({preventScroll:true})
        const s=this.app.sim.save
@@ -535,6 +571,7 @@ class Deck{
     at(this.root,'reel').lastChild.textContent=this.tape.reel
     this.root.querySelector('header p').lastChild.textContent=' '+this.tape.reel
     this.root.querySelector('h1').textContent=this.tape.title
+    at(this.root,'hint').textContent=instructions
     Array.from(this.linesEl.children).forEach((l,i)=>{
        l.className='';l.firstChild.textContent='0'+(i+1)
        l.lastChild.removeAttribute('lang')

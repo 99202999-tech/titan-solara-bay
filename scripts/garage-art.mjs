@@ -1,7 +1,7 @@
 /**
  * Regenerate the garage cutouts directly from the game models.
  * Usage: node scripts/garage-art.mjs [comet cab ...]
- * Requires Node 22+ and Blender 4.3 with Cycles available on PATH.
+ * Requires Node 22+ and Blender 4.3 or 5.3 with Cycles available on PATH.
  * Optional: BLENDER, ART_OUTPUT, ART_THREADS, ART_SAMPLES.
  */
 import { mkdtemp, mkdir, writeFile, unlink, rmdir } from 'node:fs/promises'
@@ -49,10 +49,11 @@ function build(key) {
   }
   const {vertices,indices}=m.freeze()
   const bytes=new DataView(vertices.buffer,vertices.byteOffset,vertices.byteLength)
-  const positions=[],faces=[],materials=[],labels=[],lookup=new Map()
+  const positions=[],normals=[],faces=[],materials=[],labels=[],lookup=new Map()
   // +Y up, -Z forward in game, +Z up and +Y forward for the studio.
   const length=shape.length
   for(let i=0;i<vertices.byteLength;i+=STRIDE) {
+    normals.push([bytes.getInt8(i+12)/127,-bytes.getInt8(i+14)/127,bytes.getInt8(i+13)/127])
     positions.push([bytes.getFloat32(i,true),-bytes.getFloat32(i+8,true),bytes.getFloat32(i+4,true)])
   }
   for(let i=0;i<indices.length;i+=3){
@@ -66,7 +67,7 @@ function build(key) {
     }
     labels.push(lookup.get(code))
   }
-  return {key,length,colors:palette[key],positions,faces,materials,labels}
+  return {key,length,colors:palette[key],positions,normals,faces,materials,labels}
 }
 await mkdir(output,{recursive:true})
 const folder=await mkdtemp(path.join(root,'.garage-'))

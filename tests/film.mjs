@@ -17,7 +17,7 @@ const notes=[]
 const response=[]
 page.on('response',p=>{if(p.url().includes('cues/dialogue/')||p.url().includes('cues/archief/'))response.push([p.url().split('/').pop(),p.status()])})
 try{
-  const c={autoQuality:false,backend:gpu?'WebGPU':'WebGL 2',preset,...PRESETS[preset],dynamic:false,limit:30,subtitleLanguage:'en',subtitles:true,volume:60}
+  const c={autoQuality:false,backend:gpu?'WebGPU':'WebGL 2',preset,...PRESETS[preset],dynamic:false,limit:30,autoDialogue:false,subtitleLanguage:'en',subtitles:true,volume:60}
   const job=story[0],step=job.steps.findIndex(st=>st.id==='pier')
   const s={...fresh('story'),intro:true,spawn:{x:-339,z:732.75,dir:Math.PI,y:5,key:'comet',driving:false},trip:{edition:2,id:job.id,step,time:18}}
   await go()
@@ -30,6 +30,7 @@ try{
   await press('e')
   await page.waitForSelector('#film',{timeout:15000})
   await capture('wide')
+  await press('Space')
   await wait(()=>document.querySelector('.film-captions')?.innerText.includes('six bucks'))
   await capture('first')
   await press('Escape')
@@ -43,12 +44,16 @@ try{
   await press('c')
   await wait(()=>document.querySelector('.film-cc').innerText.includes('EN'))
   console.log('pause & cc',stopped)
+  await press('Space');await press('Space');await press('Space')
   await wait(()=>document.querySelector('.film-captions')?.innerText.includes('Twenty')||document.querySelector('.film-captions')?.innerText.includes('twenty-seven'))
   await capture('reverse')
+  await press('Space')
   await wait(()=>document.querySelector('.film-captions')?.innerText.includes('waiting for me'))
   await capture('close')
+  await press('Space')
   await wait(()=>document.querySelector('.film-captions')?.hidden)
   await capture('recorder')
+  await press('Space');await press('Space')
   await wait(()=>document.querySelector('.film-captions')?.innerText.includes('That’s my dad'))
   await press('r')
   await press('c')
@@ -66,8 +71,9 @@ try{
   assert.equal(await page.locator('.film-pick').isVisible(),true)
   await press('1')
   await wait(()=>document.querySelector('.film-captions')?.innerText.includes('Keep it'))
-  await press('x')
-  await page.waitForSelector('#hud:not([hidden])')
+  await press('a')
+  await wait(()=>document.querySelector('.film-auto')?.innerText==='Auto')
+  await page.waitForSelector('#hud:not([hidden])',{timeout:70000})
   const saved=await saveState()
   assert.equal(saved.choices.trust,'rafa')
   assert.equal(saved.trip.step,step+1)

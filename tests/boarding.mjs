@@ -18,12 +18,12 @@ let record={}
 try{
  await go()
  await start()
- await wait(()=>document.querySelector('#vehicle-action')?.innerText.toLowerCase().includes('uitstappen'))
+ await wait(()=>document.querySelector('#vehicle-action')?.innerText.toLowerCase().includes('get out'))
  await page.waitForTimeout(1400)
  await snap('boarding-start')
  await page.click('#vehicle-action')
  await wait(()=>!document.querySelector('#stamina').hidden)
- await wait(()=>document.querySelector('#vehicle-action')?.innerText.toLowerCase().includes('instappen')&&!document.querySelector('#vehicle-action').hidden)
+ await wait(()=>document.querySelector('#vehicle-action')?.innerText.toLowerCase().includes('get in')&&!document.querySelector('#vehicle-action').hidden)
  await snap('boarding-out')
  const parked=await saveState()
  assert.ok(!parked.spawn.driving&&parked.parked?.key==='comet')
@@ -42,7 +42,7 @@ try{
  record.walked=state.stats.walked
  await page.reload()
  await start()
- await wait(()=>document.querySelector('#vehicle-action')?.innerText.toLowerCase().includes('instappen')&&!document.querySelector('#vehicle-action').hidden)
+ await wait(()=>document.querySelector('#vehicle-action')?.innerText.toLowerCase().includes('get in')&&!document.querySelector('#vehicle-action').hidden)
  await snap('boarding-resume')
  await press('f')
  await wait(()=>!document.querySelector('#tach').hidden)

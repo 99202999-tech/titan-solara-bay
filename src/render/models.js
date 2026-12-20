@@ -60,7 +60,7 @@ export class Models {
    const flags=MAIN|(d<78?CAST:0)
    for(const p of this.rigs.get(id)){
      mat4.multiply(this.temp,root,frames[p.id])
-     batch.instance(p.mesh,this.temp,flags,0xffffff,actor.accent||STYLES[style].accent)
+     batch.instance(p.mesh,this.temp,flags,0xffffff,actor.accent||STYLES[style].accent,0,0,2)
    }
    if(!base&&d<50&&!actor.noShade&&!actor.swimming)this.flat(x,(actor.ground??y)+.028,z,1.06,1.35,40,0x151728,.48,dir)
  }
@@ -223,10 +223,10 @@ export class Models {
    const lights=v?{pos:[v.x,v.y+.36,v.z,v.light?1:0],axis:[Math.sin(v.dir),-Math.cos(v.dir),v.brake?1:0,0],damage:sim.impact||0}:{damage:sim.impact||0}
    r.begin(cam,sim.weather,sim.time,dt,lights)
    this.world.draw(dt)
-   this.station=sim.save.radio
+   this.station=sim.save?.radio??-1
    this.scenery(sim.time)
    const tr=sim.transfer
-   const frame=cam.film,spot=frame?.stage||sim.jobs.stage
+   const frame=cam.film,spot=frame?.stage||sim.jobs?.stage
    const crowdClear=!spot?.who?()=>true:p=>(p.x-spot.x)**2+(p.z-spot.z)**2>(frame?48:1.75)
    this.props.draw(sim,cam)
    for(const car of sim.vehicles)if(car!==v&&car!==tr?.car&&!car.hidden&&(!frame||crowdClear(car)))this.car(car,false,car.driver)

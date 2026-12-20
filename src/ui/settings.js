@@ -100,6 +100,7 @@ function settingsBody(p,which){
     ${T('km','Metric units','Turn off to show miles and feet.')}`
  if(which==='audio')return `${section('Dialogue')}
     ${T('subtitles','Subtitles',c.subtitles?'On':'Off')}
+    ${T('autoDialogue','Advance dialogue',c.autoDialogue?'Automatic':'Manual')}
     ${O('subtitleLanguage','Subtitle language',[['en','English'],['nl','Nederlands']])}
     <div class="lead"><h2>Solara FM</h2><p>Five original tracks. Change stations with ${key('radio',c)}. You can also turn the radio off in the quick menu.</p></div>
     ${T('mute','Mute all audio')}
@@ -156,9 +157,9 @@ export function settingInput(p,el,commit){
     c[k]=subtitleLanguage(c[k])
     if(el.value!==c[k])el.value=c[k]
  }
- if(k==='subtitles'){
+ if(k==='subtitles'||k==='autoDialogue'){
     const state=el.closest('.p-setting')?.querySelector('small')
-    if(state)state.textContent=c[k]?'On':'Off'
+    if(state)state.textContent=k==='autoDialogue'?c[k]?'Automatic':'Manual':c[k]?'On':'Off'
  }
  if(tuneKeys.has(k)){
     c.preset='Custom';c.autoQuality=false

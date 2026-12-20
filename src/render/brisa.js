@@ -123,7 +123,7 @@ void main(){
         float glow=pool(q.xz-vec2(-95.,-19.),vec2(73.,47.));
         float cyan=pool(q.xz-vec2(93.,-94.),vec2(50.,110.));
         lit=lit*vec3(.27,.336,.415)+vec3(.31,.165,.058)*glow+vec3(.047,.36,.35)*cyan;
-        lit+=vec3(.10,.19,.181)*pool(q.xz-vec2(8.,-118.),vec2(50.,67.))*(meter.x+meter.y)*on;
+        lit+=vec3(.10,.19,.181)*pool(q.xz-vec2(8.,-118.),vec2(50.,67.))*1.35*on;
         lit*=.93+.096*grain(floor(vec2(q.x*.33,q.z*2.7)));
       }
     }
@@ -251,7 +251,7 @@ export async function createBrisa(canvas,signal,redraw,software=false){
   const parts=new Map(),uniform={}
   const vp=mat4.create(),view=mat4.create(),ray=mat4.create(),inverseTape=mat4.create()
   const model=mat4.create(),shell=mat4.create()
-  let shader=null,loose=false,backlight=1,marker=0
+  let shader=null,loose=false,backlight=1,marker=0,last=null
 
   function release(){
     gl.bindVertexArray(null)
@@ -268,6 +268,7 @@ export async function createBrisa(canvas,signal,redraw,software=false){
   }
 
   function setup(){
+    last=null
     try{
       const data=readGLB(bytes)
       for(const name of ['radio','radioDial','radioNeedle','cassette','cassetteSpool']){
@@ -311,21 +312,43 @@ export async function createBrisa(canvas,signal,redraw,software=false){
     gl.bindVertexArray(part.vao)
     gl.drawElements(gl.TRIANGLES,part.count,part.type,0)
   }
+  // A fixed camera lets a slower renderer redraw only the changed control.
+  // Project the whole motion envelope, including protruding dial edges.
+  function clip(left,right,bottom,top){
+    let x0=1,y0=1,x1=-1,y1=-1
+    for(const x of [left,right])for(const y of [bottom,top])for(const z of [-.001,.016]){
+      const [u,v]=vec3.transformMat4([],[x,y,z],vp)
+      x0=Math.min(x0,u);x1=Math.max(x1,u)
+      y0=Math.min(y0,v);y1=Math.max(y1,v)
+    }
+    const w=canvas.width/2,h=canvas.height/2
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(Math.floor((x0+1)*w)-3,Math.floor((y0+1)*h)-3,Math.ceil((x1-x0)*w)+7,Math.ceil((y1-y0)*h)+7)
+  }
   function draw({lens=homeLens,frequency=89.2,volume=.36,light=1,insert=0,
                  spin=0,bass=0,treble=0,key=-1,pressure=0,dynamic=false}={}){
     if(signal.aborted||gl.isContextLost())return
     if(!shader)setup()
     const w=canvas.clientWidth||1,h=canvas.clientHeight||1
-    // On the software fallback reserve full supersampling for settled frames.
-    const scale=software&&dynamic?Math.min(1,464/w,280/h):Math.min(Math.max(1.25,devicePixelRatio),1440/w,900/h)
+    const {pitch,yaw,zoom}=lens
+    const steady=software&&last&&last.w===w&&last.h===h&&pitch===last.pitch&&yaw===last.yaw&&
+      zoom===last.zoom&&last.light===light&&last.insert===insert&&(insert===0||insert===1)
+    // Keep fine dial markings sharp while tuning, even on the CPU fallback.
+    const scale=software&&dynamic&&!steady?Math.min(1,464/w,280/h):Math.min(Math.max(1.25,devicePixelRatio),1440/w,900/h)
     const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale))
+    const partial=steady&&width===canvas.width&&height===canvas.height
+    if(partial){
+      const dial=frequency!==last.frequency,gain=volume!==last.volume,keys=key!==last.key||pressure!==last.pressure
+      if(!dial&&!gain&&!keys){meter(bass,treble);return}
+      clip(gain?-.086:-.056,dial?.086:keys?.056:-.055,keys?-.024:-.015,dial?.022:.015)
+    }
+    if(software)last={w,h,pitch,yaw,zoom,light,insert,frequency,volume,key,pressure}
     if(canvas.width!==width)canvas.width=width
     if(canvas.height!==height)canvas.height=height
     gl.viewport(0,0,width,height)
     gl.useProgram(shader)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
 
-    const {pitch,yaw,zoom}=lens
     const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw)
     const dist=.333,aspect=width/height
     const center=[.004*(1-insert),-.005+.015*insert,.001]
@@ -363,6 +386,7 @@ export async function createBrisa(canvas,signal,redraw,software=false){
       place('cassetteSpool',mat4.multiply(model,shell,model))
     }
     place('booth',mat4.identity(model))
+    if(partial)gl.disable(gl.SCISSOR_TEST)
     place('leds',model)
     gl.bindVertexArray(null)
   }

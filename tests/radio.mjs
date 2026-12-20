@@ -2,19 +2,23 @@
 import {testBrowser} from './browser.mjs'
 import assert from 'node:assert/strict'
 const {page,go,snap,errors,close}=await testBrowser({
-  width:1280,height:720,gpu:!!process.env.GPU,url:process.env.TITAN_PUBLIC||'https://titan.test/'
+  width:800,height:450,gpu:!!process.env.GPU,url:process.env.TITAN_PUBLIC||'https://titan.test/'
 })
 const act=id=>page.click('[data-act="'+id+'"]')
 const press=k=>page.keyboard.press(k)
 const canvas=page.locator('.br-booth canvas')
 const on=id=>page.waitForSelector('[data-act="station:'+id+'"][aria-pressed=true]')
-const ready=()=>page.waitForSelector('.br-wait[hidden]',{state:'attached',timeout:45000})
+const ready=()=>page.waitForSelector('.br-wait[hidden]',{state:'attached',timeout:75000})
 const loaded=()=>page.waitForSelector('.br-booth canvas[aria-busy=false]')
 try{
+  // Skip the separate world calibration on shared software renderers.
+  await page.addInitScript(()=>localStorage.setItem('titan.solara.config.v1',JSON.stringify({autoQuality:false})))
+  page.setDefaultTimeout(75000)
   await go()
   await page.click('[data-menu=play]')
   await page.waitForSelector('#hud:not([hidden])',{timeout:125000})
   await press('Tab')
+  await page.setViewportSize({width:1280,height:720})
   await act('go:radio')
   await ready()
   assert.equal(await page.locator('.br-preset').count(),5)
@@ -43,6 +47,10 @@ try{
   await loaded()
   await snap('radio-tape')
   await page.waitForSelector('.br-seek input:enabled')
+  const position=()=>page.locator('.br-seek input').inputValue().then(Number)
+  const at=await position()
+  await press('d')
+  assert.ok(await position()>=at+9)
   await page.locator('.br-seek input').press('End')
   await on(1)
   await act('brisa:toggle')

@@ -1,4 +1,4 @@
-"""Pinned English voice files used to produce TITAN's seven archive recordings.
+"""Pinned English voice files used to produce TITAN's archive and dialogue.
 
 Only an explicit invocation of this file downloads anything. The game and the
 audio production script have no model downloader or network dependency.

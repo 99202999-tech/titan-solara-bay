@@ -7,7 +7,7 @@ export const fields = {
   vp:'mat4x4f',inv:'mat4x4f',light:'mat4x4f',prev:'mat4x4f',
   eye:'vec4f',sun:'vec4f',key:'vec4f',ambient:'vec4f',zenith:'vec4f',horizon:'vec4f',
   fog:'vec4f',weather:'vec4f',view:'vec4f',fx:'vec4f',lamp:'vec4f',axis:'vec4f',
-  params:'vec4f',tone:'vec4f',misc:'vec4f',sky:'vec4f',envFx:'vec4f',surface:'vec4f'
+  params:'vec4f',tone:'vec4f',misc:'vec4f',sky:'vec4f',envFx:'vec4f',surface:'vec4f',practical:'vec4f'
 }
 export const uniformSize=Object.values(fields).reduce((a,v)=>a+(v[0]==='m'?16:4),0)
 export const attributes = {
@@ -53,6 +53,10 @@ const vertex=worldPos+`
   v.normal=vec4f(normalize(n+vec3f(0.000001)),a.nrm.a);
   v.paint=vec4f(base,a.colour.w*255.0);
   v.uv=a.tex;
+  if(a.state.x>1.5){
+    // Local, continuous fabric coordinates follow each rig segment.
+    v.uv=vec2f(p.x+p.z*0.68,p.y*0.92+p.z*0.27);
+  }
   v.status=vec4f(a.tint.a,a.accent.a,a.state);
   wp.y=wp.y*u.params.w;
   v.clip=u.vp*vec4f(wp,1.0);
@@ -122,20 +126,29 @@ const skyFrag=`
 const surfaceLib=detailLib+`
 fn shadowFactor(w:vec3f,normal:vec3f,cosLight:f32) -> f32 {
   if(u.view.z<=0.0 || cosLight<=0.0 || u.params.w<0.0){return 1.0;}
-  let q:vec4f=u.light*vec4f(w+normal*0.034,1.0);
+  let slope:f32=sqrt(max(0.0,1.0-cosLight*cosLight));
+  let texel:f32=u.key.w;
+  let q:vec4f=u.light*vec4f(w+normal*texel*(0.39+0.93*slope),1.0);
   let loc:vec3f=q.xyz*0.5+vec3f(0.5);
   let edge:f32=max(abs(q.x),abs(q.y));
   if(edge>=0.997 || loc.z>1.0 || loc.z<0.0){return 1.0;}
-  let bias:f32=max(0.00011,0.00048*(1.0-cosLight));
+  let bias:f32=(0.00083+texel*(0.245+0.545*slope))/749.0;
   let z:f32=loc.z-bias;
   let uv:vec2f=loc.xy;
-  let r:f32=u.view.z*0.86;
-  var vis:f32=step(z,shadowRead(uv));
+  // Compare before filtering. The fractional weights remove the 10 cm
+  // stair steps of an unfiltered 1K map and keep the edges stable in motion.
+  let r:f32=u.view.z;
+  let st:vec2f=uv/r-vec2f(0.5);
+  let frac:vec2f=fract(st);
+  let baseUV:vec2f=(floor(st)+vec2f(0.5))*r;
+  let a:f32=mix(step(z,shadowRead(baseUV)),step(z,shadowRead(baseUV+vec2f(r,0.0))),frac.x);
+  let b:f32=mix(step(z,shadowRead(baseUV+vec2f(0.0,r))),step(z,shadowRead(baseUV+vec2f(r))),frac.x);
+  var vis:f32=mix(a,b,frac.y);
   if(u.params.z>0.5){
-    vis=(vis+step(z,shadowRead(uv+vec2f(r,r)))+
-      step(z,shadowRead(uv+vec2f(-r,r)))+
-      step(z,shadowRead(uv+vec2f(-r,-r)))+
-      step(z,shadowRead(uv+vec2f(r,-r))))*0.2;
+    let rad:f32=1.36*r;
+    let sides:f32=step(z,shadowRead(uv+vec2f(rad,0.0)))+step(z,shadowRead(uv+vec2f(-rad,0.0)))+
+                   step(z,shadowRead(uv+vec2f(0.0,rad)))+step(z,shadowRead(uv-vec2f(0.0,rad)));
+    vis=mix(vis,sides*0.25,0.39);
   }
   if(u.view.z<0.0003){
     let rad:f32=2.3*u.view.z;
@@ -175,7 +188,13 @@ fn waterLight(w:vec3f,dir:vec3f,dist:f32,depth:f32) -> vec3f {
   let glint:f32=pow(max(0.0,dot(u.sun.xyz,rayBounce)),365.0)*1.9;
   let base:vec3f=mix(vec3f(0.016,0.29,0.405),vec3f(0.07,0.805,0.743),coast);
   var col:vec3f=mix(base*(u.ambient.rgb+u.key.rgb*0.52),skyc,fres*0.78)+glint*u.key.rgb;
-  let foam:f32=(1.0-smoothstep(0.14,0.52,depth+0.25*sin(t*2.3+0.8*p.x)))*smoothstep(0.22,0.72,b.g);
+  let drift:vec2f=vec2f(-0.013,0.015)*t;
+  let swell:f32=grain(p*0.0092+drift).g;
+  let strands:f32=grain(vec2f(p.x*0.027,p.y*0.041)+drift*1.6+0.009*a).r;
+  let front:f32=depth+(swell-0.5)*0.41+(strands-0.5)*0.163+0.114*sin(t*1.21+0.17*p.y+5.0*swell);
+  let froth:f32=0.46*strands+0.35*b.g+0.19*a.x;
+  let foam:f32=(1.0-smoothstep(0.11,0.48,front))*smoothstep(0.34,0.71,froth);
+  col=col+vec3f(0.021,0.095,0.106)*coast*strands*u.sun.w;
   col=mix(col,vec3f(0.9,1.0,1.0)*u.sun.w,foam);
   return col;
 }
@@ -209,7 +228,7 @@ const sceneFrag=`
   var env:f32=0.0;
   var ao:f32=v.normal.w;
   var emit:vec3f=vec3f(0.0);
-  if(u.misc.w>0.8 && (id==0 || (id>=16 && id<=20) || (id>=22 && id<=24) || (id>=26 && id<=29))){
+  if(u.misc.w>0.8 && v.status.z<1.5 && (id==0 || (id>=16 && id<=20) || (id>=22 && id<=24) || (id>=26 && id<=29))){
     // Integrated graphics path: diffuse lighting and a single facade or road sample.
     if(id==17 || id==26){color=color*(0.84+0.28*grain(w.xz*0.11).r);}
     if(id==19 || id==20){
@@ -222,6 +241,10 @@ const sceneFrag=`
     }
     var irradiance:vec3f=u.ambient.rgb*(0.84+0.16*n.y)*ao+u.key.rgb*max(0.0,dot(n,u.sun.xyz));
     if(dist<45.0 && (u.lamp.w>0.0 || u.axis.z>0.0)){irradiance=irradiance+roadLight(w,dist);}
+    if(u.practical.w>0.0 && dist<11.0){
+       let light:vec3f=u.practical.xyz-w;
+       irradiance=irradiance+vec3f(1.0,0.81,0.63)*u.practical.w*(0.18+0.82*sat(dot(n,normalize(light))))/(1.0+dot(light,light)*0.137);
+    }
     let haze:f32=max(1.0-exp(-dist/u.fog.w),smoothstep(u.params.x*0.78,u.params.x,dist));
     return vec4f(mix(emit+color*irradiance+vec3f(u.weather.z*0.68),u.fog.rgb,haze),1.0);
   }
@@ -309,7 +332,34 @@ const sceneFrag=`
   var lighting:vec3f=fill+cosL*direct;
   ${bounceLight}
   if(dist<95.0 && (u.lamp.w>0.0 || u.axis.z>0.0)){lighting=lighting+roadLight(w,dist);}
-  var lit:vec3f=color*lighting;
+  var silk:vec3f=vec3f(0.0);
+  if(v.status.z>1.5 && dist<16.0){
+    // Wrapped light along cheeks and soft reflected light on fabric. The
+    // roughness varies with material. It never uses an identity texture.
+    let falloff:f32=1.0-smoothstep(5.5,16.0,dist);
+    let skin:f32=smoothstep(0.045,0.154,color.r-color.b)*smoothstep(0.03,0.13,color.r-color.g);
+    let wrap:f32=max(0.0,(dot(n,lightDir)+0.4)/1.4-cosL);
+    lighting=lighting+direct*wrap*vec3f(1.0,0.59,0.31)*skin*falloff;
+    let rim:f32=square(1.0-cosV)*(0.35+0.65*sat(n.y+0.35));
+    silk=falloff*(0.19+0.27*skin)*rim*(u.horizon.rgb*0.63+u.ambient.rgb*0.44);
+    if((id==11 || id==12) && dist<3.6 && u.misc.w<0.5){
+       let threads:f32=grain(uv*1.37).r;
+       color=color*(1.0+(threads-0.5)*0.071*(1.0-smoothstep(1.1,3.6,dist)));
+    }
+  }
+  if(u.practical.w>0.0 && dist<12.5){
+    let toKey:vec3f=u.practical.xyz-w;
+    let strength:f32=u.practical.w/(1.0+dot(toKey,toKey)*0.137);
+    let lampDir:vec3f=normalize(toKey);
+    let warm:vec3f=vec3f(1.0,0.833,0.667);
+    let lampValue:f32=sat(0.36+0.64*dot(n,lampDir));
+    let diffuse:f32=0.21+0.79*lampValue;
+    let edge:f32=pow5(1.0-cosV);
+    let catchLight:f32=pow(max(0.0,dot(n,normalize(lampDir-dir))),38.0);
+    lighting=lighting+strength*(warm*diffuse+vec3f(0.116,0.234,0.403)*(1.0-lampValue))*ao;
+    silk=silk+strength*(warm*catchLight*(0.72-0.69*rough)+vec3f(0.117,0.24,0.34)*edge);
+  }
+  var lit:vec3f=color*lighting+silk;
   if(rough<0.79){
     // Cook-Torrance specular, GGX Trowbridge-Reitz NDF and Schlick masking.
     let halfway:vec3f=normalize(lightDir-dir);

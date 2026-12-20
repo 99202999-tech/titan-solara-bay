@@ -41,7 +41,7 @@ export const configKey='titan.solara.config.v1'
 export const subtitleLanguage=value=>value==='nl'?'nl':'en'
 export function preferences(hw,defaultsOnly=false){
  const initial={autoQuality:true,preset:hw.preset,...PRESETS[hw.preset],backend:'Auto',meter:0,volume:62,music:36,fx:75,mute:false,
-   sensitivity:1,shake:32,invert:false,autoCam:true,fov:66,km:true,hud:true,guide:true,mini:true,subtitles:true,subtitleLanguage:'en',compass:true,
+   sensitivity:1,shake:32,invert:false,autoCam:true,fov:66,km:true,hud:true,guide:true,mini:true,subtitles:true,subtitleLanguage:'en',autoDialogue:true,compass:true,
    brightness:100,saturation:106,contrast:104,vignette:15,flashes:true,units:'km',reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
    bindings:{...DEFAULT_KEYS},autoSave:true,trafficAssist:true,steering:1,gamepad:true,touch:'Auto',mapRotate:true}
 

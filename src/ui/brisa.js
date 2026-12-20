@@ -13,7 +13,7 @@ const clock=t=>Math.floor(t/60)+':'+pad(t%60)
 const transport=['band','prev','play','next','pause','load','loud']
 const draw=(paths,view='24')=>`<svg class="icon" aria-hidden="true" viewBox="0 0 ${view} ${view}" fill="currentColor">${paths}</svg>`
 const cassette=draw('<g stroke="currentColor" stroke-width="1.7" fill="none"><rect x="1.5" y="4.5" width="21" height="15" rx="2"/><rect x="5" y="8" width="14" height="4.5" rx="2.25"/><path d="M6 19l1.5-3h9l1.5 3"/></g>')
-const skip=draw('<path d="M3 5v14l11-7zM14 5v14l2-1.3V6.3zM19 5h2v14h-2z"/>')
+const skip=draw('<path d="M4 5v14l12-7zM17.5 5h2.5v14h-2.5z"/>')
 const power=draw('<path d="M12 2v10M7 5a8.8 8.8 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>')
 const bandMarks=[
   '<path d="M5 22a15 15 0 1 1 30 0zM4 24h32v2H4zm2 4h28v2H6zm4 4h20v2H10z"/>',
@@ -30,14 +30,14 @@ function markup(cfg){
      <b>${frequency[id].toFixed(1)}</b></button>`
  }).join('')
  return `<section class="brisa view-radio" aria-label="Radio">
-   <header><h1><i></i>Radio <em>Solara</em></h1><p>BRISA 87 <span>/</span> FM Stereo</p>
+   <header><h1><i></i>Radio <em>Solara</em></h1><p>BRISA 87 <span>/</span> <b>FM Stereo</b></p>
    <button data-act="audio" aria-label="Audio settings">${icon('settings')}<span>Audio settings</span></button>
    <button data-act="back"><kbd>Esc</kbd> Back ${icon('close')}</button></header>
    <div class="br-core">
      <div class="br-booth">
        <canvas aria-label="BRISA 87 receiver. Drag the dials to change music volume and tune stations. Click the cassette to play the mixtape."></canvas>
        <div class="br-wait" role="status">Connecting to Solara FM…</div>
-       <div class="br-help"><span>Drag the dials to tune</span><small>On the road &nbsp; ${key('radio',cfg)} &nbsp; Next station</small></div>
+       <div class="br-help"><span>Drag the dials to tune</span><small>On the road &nbsp; ${key('radio',cfg)} &nbsp; Next station</small><small><kbd>A</kbd> &nbsp;<kbd>D</kbd> &nbsp; Seek 10 seconds</small></div>
        <button data-act="brisa:reset" title="Reset view" aria-label="Reset view" hidden>${icon('camera')}</button>
      </div>
      <aside>
@@ -97,6 +97,7 @@ class Brisa{
   }
   $(query){return this.root.querySelector(query)}
   open(){
+    this.root.className='full-panel'
     const signal=this.abort.signal
     this.stage=this.$('.br-booth')
     this.canvas=this.$('.br-booth canvas')
@@ -196,6 +197,12 @@ class Brisa{
     this.play(id)
     if(this.tape&&this.sound.loaded===id)this.media.currentTime=0
   }
+  wind(direction){
+    if(!this.media||this.seek.disabled)return
+    this.press(direction<0?1:3)
+    this.media.currentTime=clamp(this.media.currentTime+10*direction,0,+this.seek.max)
+    this.progress()
+  }
   level(value){
     this.cfg.music=Math.round(clamp(value,0,100))
     this.sound.sync()
@@ -217,6 +224,8 @@ class Brisa{
         else this.step(1)
         break
       case 'dial':this.station(presets[mod(presets.indexOf(this.channel)+1,presets.length)]);break
+      case 'rewind':this.wind(-1);break
+      case 'forward':this.wind(1);break
       case 'prev':this.step(-1);break
       case 'next':this.step(1);break
       case 'play':if(this.index<0||!this.sound.playing)this.play(this.channel);break
@@ -239,6 +248,7 @@ class Brisa{
     if(this.app.modal||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target.matches?.('input,textarea,select'))return
     const n=/^Digit[1-5]$/.test(e.code)?Number(e.code[5])-1:-1
     const action=e.code==='KeyI'?'load':
+      this.tape&&e.code==='KeyA'?'rewind':this.tape&&e.code==='KeyD'?'forward':
       e.code===this.cfg.bindings.radio?'next':
       e.code==='Space'&&!e.target.closest?.('button')?'toggle':null
     if(n===-1&&!action)return
@@ -266,9 +276,9 @@ class Brisa{
     const titles={
       orbit:'Drag to look around · Scroll to zoom',volume:'Drag for volume · Click to mute',
       dial:'Drag to tune · Click for next station',scale:'Click or drag to tune',
-      load:this.tape?'Eject the cassette':'Play all five tracks in sequence',
-      band:this.tape?'Switch to FM':'Next station',prev:'Previous',play:'Play',pause:'Pause',
-      next:'Next',loud:this.softLevel==null?'Full music volume':'Restore volume'
+      load:this.tape?'Click or pull down to eject':'Play all five tracks in sequence',
+      band:this.tape?'Switch to FM':'Next station',prev:this.tape?'Rewind 10 s':'Previous station',play:'Play',pause:'Pause',
+      next:this.tape?'Fast-forward 10 s':'Next station',loud:this.softLevel==null?'Full music volume':'Restore volume'
     }
     txt(this.help,titles[name]||'Drag the dials to tune')
     this.canvas.style.cursor=['dial','scale','volume'].includes(name)?'ew-resize':name&&name!=='orbit'?'pointer':'grab'
@@ -281,7 +291,7 @@ class Brisa{
       if(e.button!==0||this.drag)return
       this.canvas.setPointerCapture(e.pointerId)
       this.drag={id:e.pointerId,x:e.clientX,y:e.clientY,volume:this.cfg.music,
-        frequency:this.frequency,lens:{...this.lens},action}
+        frequency:this.frequency,lens:{...this.lens},action,insert:this.insert,key}
       if(key!=null)this.press(key)
       this.hint(action)
     }
@@ -292,6 +302,13 @@ class Brisa{
     const released=e.type==='pointerup',cancelled=e.type==='pointercancel'||e.type==='lostpointercapture'
     const delta=(dx-dy)/Math.min(box.width,box.height*2)
     if(!cancelled)switch(drag.action){
+      case 'load':
+        if(drag.moved&&drag.key==null){
+          this.manual=clamp(drag.insert-dy/(box.height*.32))
+          txt(this.help,this.manual<.5?'Release to eject':'Release to play')
+          this.invalidate()
+        }
+        break
       case 'orbit':
         if(drag.moved){
           this.lens.yaw=clamp(drag.lens.yaw-dx/box.width*1.6,-.62,.62)
@@ -318,15 +335,21 @@ class Brisa{
     if(this.canvas.hasPointerCapture(e.pointerId))this.canvas.releasePointerCapture(e.pointerId)
     if(drag.action==='volume'&&drag.moved)this.app.saveOptions()
     if(released){
-      if(this.target!=null){
+      if(this.manual!=null){
+        if(this.tape!==(this.manual>=.5)){
+          this.app.sound.ui('confirm')
+          this.action('load')
+        }
+      }else if(this.target!=null){
         this.app.sound.ui('confirm')
         this.station(closest(this.target))
       }else if(!drag.moved&&drag.action!=='orbit'){
         this.app.sound.ui('confirm')
-        this.action(drag.action)
+        if(this.tape&&['prev','next'].includes(drag.action))this.wind(drag.action==='prev'?-1:1)
+        else this.action(drag.action)
       }
     }
-    this.target=null
+    this.manual=this.target=null
     this.hint(e.pointerType==='mouse'?action:'')
     this.invalidate()
   }
@@ -345,6 +368,7 @@ class Brisa{
       el.setAttribute('aria-pressed',String(on))
     }
     const status=this.paused?'Paused':!active?'Radio off':silent?'Muted':this.tape?'Mixtape':'On air'
+    txt(this.$('.brisa header p b'),this.tape?'Cassette · Side A':'FM Stereo')
     txt(this.$('.br-track b'),status)
     txt(this.$('.br-track small'),this.tape?'A 0'+(presets.indexOf(this.channel)+1):frequency[this.channel].toFixed(1)+' FM')
     txt(this.$('.br-track strong'),track.title)
@@ -432,12 +456,14 @@ class Brisa{
     ease('frequency',this.target??frequency[this.channel],this.target==null?11:35)
     ease('volume',this.cfg.music*.01,14)
     ease('light',active?1:.06,14)
-    if(this.insert!==Number(this.tape)){
+    if(this.manual!=null)this.insert=this.manual
+    else if(this.insert!==Number(this.tape)){
       this.insert=this.cfg.reduced?Number(this.tape):clamp(this.insert+(this.tape?1:-1)*dt/1.08)
       moving=true
     }
     // The hubs spin up as the tape leaves the desk, then follow the stream.
-    if(this.insert>0&&(this.insert<1||active))this.spin+=dt*(this.insert<1?8:4.7)
+    if(this.insert>0&&this.insert<1)this.spin+=dt*8
+    if(this.insert===1&&this.media)this.spin=this.media.currentTime*4.7
     this.canvas.setAttribute('aria-busy',String(this.insert!==Number(this.tape)))
     if(this.analyser&&time-this.meterTime>=80){
       this.meterTime=time
@@ -448,7 +474,7 @@ class Brisa{
     try{
       this.scene.draw({lens:this.lens,frequency:this.frequency,volume:this.volume,light:this.light,
         insert:this.insert,spin:this.spin,bass:this.bass,treble:this.treble,key,pressure:held?1:.64,
-        dynamic:moving||held})
+        dynamic:moving||held||this.manual!=null||!!this.drag})
       this.$('.br-wait').hidden=true
     }catch{this.fallback();return}
     this.moving=moving||held

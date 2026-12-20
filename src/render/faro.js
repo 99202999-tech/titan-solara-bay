@@ -301,7 +301,7 @@ export async function createFaro(canvas,signal) {
   const gl=canvas.getContext('webgl2',{
     alpha:false,antialias:true,depth:true,stencil:false,powerPreference:'low-power'
   })
-  if(!gl)throw Error('WebGL 2 is niet beschikbaar voor de studio')
+  if(!gl)throw Error('WebGL 2 is unavailable in the studio')
 
   const parts=new Map(),uniform={}
   const pose=new Float32Array(16),view=new Float32Array(9)

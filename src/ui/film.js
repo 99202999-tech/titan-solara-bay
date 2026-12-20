@@ -1,9 +1,8 @@
-import {by,esc,pad} from './elements.js'
+import {by,esc} from './elements.js'
 import {icon} from './icons.js'
 import {crew} from '../game/story.js'
 import {scenes,clipFor,applies} from '../game/cinema.js'
 import {ShotList} from '../game/shots.js'
-import {clamp} from '../core/math.js'
 
 const speakers={alex:{name:'Alex Marín',color:'#ffca70'},dani:{name:'Dani Marín  /  1969',color:'#a7eceb'},...crew}
 const cc=(a)=>!a.cfg.subtitles?'Off':a.cfg.subtitleLanguage==='nl'?'NL':'EN'
@@ -43,6 +42,7 @@ export function openFilm(a,stage){
    <div class="film-pause" hidden><button>${icon('play')} Resume</button></div>
    <footer><span class="film-index">SOLARA BAY <em>/</em> 1989</span>
       <span class="film-progress" aria-hidden="true"><i></i></span>
+      <button class="film-auto" title="Auto-advance · A"></button>
       <button class="film-repeat" title="Replay line · R">Replay</button>
       <button class="film-skip" title="Skip to decision or end · X">Skip</button>
       <button class="film-next" title="Next line · Space">Next ${icon('play')}</button>
@@ -54,6 +54,8 @@ export function openFilm(a,stage){
  let index=-1,line,paused=false,prev=0,raf=0,nextFrame=0,spoken=false,hasVoice=false,age=0,endAt=0,focused=-1,ready=false
  const ctl=a.film={frame,get line(){return line},get paused(){return paused},key,toggle,close}
  function captions(){
+   el('auto').innerText=cfg.autoDialogue?'Auto':'Manual'
+   el('auto').setAttribute('aria-pressed',String(cfg.autoDialogue))
    ccBtn.innerHTML=`<b>CC</b> ${cc(a)}`
    ccBtn.setAttribute('aria-label','Subtitles · '+cc(a))
    sub.hidden=!cfg.subtitles||!line.en
@@ -62,6 +64,11 @@ export function openFilm(a,stage){
       const s=speakers[line.who]||speakers.alex
       sub.innerHTML=`<b style="color:${s.color}">${esc(s.name)}</b><span>${esc(cfg.subtitleLanguage==='nl'?line.nl:line.en)}</span>`
    }else sub.replaceChildren()
+ }
+ function toggleAuto(){
+   cfg.autoDialogue=!cfg.autoDialogue
+   a.saveOptions();captions()
+   root.focus({preventScroll:true})
  }
  function toggleCC(){
    const state=cc(a)
@@ -145,6 +152,7 @@ export function openFilm(a,stage){
  function key(code,down,e={}){
     if(code==='Tab')return false
     if(!down||e.repeat)return true
+    if(code==='KeyA'){toggleAuto();return true}
     if(code==='KeyC'){toggleCC();return true}
     if(code==='Escape'||code==='KeyP'){toggle();return true}
     if(paused){
@@ -186,7 +194,7 @@ export function openFilm(a,stage){
           }else if(!voice.waiting&&hasVoice&&!spoken){
              spoken=true;endAt=age+.42
           }
-          if(!line.key&&!voice.active&&!voice.waiting&&age>=endAt){
+          if(cfg.autoDialogue&&!line.key&&!voice.active&&!voice.waiting&&age>=endAt){
              select(index+1)
              if(a.film!==ctl)return
           }
@@ -194,7 +202,16 @@ export function openFilm(a,stage){
        a.currentDt=dt
        const mouth=line.who?voice.active?voice.mouth:spoken||voice.waiting?0:undefined:0
        const cam=frame.sample(dt,mouth,innerWidth/innerHeight)
-       sim.time+=dt
+       // Pedestrians, traffic and the wheel keep moving. Freeze the player,
+       // pursuit and mission timers until control returns.
+       let remaining=dt
+       while(remaining>1e-6){
+          const substep=Math.min(remaining,1/30)
+          sim.time+=substep;sim.frame++
+          sim.population.update(substep)
+          sim.weather.flash=Math.max(0,sim.weather.flash-substep*3)
+          remaining-=substep
+       }
        a.models.draw(sim,cam,dt||1/60)
        if(!ready){
           ready=true
@@ -205,6 +222,7 @@ export function openFilm(a,stage){
     }catch(error){close(false);a.fail(error);return}
     raf=requestAnimationFrame(run)
  }
+ el('auto').onclick=toggleAuto
  ccBtn.onclick=()=>{toggleCC();root.focus({preventScroll:true})}
  pause.querySelector('button').onclick=()=>toggle(false)
  hold.onclick=()=>toggle()

@@ -5,7 +5,8 @@ import {paint} from '../world/plan.js'
 import {spawnVehicle} from './vehicles.js'
 import {MAX,cityWidth} from '../world/geo.js'
 import {isTunnel} from '../world/terrain.js'
-import {approachTo,stopLine,leaveCrossing,mustWait} from './traffic.js'
+import {approachTo,stopLine,leaveCrossing,mustWait,Neighbours} from './traffic.js'
+import {crossAt,shoulderEnd,crossingSpeed,pedestrianStep,passParked} from './traffic-walk.js'
 
 export function newPlayer(style=0){
   return {x:0,y:0,z:0,vx:0,vy:0,vz:0,dir:0,speed:0,phase:0,action:'idle',style,
@@ -146,15 +147,6 @@ function roadAhead(sim,p,min,max,behind=false,rng=sim.rng){
  }
  return null
 }
-// A short-lived proximity list keeps each driver's and walker's steering loop
-// local. The lookup distance includes room for movement between sensor ticks.
-function nearby(items,actor,radius,out,height=4){
- out.length=0
- for(const o of items){
-   if(o===actor||o.hidden||Math.abs(o.x-actor.x)>radius||Math.abs(o.z-actor.z)>radius)continue
-   if(Math.abs(o.y-actor.y)<height&&d2(o,actor)<radius*radius)out.push(o)
- }
-}
 // Keep the outer westbound lane free during the guided drive. The initial
 // population is constructed immediately before Jobs starts the first mission.
 const firstTrip=sim=>sim.jobs.task?.id==='story-0'&&sim.jobs.live.step===0||
@@ -169,6 +161,7 @@ export class Population {
  constructor(sim){
    this.sim=sim;this.freeCars=[];this.freePeople=[];this.lastSpawn=-1
    this.driverID=0;this.walkerID=0
+   this.traffic=new Neighbours(10);this.pedestrians=new Neighbours(1.6)
    // Changing pedestrian quality should not reroll traffic or the weather.
    this.motor=random(.361+.023*sim.save.day)
    this.foot=random(.875+.014*sim.save.day)
@@ -183,6 +176,7 @@ export class Population {
    const {cfg,rules}=sim
    if(!force&&this.lastSpawn>sim.time)return
    this.lastSpawn=sim.time+.49
+   if(force)this.traffic.until=this.pedestrians.until=-1
    const urban=Math.abs(center.x)<1010&&center.z>-912&&center.z<889
    const port=center.x>1000&&center.x<2320&&center.z>-439&&center.z<605
    const island=center.x< -1760&&center.z> -217&&center.z<1050
@@ -255,7 +249,7 @@ export class Population {
    const speed=Math.min(Math.min(rng(5,12),e.speed*.72)*sim.rules.flow,Math.sqrt(16*gate))
    Object.assign(v,{e,sign,outer,t,stunned:0,uid:++this.driverID,pace:rng(.68,1.1),
       paint:key==='cab'?0xffbb29:rng.pick(paint),speed,driver:key==='moto'?{style:rng.int(5,13),phase:0}:null,
-      plan:null,curve:null,returnWhenFar:false,sense:0,cars:[],walkers:[],bypass:0,offset:0,shift:0,decision:0,passage:null})
+      plan:null,curve:null,returnWhenFar:false,sense:0,cars:[],walkers:[],bypass:0,offset:0,shift:0,decision:0,passage:null,passageTurn:0,waitSince:null,intent:null})
    v.vx=speed*Math.sin(v.dir);v.vz=-speed*Math.cos(v.dir)
    sim.vehicles.push(v)
    return true
@@ -290,6 +284,8 @@ export class Population {
      path=r.e
      lane=(path.half+rng(1.36,3.2))*side
      x=r.x-lane*path.tz;z=r.z+lane*path.tx
+     const street=sim.roads.nearest(x,z,16)
+     if(street&&street.dist<street.e.half+.55)return
      dir=path.dir+(sign<0?PI:0)
      style=x>997&&z> -399?(rng()<.62?8:rng.pick([7,10,11,12])):rng.pick(coastStyles)
    }
@@ -303,16 +299,16 @@ export class Population {
    return Object.assign(obj,{x,y,z,axis,low,high,lane,style,sign,dir,path,phase:rng(0,TAU),
      speed:pace,pace,action:pace>2.65?'run':'walk',next:rng(2,16),panic:0,rest:0,hitLock:0,
      fixed:false,beach,scale:rng(.92,1.07),uid:++this.walkerID,hidden:false,
-     escape:undefined,crossing:0,detour:0,stuck:0,holdX:x,holdZ:z,elapsed:0,sense:0,cars:[],nearby:[],notice:0})
+     escape:undefined,crossing:0,crosswalk:null,around:null,detour:0,stuck:0,holdX:x,holdZ:z,elapsed:0,sense:0,cars:[],nearby:[],notice:0})
  }
- planTurn(v){
+ routePlan(e,sign,outer){
    const {sim,motor:rng}=this
-   const {e,sign}=v,node=sign>0?e.b:e.a
+   const node=sign>0?e.b:e.a
    let choices=node.links.filter(o=>o.e!==e&&o.e.type!=='circuit'&&throughStreet(o.to,o.e))
-   if(e.grid&&e.half>=8.5&&choices.length>1){
+   if(e.half>=8.5&&choices.length>1){
       // Use the arrows on the lane. An outer-lane driver should never cut
       // left across the path of a through vehicle in the inside lane.
-      const lane=choices.filter(o=>(o.e.tz*e.tx-o.e.tx*e.tz)*o.sign*sign*(v.outer?1:-1)>-.36)
+      const lane=choices.filter(o=>(o.e.tz*e.tx-o.e.tx*e.tz)*o.sign*sign*(outer?1:-1)>-.36)
       if(lane.length)choices=lane
    }
    const straight=choices.find(o=>o.sign*sign*(o.e.tx*e.tx+o.e.tz*e.tz)>.87)
@@ -320,12 +316,19 @@ export class Population {
    const next=keep?straight:choices.length?rng.pick(choices):{e,sign:-sign}
    const diff=angle(next.e.dir+(next.sign<0?PI:0)-e.dir-(sign<0?PI:0))
    const turn=Math.abs(diff)>.37?Math.sign(diff):0
-   const depth=turn?Math.min(node.half+1.2,e.len*.62,next.e.len*.62):0
-   v.turn=turn
-   return v.plan={e:next.e,sign:next.sign,turn,depth,diff,node}
+   const depth=turn?Math.min(node.half+1.2,e.len*.86):0
+   const exitDepth=turn?Math.min(node.half+1.2,next.e.len*.86):0
+   return {e:next.e,sign:next.sign,turn,depth,exitDepth,diff,node}
+ }
+ planTurn(v){
+   const node=v.sign>0?v.e.b:v.e.a
+   const plan=v.intent?.node===node?v.intent:this.routePlan(v.e,v.sign,v.outer)
+   v.turn=plan.turn
+   return v.plan=plan
  }
  choose(v,over=0){
    const dest=v.plan||this.planTurn(v)
+   if(v.intent===dest)v.intent=null
    v.e=dest.e;v.sign=dest.sign;v.plan=null
    v.t=v.sign===1?over/v.e.len:1-over/v.e.len
    if(dest.turn&&v.e.half>=8.5)v.outer=dest.turn>0
@@ -334,16 +337,16 @@ export class Population {
  // Join the incoming and outgoing *lanes*, not the street centrelines.
  // Cubic handles match the two headings and the derivative controls speed.
  beginCurve(v){
-   const p=v.plan,{depth,turn}=p
+   const p=v.plan,{depth,exitDepth=depth,turn}=p
    const dx=v.e.tx*v.sign,dz=v.e.tz*v.sign
    const x=v.x+dz*v.offset,z=v.z-dx*v.offset
    const inLane=laneFor(v.e,v.outer)
-   this.choose(v,depth)
+   this.choose(v,exitDepth)
    const exit=lanePoint(v.e,v.sign,v.t,v.outer)
    const u=v.e.tx*v.sign,w=v.e.tz*v.sign
    const reverse=Math.abs(p.diff)>2.7
-   const h=reverse?depth*1.25:Math.max(1.7,depth-turn*inLane)*.565
-   const j=reverse?h:Math.max(1.7,depth-turn*laneFor(v.e,v.outer))*.565
+   const h=reverse?depth*1.25:Math.max(1.7,depth-turn*laneFor(v.e,v.outer))*.565
+   const j=reverse?h:Math.max(1.7,exitDepth-turn*inLane)*.565
    v.curve={t:0,node:p.node,x,z,ax:x+dx*h,az:z+dz*h,bx:exit.x-u*j,bz:exit.z-w*j,
      ex:exit.x,ez:exit.z,sy:v.y,ey:exit.y}
  }
@@ -358,7 +361,7 @@ export class Population {
    return {x,z,y:lerp(c.sy,c.ey,t),dir:Math.atan2(tangentX,-tangentZ)}
  }
  tryPass(v,dx,dz,o,lateral,reach){
-   if(v.decision>0||v.e.bridge||v.e.tunnel||firstTrip(this.sim)&&boulevard(v.e))return
+   if(v.decision>0||v.bypass>0||v.e.bridge||v.e.tunnel||firstTrip(this.sim)&&boulevard(v.e))return
    if(v.plan?.turn&&!v.curve&&d2(o,v.plan.node)<(v.plan.node.half+2.5)**2)return
    v.decision=.72
    const two=v.e.half>=8.5
@@ -380,27 +383,36 @@ export class Population {
      if(f> -11&&f<(two||shift>0?16:37)&&Math.abs(r-shift)<2.32)return
    }
    if(change){v.outer=!v.outer;v.offset=-shift;v.bypass=0}
-   else{v.shift=v.offset+shift;v.bypass=13}
+   else{
+     const ahead=(o.x-v.x)*dx+(o.z-v.z)*dz
+     v.shift=v.offset+shift
+     // Keep the lateral clearance until both bumpers have passed.
+     v.bypass=ahead+(VEHICLES[v.key].length+VEHICLES[o.key].length)*.5+1.1
+   }
    v.decision=1.6
  }
  sensors(v,dt){
    const sim=this.sim
    if((v.sense-=dt)>0)return
    v.sense=.13+(v.uid%5)*.016
-   nearby(sim.vehicles,v,Math.max(76,v.speed*2+14),v.cars,9.5)
-   nearby(sim.people,v,41,v.walkers)
+   this.traffic.find(sim.vehicles,sim.time,v,Math.max(76,v.speed*2+14),v.cars,9.5)
+   this.pedestrians.find(sim.people,sim.time,v,41,v.walkers)
  }
  followingSpeed(v,speed){
    const sim=this.sim,dx=Math.sin(v.dir),dz=-Math.cos(v.dir)
    const {length,width}=VEHICLES[v.key]
+   const range=Math.max(53,v.speed*v.speed/20+8)
+   v.clearPath=Infinity
    for(const o of v.cars){
      if(o===v||o.hidden||Math.abs(o.y-v.y)>2.65)continue
      const x=o.x-v.x,z=o.z-v.z,f=x*dx+z*dz
-     if(f<=0||f>53)continue
+     if(f<=0||f>range)continue
      // A stationary queue behind its stop line is outside the turning arc.
-     if(v.curve&&o.owner==='traffic'&&!o.curve&&o.speed<.52&&
-        (o.sign>0?o.e.b:o.e.a)===v.curve.node&&
-        d2(o,v.curve.node)>(v.curve.node.half+2)**2)continue
+     if(v.passage&&o.owner==='traffic'&&!o.passage&&!o.curve&&o.speed<2){
+       const approach=approachTo(o.e,o.sign)
+       if(approach?.node===v.passage.node&&approach.entry!==v.passage.entry&&
+          d2(o,approach.node)>(approach.half+4.5)**2)continue
+     }
      const lateral=z*dx-x*dz
      const spec=VEHICLES[o.key]
      const ahead=o.vx*dx+o.vz*dz,across=o.vz*dx-o.vx*dz
@@ -416,6 +428,9 @@ export class Population {
      if(parallel<.5&&lateral*across>0&&Math.abs(lateral)>.65&&f>9)continue
      const parked=Math.abs(o.speed)<.5&&o.owner!=='traffic'&&o.owner!=='law'
      const gap=f-(length+spec.width+(spec.length-spec.width)*parallel)*.5-(parked?.81:1.45)
+     if(f<12&&Math.abs(lateral)<reach-.1){
+       v.clearPath=Math.min(v.clearPath,Math.max(0,gap+(parked?.65:1.29)))
+     }
      const lead=Math.max(0,ahead)
      speed=Math.min(speed,Math.sqrt(Math.max(0,lead*lead+17*gap)),Math.max(0,lead+gap-.54*v.speed))
      if(f<14&&parked)this.tryPass(v,dx,dz,o,lateral,reach)
@@ -427,16 +442,17 @@ export class Population {
      if(p.hidden||Math.abs(p.y-v.y)>2.2)return
      const x=p.x-v.x,z=p.z-v.z,f=x*dx+z*dz
      if(f<0||f>38)return
-     const lateral=z*dx-x*dz,t=f/Math.max(v.speed,3)
+     const lateral=z*dx-x*dz,t=Math.max(0,f-length*.5)/Math.max(v.speed,3)
      if(Math.abs(lateral)>width*.5+.66){
-       if(!p.crossing||t>1.7)return
-       const projected=lateral+p.speed*(-Math.cos(p.dir)*dx-Math.sin(p.dir)*dz)*t
-       if(Math.abs(projected)>width*.5+.81)return
-     }
+       if(t>2.45||!p.crossing&&p!==sim.player&&!(p.panic>0))return
+       const across=p===sim.player?p.vz*dx-p.vx*dz:p.speed*(-Math.cos(p.dir)*dx-Math.sin(p.dir)*dz)
+       if(!across||Math.abs(lateral+across*t)>width*.5+1.12)return
+     }else v.clearPath=Math.min(v.clearPath,Math.max(0,f-length*.5-.48))
      const gap=f-length*.5-1.6
      speed=Math.min(speed,Math.sqrt(Math.max(0,18*gap)),Math.max(0,gap*1.3))
    }
    if(!sim.vehicle)yieldTo(sim.player)
+   if(sim.transfer)yieldTo(sim.transfer.spot)
    for(const p of v.walkers)yieldTo(p)
    return speed
  }
@@ -450,7 +466,7 @@ export class Population {
      if(v.stunned<=0){
        const r=sim.roads.nearest(v.x,v.z,35)
        if(r){v.e=r.e;v.t=r.t;v.sign=Math.cos(v.dir-r.dir)>=0?1:-1}
-       v.curve=v.plan=null;v.turn=v.offset=v.bypass=0;v.passage=null;v.sense=0
+       v.curve=v.plan=null;v.turn=v.offset=v.bypass=0;v.passage=v.waitSince=v.intent=null;v.sense=0
      }
      return
    }
@@ -469,7 +485,8 @@ export class Population {
      if(route){
        const gate=stopLine(route,remain,VEHICLES[v.key].length*.5)
        const protect=intro&&route.node.z===720&&e.grid&&e.tz!==0
-       const approachSpeed=route.entry===e&&route.node.signal?15.6:11.4
+       if(route.entry!==e&&!v.intent&&gate<28)v.intent=this.routePlan(route.entry,route.sign,v.outer)
+       const approachSpeed=(v.intent?.turn??v.turn)?11.4:15.6
        speed=Math.min(speed,Math.sqrt(approachSpeed**2+14*Math.max(0,gate)))
        if(mustWait(sim,v,route,gate,protect)){
          limit=Math.max(0,gate)
@@ -488,7 +505,7 @@ export class Population {
    v.light=sim.weather.hour>17.9||sim.weather.hour<6.2||sim.weather.rain>.3||isTunnel(v.x,v.z)
    v.blocked=speed<.4?v.blocked+dt:0
    v.speed=approach(v.speed,speed,(v.brake?12.4:4.9)*dt)
-   v.speed=Math.min(v.speed,limit/dt)
+   v.speed=Math.min(v.speed,limit/dt,v.clearPath/dt)
    const move=dt*v.speed
    v.odometer+=move
    if(!v.curve&&v.plan?.turn&&remain<=v.plan.depth&&limit===Infinity)this.beginCurve(v)
@@ -520,7 +537,7 @@ export class Population {
  }
  reverse(p){
    p.sign*=-1;p.rest=this.foot(.38,1.15);p.action='look'
-   p.detour=0;p.crossing=0
+   p.detour=0;p.crossing=0;p.crosswalk=null
  }
  corner(p){
    const sim=this.sim,rng=this.foot,east=p.axis==='x'
@@ -530,19 +547,23 @@ export class Population {
    if(!p.beach&&end!==bound){
      const x=east?end:other*120,z=east?other*120:end
      const junction=sim.roads.nodeMap.get(x*20+','+z*20)
-     const dir=east?p.sign*PI/2:p.sign>0?PI:0
      // Cross only during a walk interval. Cars on side roads see an occupied
      // crossing in their braking calculation, including turning traffic.
-     if(junction?.signal&&!(firstTrip(sim)&&z===720)&&rng()<.46&&
-        !sim.roads.isRed(junction,dir,sim.time)&&!sim.roads.isRed(junction,dir,sim.time+3.1)){
-       p.low+=p.sign*120;p.high+=p.sign*120;p.crossing=1
+     if(junction&&!(firstTrip(sim)&&z===720)&&rng()<(junction.signal?.46:.24)){
+       p.low+=p.sign*120;p.high+=p.sign*120
+       const branch=junction.links.some(l=>(east?l.e.tz:l.e.tx)*l.sign*side>.8)
+       if(branch){
+          // Aim at the middle of the painted bars, with space to pass.
+          p.lane=other*120+side*(cityWidth(other,p.axis)+2.57)+p.sign*.37
+          crossAt(p,junction,east?p.sign:0,east?0:p.sign,cityWidth(end/120,east?'z':'x'))
+       }
        return
      }
    }
    if(!p.beach&&rng()<.74){
      // Stay on the same corner and continue down the adjacent pavement.
      const block=other+(side<0?-1:0)
-     if(block>=(east?-7:-8)&&block<=(east?6:8)){
+     if(block>=(east?-7:-8)&&block<=(east?5:7)){
        p.axis=east?'z':'x'
        p.lane=end-p.sign*(cityWidth(end/120,p.axis)+rng(1.33,3.83))
        p.sign=side;p.low=block*120+16;p.high=p.low+88;p.crossing=0
@@ -556,7 +577,7 @@ export class Population {
    const coordinate=east?p.x:p.z
    if(coordinate>=p.high&&p.sign>0||coordinate<=p.low&&p.sign<0){
      this.corner(p);east=p.axis==='x'
-   }else if(p.crossing&&coordinate<p.high&&coordinate>p.low)p.crossing=0
+   }
    const across=clamp((p.lane-(east?p.z:p.x))*.88,-.99,.99)
    return Math.atan2(east?p.sign:across,east?-across:-p.sign)
  }
@@ -564,6 +585,10 @@ export class Population {
    let e=p.path
    const x=p.x-e.a.x,z=p.z-e.a.z
    const t=x*e.tx+z*e.tz
+   if(!p.crosswalk&&shoulderEnd(p,t)){
+     this.reverse(p)
+     return p.dir
+   }
    if(p.sign>0?t>e.len-.54:t<.54){
      const node=p.sign>0?e.b:e.a
      const onward=node.links.find(o=>o.e!==e&&o.e.name===e.name&&!o.e.bridge&&!o.e.tunnel&&
@@ -607,18 +632,14 @@ export class Population {
        if(!driving||!Number.isFinite(p.escape))p.escape=Math.atan2(dx,-dz)
        p.panic=1.58;p.rest=0;p.notice=4
      }
-   }else if(!sim.vehicle&&dist<3.45&&p.notice<=0&&!p.crossing&&p.panic<=0&&p.pace<2.6){
+   }else if(!sim.vehicle&&dist<3.45&&p.notice<=0&&!p.crosswalk&&p.panic<=0&&p.pace<2.6){
      p.notice=11
      if(this.foot()<.38){p.rest=2.27;p.action=this.foot()<.68?'wave':'look'}
    }
  }
  steerWalker(p,dir,goal,dt){
    const sim=this.sim
-   if((p.sense-=dt)<=0){
-     p.sense=.19+(p.uid%4)*.03
-     nearby(sim.people,p,4.2,p.nearby)
-     nearby(sim.vehicles,p,13,p.cars)
-   }
+   dir=passParked(sim,p,dir)
    const dx=Math.sin(dir),dz=-Math.cos(dir)
    let turn=0
    for(const o of p.nearby){
@@ -634,7 +655,7 @@ export class Population {
      if(f>0&&f<2.52&&Math.abs(r)<1.17&&Math.abs(o.y-p.y)<2)turn+=(r<.06?1:-1)*(1.2-Math.abs(r))
    }
    for(const v of p.cars){
-     if(v.hidden||Math.abs(v.y-p.y)>2)continue
+     if(v.hidden||v===p.around||Math.abs(v.y-p.y)>2)continue
      const x=v.x-p.x,z=v.z-p.z,f=x*dx+z*dz,r=z*dx-x*dz
      if(f<-.1||f>5.6||Math.abs(r)>4.4)continue
      const gap=clearance(p,v)
@@ -670,6 +691,11 @@ export class Population {
      if((sim.frame+p.uid)%4!==0)return
      dt=Math.min(.14,dt*4)
    }
+   if((p.sense-=dt)<=0){
+     p.sense=.19+(p.uid%4)*.03
+     this.pedestrians.find(sim.people,sim.time,p,4.6,p.nearby)
+     this.traffic.find(sim.vehicles,sim.time,p,16,p.cars)
+   }
    this.react(p,obj,dist,dx,dz,dt)
    let goal=p.pace*(1+.124*sim.weather.rain),dir=p.dir
    p.next-=dt
@@ -681,15 +707,18 @@ export class Population {
      if(dist<8)dir=heading(p,obj)
    }else{
      dir=p.path?this.shoulderHeading(p):this.cityHeading(p)
-     if(p.next<=0&&!p.crossing&&!p.rest){
+     if(p.next<=0&&!p.crosswalk&&!p.rest){
        p.rest=this.foot(1.8,p.pace>2.65?2.75:5.5)
        p.action=p.style===8&&this.foot()<.19?'salute':this.foot.pick(gestures)
        p.next=this.foot(12,33)
      }
      if(p.rest>0)goal=0
      else{
-       if(p.crossing)goal=Math.max(2.48,goal)
-       p.action=p.pace>2.65?'run':'walk'
+       if(p.crosswalk)goal=crossingSpeed(sim,p,goal,dt)
+       if(goal===0){
+         p.action='look'
+         dir=p.crosswalk.dir+.55*Math.sin(p.crosswalk.wait*2.7)
+       }else p.action=goal>2.65?'run':'walk'
      }
    }
    if(goal>0)this.steerWalker(p,dir,goal,dt)
@@ -698,17 +727,21 @@ export class Population {
      p.speed=damp(p.speed,0,11,dt)
      if(p.speed<.04)p.speed=0
    }
-   let x=p.x+Math.sin(p.dir)*p.speed*dt,z=p.z-Math.cos(p.dir)*p.speed*dt
+   let {x,z}=pedestrianStep(sim,p,p.x+Math.sin(p.dir)*p.speed*dt,p.z-Math.cos(p.dir)*p.speed*dt)
    // A bus shelter or bench may have overlapping colliders at a corner.
    // Resolve both, or retain the last safe position and change course.
    for(let i=0;i<4;i++){
      const hit=sim.walls.circle(x,z,p.y,.31,1.7)
      if(!hit)break
      if(i===3){x=p.x;z=p.z;break}
-     x+=hit.nx*(hit.depth+.002);z+=hit.nz*(hit.depth+.002)
+     const step=pedestrianStep(sim,p,x+hit.nx*(hit.depth+.002),z+hit.nz*(hit.depth+.002))
+     x=step.x;z=step.z
      if(p.panic>0)p.escape=Math.atan2(hit.nx,-hit.nz)
    }
-   const y=sim.terrain.ground(x,z,p.y)
+   // The centre's pavement decks sit above the flat street grid. Only
+   // open road, slopes and beach need a fresh ground search every step.
+   const deck=p.axis&&!p.beach&&Math.abs(x)<940&&z>-820&&z<704?sim.terrain.deck(x,z,p.y):-Infinity
+   const y=deck>0?deck:sim.terrain.ground(x,z,p.y)
    const valid=y>-.05&&Math.abs(y-p.y)<.8
    const travelled=valid?Math.hypot(x-p.x,z-p.z):0
    if(valid){p.x=x;p.y=y;p.z=z}
@@ -860,7 +893,7 @@ export class Pursuit {
    const desired=heading(v,dest)
    let turn=angle(desired-v.dir)
    const dx=Math.sin(v.dir),dz=-Math.cos(v.dir)
-   if((v.sense-=dt)<=0){nearby(sim.vehicles,v,38,v.cars);v.sense=.13}
+   if((v.sense-=dt)<=0){this.traffic.find(sim.vehicles,sim.time,v,38,v.cars);v.sense=.13}
    let speed=Infinity
    for(const o of v.cars){
      if(o.hidden||o===hero||Math.abs(o.y-v.y)>2.6)continue

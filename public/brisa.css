@@ -1,6 +1,6 @@
 /* BRISA 87 · Solara Bay */
 .brisa{position:absolute;inset:0;display:grid;grid-template-rows:4.15em minmax(0,1fr) auto;isolation:isolate;color:#fff4db;background:#09121c;font:clamp(14px,min(1.33vw,2.4vh),23px)/1.3 var(--ui);--br-mint:#73eed8;--br-amber:#ffc56b;--br-edge:clamp(16px,3vw,80px);--br-line:#adc7dc2e}
-.brisa header,.brisa h1,.brisa header button ,.br-bank,.br-presets button,.br-options,.br-options button,.br-track>div,.br-seek,.br-controls,.br-controls button,.br-volume,.br-volume button,.br-resume{display:flex;align-items:center}
+.brisa header,.brisa h1,.brisa header button,.br-bank,.br-presets button,.br-options,.br-options button,.br-track>div,.br-seek,.br-controls,.br-controls button,.br-volume,.br-volume button,.br-resume{display:flex;align-items:center}
 .brisa header{gap:2.1em;padding:0 var(--br-edge);border-bottom:1px solid #333f48}
 .brisa h1{gap:.62em;font:700 1.14em/1 var(--narrow);text-transform:uppercase;letter-spacing:.085em}
 .brisa h1 em{font:400 1.75em/.95 var(--script);text-transform:none;color:var(--br-amber);letter-spacing:0}
@@ -20,6 +20,7 @@
 .br-help{position:absolute;z-index:1;bottom:1.32em;left:1.65em;display:flex;flex-direction:column;gap:.45em;pointer-events:none;text-shadow:0 1px 5px #000b}
 .br-help span{font-size:.96em;font-weight:600}
 .br-help small{font-size:.79em;color:#fff1ddc2}
+.br-loaded .br-help small:first-of-type,.brisa:not(.br-loaded) .br-help small:last-of-type{display:none}
 .br-booth button{position:absolute;z-index:1;top:1em;right:1em;background:#071021a8;padding:.5em .7em;border-radius:.26em}
 .br-booth button:hover{color:var(--br-mint)}
 .br-unavailable .br-booth canvas,.br-unavailable .br-help{display:none}

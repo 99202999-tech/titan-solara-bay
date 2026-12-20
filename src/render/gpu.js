@@ -6,7 +6,7 @@ import {programs,uniformSize,makeShader,attributes} from './shaders.js'
 export class GPUBackend {
  constructor(canvas,adapter,device){
   this.canvas=canvas;this.device=device;this.context=canvas.getContext('webgpu')
-  if(!this.context)throw Error('Geen WebGPU-canvas')
+  if(!this.context)throw Error('No WebGPU canvas')
   const info=adapter.info||{}
   this.name='WebGPU'
   this.deviceName=info.description||[info.vendor,info.architecture].filter(Boolean).join(' ')||'GPU'

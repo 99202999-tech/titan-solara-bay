@@ -1,6 +1,6 @@
 // Screen direction is fixed across edits. +r is always the camera side of
 // the line between Alex and the witness. +f points from the witness to Alex.
-import {PI,apply,clamp,heading,localPoint,transform,smooth} from '../core/math.js'
+import {PI,apply,clamp,localPoint,transform,smooth} from '../core/math.js'
 import {crew} from './story.js'
 import {scenes} from './cinema.js'
 const gap=1.67
