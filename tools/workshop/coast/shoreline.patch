@@ -1,0 +1,427 @@
+--- a/src/world/terrain.js
++++ b/src/world/terrain.js
+@@ -1,3 +1,4 @@
++import {sandRelief} from './sandbars.js'
+ import {clamp,lerp,noise,ease,projectSegment,hash} from '../core/math.js'
+ import {EDGE} from './geo.js'
+ import {roadY} from './roads.js'
+@@ -266,7 +267,7 @@
+  for(let z=735;z<=990;z+=STEP)for(let x=-940;x<=980;x+=STEP){
+    const i=(z+EDGE)/STEP*SIDE+(x+EDGE)/STEP
+    const d=rect(x,z,-930,730,942,930)
+-   const j=lerp(5,-3,ease(745,891+12*Math.sin(x*.012),z))
++   const j=lerp(5,-3,ease(745,891+12*Math.sin(x*.012),z))+sandRelief(x,z)
+    data[i]=lerp(data[i],j,ease(-15,19,d)*ease(966,924,z))
+  }
+  gradeShoulders(data,roads)
+--- a/src/world/chunk.js
++++ b/src/world/chunk.js
+@@ -1,3 +1,4 @@
++import {sandPigment} from './sandbars.js'
+ import {terrainMask} from './road-detail-trim.js'
+ import {parkingLot,parkPath,runway,finishGantry,landingPad} from './road-detail-lots.js'
+ import {promenade,beachTile,pier} from './road-detail-coast.js'
+@@ -5,7 +6,7 @@
+ import {foundation,furrows,verge} from './road-detail-land.js'
+ import {cityBlock,streetPlantings} from './road-detail-city.js'
+ import {Mesh} from '../core/mesh.js'
+-import {hash,shade,noise} from '../core/math.js'
++import {hash,shade} from '../core/math.js'
+ import {tileID,tilePos,TILE,block} from './geo.js'
+ import {SIDE,STEP,tunnelY,roadBed} from './terrain.js'
+ import {buildRoad,bridgeTower,tunnelGate} from './streets.js'
+@@ -36,7 +37,7 @@
+    const d=hash(x,z,245)
+    const red=x>1200&&z<-600,beach=y<3.8||z>=735&&x>-985&&x<970
+    let mat=22,col=0x94a474
+-   if(beach){col=y<.7?0xae9974:y<1.6?0xc1a478:0xd9be92;mat=23}
++   if(beach){col=sandPigment(y);mat=23}
+    else if(x>1138&&x<1850&&z>-545&&z< -417){col=0x9b8659;mat=23}
+    else if(x>980&&x<2510&&z>-520&&z<730){col=x<1900?0x99938c:0x9ca16d;mat=x<1900?26:22}
+    else if(red){col=ny<.81?0xa8664e:0xcb9964;mat=ny<.81?24:23}
+@@ -44,7 +45,7 @@
+    else if(z<-850){col=y>112?0x82835a:0x6a855c}
+    else if(z>1100){col=0x86a56b}
+    else if(x<-1830){col=0x939d5a}
+-   const value=m.vert(x,y,z,nx,ny,nz,shade(col,.948+d*.103),mat,x/5,z/5)
++   const value=m.vert(x,y,z,nx,ny,nz,shade(col,beach?.973+d*.054:.948+d*.103),mat,x/5,z/5)
+    land[k]=value+1
+    return value
+  }
+@@ -52,8 +53,8 @@
+    if(sea[k])return sea[k]-1
+    const u=k%side,v=(k-u)/side
+    const x=x0+u*STEP,z=z0+v*STEP
+-   const tide=Math.abs(h[k])<.9?(1-Math.abs(h[k])/.9)*.39*(noise(x*.104,z*.097,62)-.5):0
+-   const value=m.vert(x,0,z,0,1,0,0x2196ac,25,-h[k]+tide,0)
++   // The water and beach shaders meet at the exact same zero crossing.
++   const value=m.vert(x,0,z,0,1,0,0x2196ac,25,-h[k],0)
+    sea[k]=value+1
+    return value
+  }
+@@ -92,6 +93,7 @@
+  const corners=new Uint8Array(h.length),split=new Uint8Array(h.length)
+  for(let u=0;u<=size;u++)corners[u]=corners[u+size*side]=corners[u*side]=corners[u*side+size]=1
+  const threshold=lod===1?.58:2.1
++ const foreshore=i>=-8&&i<8&&(j===6||j===7)
+  function refine(k,n){
+    const b=k+n,c=k+n*side,d=c+n
+    corners[k]=corners[b]=corners[c]=corners[d]=1
+@@ -105,7 +107,7 @@
+    for(let v=0;v<=n&&!more;v++)for(let u=0;u<=n;u++){
+      const a=k+v*side+u,y=h[a]
+      const q=u+v<=n?ay+((by-ay)*u+(cy-ay)*v)/n:dy+((cy-dy)*(n-u)+(by-dy)*(n-v))/n
+-     const tol=protectedLane[a]?.018:y<1.4&&y>-2.5?.22:threshold
++     const tol=protectedLane[a]?.018:foreshore&&y> -2.95?(lod===1?.018:.074):y<1.4&&y>-2.5?.22:threshold
+      if(Math.abs(q-y)>tol){more=true;break}
+    }
+    if(more){
+--- a/src/world/road-detail-coast.js
++++ b/src/world/road-detail-coast.js
+@@ -1,14 +1,13 @@
+-import {PI,TAU,hash,shade,random} from '../core/math.js'
++import {PI,TAU,hash,shade} from '../core/math.js'
+ import {TILE} from './geo.js'
+-import {pebble} from './road-detail-land.js'
+ 
+ const up=[0,1,0],white=0xf5ebd7
+ const flat=(m,x,z,w,d,y,c,mat=0)=>{
+  m.quad([x-w*.5,y,z+d*.5],[x+w*.5,y,z+d*.5],[x+w*.5,y,z-d*.5],[x-w*.5,y,z-d*.5],c,mat)
+ }
+ 
+-// Continuous surfaces live in the global mesh. Small inlays and beach
+-// objects belong to the streamed tiles and never require additional draws.
++// Continuous surfaces live in the global mesh. Promenade inlays
++// belong to the streamed tiles and never require additional draws.
+ export function promenade(m,o){
+  const {x,y,z,w,d}=o
+  const width=w-20,north=z-d*.5,south=z+d*.5
+@@ -49,128 +48,19 @@
+  stroke(2,-.12,3.8,-.12);stroke(2.93,.36,3.8,-.12);stroke(2.93,-.61,3.8,-.12)
+ }
+ 
+-// Sand details are conformal meshes. Samples come from the same five-metre
+-// triangles that carry the beach and the physics surface.
+-function beachKit(m,t,o,rng){
+- const {x,z,rot,s,color}=o,c=Math.cos(rot),q=Math.sin(rot)
+- const px=x+c*(s+1.23),pz=z-q*(s+1.23)
+- const point=(u,v,rise)=>{
+-   const a=px+c*u+q*v,b=pz-q*u+c*v
+-   return [a,t.at(a,b)+rise,b]
+- }
+- if(rng()<.72){
+-   const pigment=rng.pick([color,0xe68863,0x2d99a2,0xedc14f])
+-   const u=rng(.39,.57)
+-   let prev
+-   for(const v of [-1,-.9,-.84,-.74,.81,.87,.94,1]){
+-     const left=point(-u,v,.026+rng(-.006,.008)),right=point(u,v,.026+rng(-.006,.008))
+-     const folded=point(.03,v,.039+rng(-.006,.019))
+-     if(prev){
+-       const col=v===-.9||v===-.74||v===.87||v===1?white:pigment
+-       m.quad(prev[0],left,folded,prev[1],col,11)
+-       m.quad(prev[1],folded,right,prev[2],shade(col,.94),11)
+-     }
+-     prev=[left,folded,right]
+-   }
+- }else{
+-   // A narrow hand-shaped surfboard, downturned rails and two paint bands.
+-   const N=12
+-   for(let j=0;j<N;j++){
+-     const a=j/N,b=(j+1)/N
+-     const rail=(l,k)=>{
+-       const tip=(l-.5)*2
+-       return point(k*(.07+.296*Math.sqrt(Math.max(0,1-tip*tip))),tip*1.17,.066+.14*tip**4-.043*Math.abs(k))
+-     }
+-     const colorBand=j===3||j===4||j===7?color:white
+-     for(const side of [-1,1])m.quad(rail(a,0),rail(a,side),rail(b,side),rail(b,0),colorBand,13)
+-   }
+- }
+-}
+-
+-function oats(m,t,x,z,rng){
+- const y=t.at(x,z)
+- for(let i=0;i<11;i++){
+-   const a=TAU*i/11,u=Math.cos(a),v=Math.sin(a)
+-   const h=rng(.28,.95),len=rng(.29,.83)
+-   const base=[x+u*.06,y-.08,z+v*.06]
+-   const knee=[x+u*len*.44+.04,y+h*.76,z+v*len*.44]
+-   const point=[x+u*len+.13,y+h*rng(.74,1.12),z+v*len]
+-   const left=[knee[0]-v*.043,knee[1],knee[2]+u*.043]
+-   const right=[knee[0]+v*.043,knee[1],knee[2]-u*.043]
+-   const c=rng.pick([0xbdab66,0xa0a057,0x959457,0xc0ad67])
+-   m.tri(base,left,right,c,16)
+-   m.tri(left,right,point,shade(c,1.11),16)
+- }
+-}
+-function footprint(m,t,x,z,ang,s){
+- const ca=Math.cos(ang),sa=Math.sin(ang)
+- const centre=m.vert(x,t.at(x,z)+.013,z,0,1,0,0xad875b,23)
+- for(let i=0;i<7;i++){
+-   const a=i/7*TAU,u=.064*Math.cos(a)*s,v=.131*Math.sin(a)
+-   const ax=x+u*ca+v*sa,bz=z+v*ca-u*sa
+-   m.vert(ax,t.at(ax,bz)+.013,bz,0,1,0,i===5?0xcaaa74:0xe1c38f,23)
+-   m.index(centre,centre+1+i,centre+1+(i+1)%7)
+- }
+-}
+-function tideline(m,t,x,z,rng){
+- for(let j=0;j<4;j++){
+-   const a=x+rng(-.4,.4),b=z+rng(-.42,.42)
+-   const r=rng(.038,.117),y=t.at(a,b)-.004
+-   pebble(m,a,y,b,r,r*.48,rng.pick([0xf8e2bc,0xc48e69,0xbda891,0xb89276]),rng)
+- }
+- if(rng()>.57)return
+- for(let k=0;k<4;k++){
+-   let x1=x,z1=z
+-   for(let i=0;i<3;i++){
+-     const x2=x1+rng(.09,.31),z2=z1+rng(-.13,.13)
+-     const h1=t.at(x1,z1)+.015,h2=t.at(x2,z2)+.015
+-     m.quad([x1,h1,z1-.022],[x1,h1,z1+.022],[x2,h2,z2+.022],[x2,h2,z2-.022],k%2?0x8c7849:0x9d8b59,22)
+-     x1=x2;z1=z2
+-   }
+- }
+-}
++// Beach props are instanced by the renderer. The promenade inlays stay
++// in the street mesh so they survive a missing model or slow connection.
+ export function beachTile(m,t,tile,i,j,lod){
+  const origin=i*TILE
+- if(lod===2||i< -8||i>=8||(j!==6&&j!==7))return
+- const rng=random(hash(i,j,186))
+- if(j===6){
+-   cycleSymbol(m,origin+53,730.25,i%2?1:-1)
+-   for(let k=0;k<18;k++){
+-     const x=origin+(k+.5)*TILE/18
+-     flat(m,x,737.5,.034,11.44,5.048,0x997d65)
+-     if(!lod)for(const s of [-1,1]){
+-       const z=737.5+4.74*s
+-       flat(m,x,z,.27,.39,5.064,k%3?0xf0c685:0xe0deb9,26)
+-     }
++ if(lod===2||i< -8||i>=8||j!==6)return
++ cycleSymbol(m,origin+53,730.25,i%2?1:-1)
++ for(let k=0;k<18;k++){
++   const x=origin+(k+.5)*TILE/18
++   flat(m,x,737.5,.034,11.44,5.048,0x997d65)
++   if(!lod)for(const s of [-1,1]){
++     const z=737.5+4.74*s
++     flat(m,x,z,.27,.39,5.064,k%3?0xf0c685:0xe0deb9,26)
+    }
+-   if(tile)for(const o of tile.decor){
+-     if(o.key==='parasol'&&!lod&&rng()<.63)beachKit(m,t,o,rng)
+-   }
+-   if(lod)return
+-   for(let k=0;k<6;k++){
+-     const x=origin+rng(1,TILE-1),z=rng(745.1,754.6)
+-     for(let q=0;q<3;q++)oats(m,t,x+rng(-1,1),z+rng(-.38,.38),rng)
+-   }
+-   for(let k=0;k<3;k++){
+-     const start=origin+rng(12,TILE-12),z=rng(750,808),angle=rng(-.45,.45)
+-     for(let q=0;q<26;q++){
+-       const s=q%2?1:-1
+-       const x=start+q*.638*Math.sin(angle)+s*.121+.21*Math.sin(.28*q)
+-       if(rng()>.09)footprint(m,t,x,z+q*.638*Math.cos(angle),angle+.12*s,s)
+-     }
+-   }
+- }
+- if(lod)return
+- for(let k=0;k<16;k++){
+-   const x=origin+rng(1,TILE-1)
+-   let low=798,high=881
+-   for(let n=0;n<8;n++){
+-     const mid=(high+low)*.5
+-     if(t.at(x,mid)>.18)low=mid
+-     else high=mid
+-   }
+-   const z=low+rng(-1.5,1.1)
+-   if(Math.floor(z/TILE)===j&&t.at(x,z)>.044)tideline(m,t,x,z,rng)
+  }
+ }
+ 
+--- a/src/render/shaders.js
++++ b/src/render/shaders.js
+@@ -1,3 +1,4 @@
++import {shoreLib,strandPrints,waterShallows,sandSetup,sandRelief,sandSurf} from './foreshore.js'
+ import {compactLighting,compactCanopy} from './compact.js'
+ import {varnish} from './varnish.js'
+ import {timber} from './timber.js'
+@@ -132,7 +133,7 @@
+   }
+   return vec4f(col+vec3f(u.weather.z),1.0);
+ `
+-const surfaceLib=probeRead+photoLib+detailLib+palmDecode+`
++const surfaceLib=probeRead+photoLib+detailLib+palmDecode+shoreLib+strandPrints+`
+ fn shadowFactor(w:vec3f,normal:vec3f,cosLight:f32) -> f32 {
+   if(u.view.z<=0.0 || cosLight<=0.0 || u.params.w<0.0){return 1.0;}
+   let slope:f32=sqrt(max(0.0,1.0-cosLight*cosLight));
+@@ -193,18 +194,7 @@
+     let uv:vec2f=clamp(q.xy/q.w*0.5+vec2f(0.5)+rip*0.265,vec2f(0.005),vec2f(0.995));
+     skyc=mix(skyc,reflectionRead(uv),0.82);
+   }
+-  let coast:f32=1.0-smoothstep(0.2,12.0,depth);
+-  let glint:f32=pow(max(0.0,dot(u.sun.xyz,rayBounce)),365.0)*1.9;
+-  let base:vec3f=mix(vec3f(0.016,0.29,0.405),vec3f(0.07,0.805,0.743),coast);
+-  var col:vec3f=mix(base*(u.ambient.rgb+u.key.rgb*0.52),skyc,fres*0.78)+glint*u.key.rgb;
+-  let drift:vec2f=vec2f(-0.013,0.015)*t;
+-  let swell:f32=grain(p*0.0092+drift).g;
+-  let strands:f32=grain(vec2f(p.x*0.027,p.y*0.041)+drift*1.6+0.009*a).r;
+-  let front:f32=depth+(swell-0.5)*0.41+(strands-0.5)*0.163+0.114*sin(t*1.21+0.17*p.y+5.0*swell);
+-  let froth:f32=0.46*strands+0.35*b.g+0.19*a.x;
+-  let foam:f32=(1.0-smoothstep(0.11,0.48,front))*smoothstep(0.34,0.71,froth);
+-  col=col+vec3f(0.021,0.095,0.106)*coast*strands*u.sun.w;
+-  col=mix(col,vec3f(0.9,1.0,1.0)*u.sun.w,foam);
++  ${waterShallows}
+   return col;
+ }
+ fn roadLight(w:vec3f,dist:f32) -> vec3f {
+@@ -237,6 +227,7 @@
+   var env:f32=0.0;
+   var ao:f32=v.normal.w;
+   var emit:vec3f=vec3f(0.0);
++  ${sandSetup}
+   if(u.misc.w>0.8 && v.status.z<1.5 && (id==0 || (id>=16 && id<=20) || (id>=22 && id<=24) || (id>=26 && id<=29))){
+     // Integrated graphics path: diffuse lighting and a single facade or road sample.
+     if(id==17 || id==26){color=color*(0.84+0.28*grain(w.xz*0.11).r);}
+@@ -259,7 +250,9 @@
+   }
+   if(id==25 || id==30){
+     let sea:vec3f=waterLight(w,dir,dist,uv.x);
+-    return vec4f(mix(sea,fogAt(dir),smoothstep(110.0,u.fog.w*1.4,dist)),1.0);
++    let bayFog:f32=smoothstep(110.0,u.fog.w*1.4,dist);
++    let shoreFog:f32=max(1.0-exp(-dist*1.04/u.fog.w),smoothstep(u.params.x*0.70,u.params.x,dist));
++    return vec4f(mix(sea,fogAt(dir),mix(shoreFog,bayFog,smoothstep(0.03,1.58,uv.x))),1.0);
+   }
+   if(id==1 || id==13 || id==2){
+     rough=0.206+v.status.x*0.44;
+@@ -315,7 +308,7 @@
+   }else if(id==21){
+     let sign:vec3f=letter(uv).rgb;
+     color=color*sign;emit=color*(0.33+0.63*night);
+-  }else if(id>=22 && id<=24){
++  }else if(id>=22 && id<=24 && !littoral){
+     let ground:vec3f=grain(w.xz*0.042).rgb;
+     color=color*(0.79+0.31*ground.g+0.12*ground.b+(ground.r-0.5)*0.13);
+   }else if(id==27 || id==28 || id==29){
+@@ -335,6 +328,7 @@
+   ${cometLens}
+   ${photoShade}
+   if(!mapped){${normalMapping}}
++  ${sandRelief}
+   let lightDir:vec3f=u.sun.xyz;
+   let cosL:f32=max(0.0,dot(n,lightDir));
+   let cosV:f32=max(0.01,-dot(dir,n));
+@@ -404,6 +398,7 @@
+     let pool:f32=exp(-5.4*abs(lamp-0.5))*band;
+     lit=lit+night*(vec3f(0.31,0.176,0.067)*pool+vec3f(0.026,0.077,0.096)*band*wet);
+   }
++  ${sandSurf}
+   lit=lit+emit+vec3f(u.weather.z*0.68);
+   let haze:f32=1.0-exp(-dist*1.04/u.fog.w);
+   let fade:f32=max(haze,smoothstep(u.params.x*0.70,u.params.x,dist));
+@@ -552,7 +547,7 @@
+  const cube=name==='capture',masked=name==='palmShadow',shadow=name==='shadow'||masked,post=name==='post',screen=post||name==='sky'
+  const vary=masked?{mask:'vec3f'}:shadow?{}:screen?screenOut:outputs
+  const vert=masked?shadowVert+'v.mask=vec3f(a.tex,0.0); if(code==34){v.mask.z=1.0;}':shadow?shadowVert:screen?screenVert:vertex+(cube&&gpu?'v.clip.y=-v.clip.y;':'')
+- const lib=name==='compact'?utilities+atmosphere+surfaceLib.slice(surfaceLib.indexOf('fn roadLight')):name==='leaves'?utilities+palmDecode:(name==='world'?foliageSample(gpu)+'\n':'')+utilities+(name==='sky'||name==='world'||name==='blend'?atmosphere:'')+(name==='world'?surfaceLib:name==='blend'?reflectionProbe:'')
++ const lib=name==='compact'?utilities+atmosphere+shoreLib+surfaceLib.slice(surfaceLib.indexOf('fn roadLight')):name==='leaves'?utilities+palmDecode:(name==='world'?foliageSample(gpu)+'\n':'')+utilities+(name==='sky'||name==='world'||name==='blend'?atmosphere:'')+(name==='world'?surfaceLib:name==='blend'?reflectionProbe:'')
+  const frag=name==='compact'?compactLighting:name==='leaves'?compactCanopy:cube?capture:name==='sky'?skyFrag:post?postFrag:name==='blend'?transparentFrag:sceneFrag
+  if(gpu){
+    const header='diagnostic(off, derivative_uniformity);\nstruct Global {\n'+table(fields,(k,t)=>k+':'+t+',')+'\n}\n@group(0) @binding(0) var<uniform> u: Global;\n'
+--- a/src/render/compact.js
++++ b/src/render/compact.js
+@@ -24,12 +24,20 @@
+     let wave:vec3f=normalize(vec3f(current.x*0.23,1.0,current.y*0.21));
+     let dir:vec3f=reflect(viewDir,wave);
+     let crest:f32=pow5(1.0-sat(-dot(viewDir,wave)));
+-    let beach:f32=1.0-smoothstep(0.184,10.0,uv.x);
+-    let body:vec3f=mix(vec3f(0.009,0.271,0.401),vec3f(0.033,0.782,0.724),beach);
+     let spec:f32=max(0.0,dot(dir,u.sun.xyz));
+-    let coast:f32=(1.0-smoothstep(0.04,0.48,uv.x+current.x*0.41))*smoothstep(-0.15,0.25,current.y);
+-    let sea:vec3f=mix(body*(u.ambient.rgb+u.key.rgb*0.53),gradient(dir),crest*.73)+u.key.rgb*pow(spec,242.0);
+-    return vec4f(mix(sea+vec3f(u.sun.w*coast*.77),u.fog.rgb,fog),1.0);
++    var sea:vec3f=mix(bayBody(uv.x)*(u.ambient.rgb+u.key.rgb*0.53),gradient(dir),crest*.73)+u.key.rgb*pow(spec,242.0);
++    if(uv.x<3.3 && dist<420.0){
++      let wash:vec4f=swashLayer(w.xz,viewDir,dist,uv.x,true,1.0);
++      sea=mix(sea,wash.rgb,wash.a);
++    }
++    return vec4f(mix(sea,u.fog.rgb,fog),1.0);
++  }
++  let littoral:bool=id==23 && coastalSand(w);
++  var damp:f32=0.0;
++  if(littoral){
++    let state:vec4f=sandState(w,dist,true);
++    damp=max(0.47*rain,state.x);
++    base=base*state.y*(1.0-0.108*state.x-0.088*rain);
+   }
+   if(road || (id>=22 && id<=24)){
+     if(dist<95.0 && low && id!=18){
+@@ -44,7 +52,7 @@
+       base=base*(1.0+relief*(ch.b-.5)*1.32);
+       n=normalize(n+vec3f(ch.r-.5,0.0,ch.g-.5)*(1.43*relief));
+     }
+-    if(id!=18 && dist<172.0){base=base*(.838+.324*grain(w.xz*.074).r);}
++    if(id!=18 && !littoral && dist<172.0){base=base*(.838+.324*grain(w.xz*.074).r);}
+     if(road && rain>0.01){
+       let gloss:f32=pow5(1.0-sat(-dot(n,viewDir)));
+       emissive=gradient(reflect(viewDir,n))*rain*(.082+.32*gloss);
+@@ -95,7 +103,16 @@
+      let arm:vec3f=u.practical.xyz-w;
+      light=light+vec3f(1.0,.837,.657)*u.practical.w*(.218+.803*sat(dot(n,normalize(arm))))/(1.0+.137*dot(arm,arm));
+   }
+-  return vec4f(mix(emissive+base*light+vec3f(u.weather.z*.68),u.fog.rgb,fog),1.0);
++  var lit:vec3f=emissive+base*light;
++  if(littoral && damp>0.0){
++    let glaze:f32=damp*(0.059+0.245*pow5(1.0-sat(-dot(n,viewDir))));
++    lit=mix(lit,gradient(reflect(viewDir,n)),glaze);
++    if(w.y<0.53 && dist<420.0){
++      let wash:vec4f=swashLayer(w.xz,viewDir,dist,-w.y,true,1.0);
++      lit=mix(lit,wash.rgb,wash.a);
++    }
++  }
++  return vec4f(mix(lit+vec3f(u.weather.z*.68),u.fog.rgb,fog),1.0);
+ `
+ export const compactCanopy=`
+   let id:i32=i32(v.paint.w+.5);
+--- a/src/render/scanned.js
++++ b/src/render/scanned.js
+@@ -1,3 +1,4 @@
++import {sandScan,sandWarp,sandBlend} from './foreshore.js'
+ // Calibrated against the statistics in tools/textures/photo-layers.json.
+ // In this shader base colours enter lighting in the game's perceptual space.
+ // Divide by the sRGB mean to preserve paint tint. TextureGrad shares one
+@@ -48,15 +49,7 @@
+         layer=7;period=2.51;pivot=0.344;depthScale=0.018;
+         mean=vec3f(0.431,0.378,0.243);takeColour=0.125;bump=1.28;
+      }
+-     if(id==23){
+-        layer=5;period=3.94;pivot=0.381;depthScale=0.043;
+-        mean=vec3f(0.37,0.329,0.25);takeColour=0.18;bump=1.12;
+-        if(w.y<0.92+grain(w.xz*0.024).g*0.28 && available(6)){
+-          layer=6;period=2.0;pivot=0.496;depthScale=0.009;
+-          mean=vec3f(0.425,0.378,0.302);glossWet=max(0.71,wet);env=0.19;
+-          color=color*0.83;
+-        }
+-     }
++     if(id==23){${sandScan}}
+      if(id==24){
+        layer=8;period=19.3;pivot=0.559;depthScale=0.128;
+        mean=vec3f(0.431,0.363,0.205);bump=1.28;takeColour=0.124;
+@@ -82,9 +75,13 @@
+          B=vec3f(0.0,-1.0,0.0);
+          if(abs(n.x)>abs(n.z)){U=vec3f(0.0,0.0,1.0);}
+        }
++       if(littoral){
++         U=vec3f(0.958,0.0,0.28677);B=vec3f(-0.28677,0.0,0.958);
++       }
+        var tc:vec2f=projectUV(w,U,B)/period;
+        var dx:vec2f=projectUV(dpx,U,B)/period;
+        var dy:vec2f=projectUV(dpy,U,B)/period;
++       ${sandWarp}
+        if(dressed){
+          // Cotangent frame from local, deforming garment UVs. Mirrored
+          // panels retain the correct handedness without a per-vertex tangent.
+@@ -110,6 +107,7 @@
+          }
+        }
+        var map:vec4f=detailLayer(tc,layer,dx,dy);
++       ${sandBlend}
+        if(road && layer==1 && available(0) && dist<72.0){
+           // Blend cracked aggregate into a continuous asphalt base. A smooth
+           // patch mask and a bent diagonal axis break up the source's 3m seam.

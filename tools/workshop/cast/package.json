@@ -1,0 +1,14 @@
+{
+  "name": "titan-character-workshop",
+  "description": "Optional WebGL 2 checks for TITAN's Blender character sources",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "preview": "node preview.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "gl-matrix": "3.4.4",
+    "playwright-core": "1.62.1"
+  }
+}

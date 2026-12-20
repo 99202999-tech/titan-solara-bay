@@ -11,13 +11,16 @@ for path in dest.glob('part-*.bin'):
 allowed={'README.md','package.json','package-lock.json','.gitignore','LICENSE.md'}
 roots=('public/','docs/','src/','scripts/','tools/','tests/')
 def include(path):
+    # Unmerged Blender drafts belong in recovery archives only.
+    if path.startswith('tools/workshop/') and '--backup' not in sys.argv: return False
     if path in allowed: return True
     if not path.startswith(roots): return False
-    return not any(x.startswith('.') or x=='__pycache__' for x in path.split('/')) and P(path).suffix in {'.png','.webp','.jpg','.glb','.blend','.bin','.cs','.jslib','.shader','.md','.html','.css','.js','.mjs','.ogg','.svg','.py','.cpp','.h','.txt','.json','.sh'}
+    return not any(x.startswith('.') or x=='__pycache__' for x in path.split('/')) and P(path).suffix in {'.png','.webp','.jpg','.glb','.blend','.bin','.cs','.jslib','.shader','.frag','.vert','.patch','.md','.html','.css','.js','.mjs','.ogg','.svg','.py','.cpp','.h','.txt','.json','.sh'}
 # Keep immutable large assets at the front. Edits to dialogue or a screenshot
 # should never require re-uploading the Unity player and the whole soundtrack.
 stored={'.blend','.webp','.ogg','.png','.jpg','.bin'}
 def order(path):
+    if path.startswith('tools/workshop/'):return 6,path
     if path.startswith('tools/') and path.endswith('.blend'):return 5,'$'+path
     if path.startswith(('public/models/lucero.', 'public/models/avenida.', 'public/models/forest', 'public/models/hal.', 'public/models/pier', 'public/models/market', 'public/models/taxi-', 'public/models/patrol-', 'public/models/saloon-', 'public/models/bosque', 'public/models/comet-', 'public/models/park-', 'public/models/vista', 'public/models/palms', 'public/models/boardwalk', 'public/models/carousel')): return 5,'('+path
     if path.startswith('public/surfaces/photo/'): return 5,'!'+path

@@ -1,0 +1,255 @@
+--- a/src/render/comet-pack.js
++++ b/src/render/comet-pack.js
+@@ -3,4 +3,9 @@
+ export const cometParts=Object.freeze(['body','left','right','glass','leftGlass','rightGlass','lamps',
+   'frontRim','rearRim','caliper','street','rally','rallyLeft','rallyRight'])
++// Fixed headlights are integrated into sedan bodywork. The seventh slot
++// carries a complete middle-distance shell for a single instanced draw.
++export const sedanParts=Object.freeze(cometParts.map(p=>p==='lamps'?'traffic':p))
++export const sedanFormat=0x01383846 // 'F88' plus version 1
++export const sedanAssets=Object.freeze({cab:'cab-v1',patrol:'patrol-v1',saloon:'saloon-v1'})
+ export const cometFormat=0x01323143 // 'C12' plus version 1, little endian
+ export const cometPath='./models/comet-v1.bin'
+@@ -10,14 +15,15 @@
+ // Reverse the lossless byte shuffle from tools/comet/bake.mjs. The restored
+ // mesh has exactly the game's original interleaved 28-byte vertex layout.
+-export function readComet(buffer){
+-  const check=condition=>{if(!condition)throw Error('Invalid C12 model')}
+-  const count=cometParts.length,n=buffer.byteLength
++export function readComet(buffer,sedan=false){
++  const check=condition=>{if(!condition)throw Error(sedan?'Invalid F88 model':'Invalid C12 model')}
++  const parts=sedan?sedanParts:cometParts,height=sedan?1.75:1.5
++  const count=parts.length,n=buffer.byteLength
+   let offset=16+count*8
+   check(buffer instanceof ArrayBuffer&&n>=offset&&n<=cometLimit&&n%4===0)
+   const dir=new Uint32Array(buffer,0,offset/4)
+-  check(dir[0]===cometFormat&&dir[1]===count&&dir[2]===n&&dir[3]===STRIDE)
++  check(dir[0]===(sedan?sedanFormat:cometFormat)&&dir[1]===count&&dir[2]===n&&dir[3]===STRIDE)
+   const result={}
+   for(let i=0;i<count;i++){
+-    const name=cometParts[i],nv=dir[4+i*2],ni=dir[5+i*2]
++    const name=parts[i],nv=dir[4+i*2],ni=dir[5+i*2]
+     check(nv>=3&&nv<=65535&&ni>=3&&ni%3===0&&offset+nv*STRIDE+ni*2<=n)
+     const packed=new Uint8Array(buffer,offset,nv*STRIDE+ni*2)
+@@ -31,5 +37,5 @@
+       const x=normal[b+12],y=normal[b+13],z=normal[b+14],len=x*x+y*y+z*z
+       const id=vertices[b+19]
+-      check(Math.abs(f[p])<=1.5&&Math.abs(f[p+1])<=1.5&&Math.abs(f[p+2])<=2.6)
++      check(Math.abs(f[p])<=1.5&&Math.abs(f[p+1])<=height&&Math.abs(f[p+2])<=2.6)
+       check(Math.abs(f[p+5])<=19&&Math.abs(f[p+6])<=1.01)
+       check(len>=15600&&len<=16600&&normal[b+15]>=0)
+--- a/src/render/comet.js
++++ b/src/render/comet.js
+@@ -3,11 +3,10 @@
+ import {clamp,transform,apply} from '../core/math.js'
+ import {BLEND,CAST,MAIN} from './batch.js'
+-import {readComet,cometPath,cometLimit,headPivot} from './comet-pack.js'
++import {readComet,cometPath,cometLimit,headPivot,sedanAssets} from './comet-pack.js'
+ 
+ const asset='comet-v1'
+-const spec=VEHICLES.comet
+ const lifts=new WeakMap()
+ 
+-export async function decodeCometStream(stream){
++export async function decodeCometStream(stream,sedan=false){
+   const reader=stream.pipeThrough(new DecompressionStream('gzip')).getReader()
+   const chunks=[]
+@@ -19,5 +18,5 @@
+     if(total>cometLimit){
+       await reader.cancel()
+-      throw Error('C12 model exceeds maximum size')
++      throw Error('Vehicle model exceeds maximum size')
+     }
+     chunks.push(value)
+@@ -26,10 +25,14 @@
+   let pos=0
+   for(const chunk of chunks){bytes.set(chunk,pos);pos+=chunk.byteLength}
+-  return readComet(bytes.buffer)
++  return readComet(bytes.buffer,sedan)
+ }
+ 
+ // One asset per renderer. The same cancellation and retry lifetime as the
+ // existing scene props. Missing assets always keep the standard car playable.
+-export function primeComet(models){
++export function primeComet(models){return loadPacket(models,asset)}
++export function primeSedan(models,key){
++  if(Object.hasOwn(sedanAssets,key))return loadPacket(models,sedanAssets[key])
++}
++function loadPacket(models,asset){
+   const {props:p,r}=models
+   if(!r.backend?.createMesh||r.cfg.detail<1||!p||p.abort.signal.aborted||p.loaded.has(asset))return
+@@ -38,7 +41,8 @@
+   const job=(async()=>{
+     const signal=AbortSignal.any([p.abort.signal,AbortSignal.timeout(14000)])
+-    const response=await fetch(cometPath,{signal})
+-    if(!response.ok||!response.body)throw Error('Missing C12 model')
+-    const parts=await decodeCometStream(response.body)
++    const sedan=asset!=='comet-v1'
++    const response=await fetch(sedan?'./models/'+asset+'.bin':cometPath,{signal})
++    if(!response.ok||!response.body)throw Error('Missing vehicle model')
++    const parts=await decodeCometStream(response.body,sedan)
+     if(signal.aborted)return
+     const buffers={}
+@@ -108,8 +112,25 @@
+   const parts=m.props?.loaded.get(asset)
+   if(!parts){primeComet(m);return false}
++  return drawPacket(m,car,root,flags,opening,hinge,windowSide,parts,VEHICLES.comet,false)
++}
++
++// The F88 silhouette is continuous through the first LOD transition. Traffic
++// uses one instanced draw, including the tyres, windows, lights and livery.
++export function drawSedan(m,car,root,flags,opening,hinge,windowSide,traffic){
++  if(!Object.hasOwn(sedanAssets,car.key))return false
++  const parts=m.props?.loaded.get(sedanAssets[car.key])
++  if(!parts){primeSedan(m,car.key);return false}
++  return drawPacket(m,car,root,flags,opening,hinge,windowSide,parts,VEHICLES[car.key],traffic)
++}
++
++function drawPacket(m,car,root,flags,opening,hinge,windowSide,parts,spec,traffic){
+   const {paint=0xffffff,accent=0xffcc66,damage=0,turn=0,kit}=car
+   const b=m.r.batch,strength=clamp(damage)*.89
+   const brake=car.brake?1:0,light=(car.light??m.r.atmo.night>.24)?1:0
+   const status=(brake+2*light+(car.speed<-.35?4:0))/255
++  if(traffic){
++    b.instance(parts.traffic,root,flags,paint,accent,strength,status,1,turn)
++    return true
++  }
+   const rally=kit===2||kit==='rally'
+   const street=kit===1||kit==='street'||kit==='spoiler'||kit==='trim'
+@@ -119,13 +140,15 @@
+   attach('glass',root,BLEND)
+   if(street||rally)attach(rally?'rally':'street')
+-  const angle=lampAngle(car,m.time||0,light)
+-  attach('lamps',angle?pivot(m,root,headPivot,angle,0):root)
++  if(parts.lamps){
++    const angle=lampAngle(car,m.time||0,light)
++    attach('lamps',angle?pivot(m,root,headPivot,angle,0):root)
++  }
+   for(const side of [-1,1]){
+     const frame=opening===side?pivot(m,root,hinge.door.pivot,0,hinge.door.angle*hinge.open):root
+     const key=side<0?'left':'right'
+     attach(key,frame)
+-    // Frameless windows drop clear of the seals during boarding. Reflective
+-    // side glass can now stay up while the seated driver remains visible.
+-    if(!opening||side!==windowSide)attach(key+'Glass',frame,BLEND)
++    // The F88 sash and pane share the moving frame. The C12 frameless
++    // window still drops clear of its seals when opening a door.
++    if(parts.traffic||!opening||side!==windowSide)attach(key+'Glass',frame,BLEND)
+     if(rally)attach(side<0?'rallyLeft':'rallyRight',frame)
+   }
+@@ -140,5 +163,5 @@
+     b.instance(parts.caliper,mat4.multiply(m.temp,root,pad),flags&~CAST)
+   }
+-  glints(m,root,brake,light)
++  if(parts.lamps)glints(m,root,brake,light)
+   return true
+ }
+--- a/src/render/models.js
++++ b/src/render/models.js
+@@ -5,10 +5,10 @@
+ import {omega} from '../game/lucero.js'
+ import {drawFacades} from './facades.js'
+-import {drawComet,primeComet,cockpitLamps} from './comet.js'
++import {drawComet,drawSedan,primeComet,cockpitLamps} from './comet.js'
+ import {cinematicCostume,costumePose} from '../assets/people-tailored.js'
+ import {Portraits,castEnabled,portraitSlots} from './portraits.js'
+ import {wantsStrands} from '../assets/people-strands.js'
+ import {outcrop,contactFrame} from '../world/grounding.js'
+-import {drawPassenger,passengerShell} from './passengers.js'
++import {drawPassenger,passengerShell,driverBelt} from './passengers.js'
+ import {meeting} from '../game/meeting.js'
+ import {drawStage} from './stage.js'
+@@ -185,6 +185,9 @@
+    const seating=lod===0&&(driver||transfer||rider)&&doorSpec(key)
+    const windowSide=seating?(hinge?.side||-1):0
+-   const detailed=key==='comet'&&lod===0&&!rider&&cfg.detail>=1&&(priority||cfg.detail>=1.28||d<10)
+-     &&drawComet(this,car,root,flags,opening,hinge,windowSide)
++   const close=priority||cfg.detail>=1.28||d<10
++   const detailed=cfg.detail>=1&&lod<2&&(key==='comet'
++     ?lod===0&&!rider&&close&&drawComet(this,car,root,flags,opening,hinge,windowSide)
++     :drawSedan(this,car,root,flags,opening,hinge,windowSide,lod===1||(!close&&!seating)))
++   if(detailed&&rider?.driver)driverBelt(this,key,root)
+    if(!detailed){
+      const shellID='car'+key+lod+':'+opening+':'+windowSide
+@@ -218,11 +221,12 @@
+      if(y-h<30)this.flat(x,h+.082,z,spec.width*1.79,spec.length*1.46,40,0x0b1021,shadow,dir,car.pitch||0)
+    }
+-   if(!detailed&&(r.atmo.night>.24||brake||key==='patrol')&&d<120){
++   if((!detailed||key!=='comet')&&(r.atmo.night>.24||brake||key==='patrol')&&d<120){
+      for(const s of [-1,1]){
+-       const rel=spec.kind==='moto'?.06:spec.width*.37
+-       const rear=apply(root,[s*rel,spec.height*.53,spec.length*.5+.04])
+-       const front=apply(root,[s*rel,spec.height*.48,-spec.length*.5-.03])
+-       if(car.light!==false)this.glow(...front,3.8,glint,r.atmo.night*.77)
+-       this.glow(...rear,brake?2.16:1.55,0xff1212,.42*r.atmo.night+brake*.53)
++       const rel=detailed?.59:spec.kind==='moto'?.06:spec.width*.37
++       const rear=apply(root,[s*rel,detailed?.7:spec.height*.53,spec.length*.5+.04])
++       const front=apply(root,[s*rel,detailed?.64:spec.height*.48,-spec.length*.5-.03])
++       if(car.light!==false)this.glow(...front,detailed?1.36:3.8,glint,r.atmo.night*(detailed?.49:.77))
++       this.glow(...rear,detailed?.94:brake?2.16:1.55,0xff1212,
++         detailed?.148*r.atmo.night+brake*.186:.42*r.atmo.night+brake*.53)
+        if(key==='patrol'){
+          const loc=apply(root,[s*.54,1.58,0])
+--- a/src/render/passengers.js
++++ b/src/render/passengers.js
+@@ -65,7 +65,5 @@
+     models.get(id+':glass',glass=>glazing(m,glass,key))
+   })
+-  if(models.rider?.driver){
+-    models.local(models.get('driver-belt',m=>belt(m,-1)),root,...doorSpec(key).seat,.127,0,0,1,MAIN)
+-  }
++  if(models.rider?.driver)driverBelt(models,key,root)
+   const tint=packColor(l.horizon.map((v,i)=>.17+v*.49+l.zenith[i]*.32))
+   models.r.batch.instance(models.cache.get(id+':glass'),root,BLEND,tint,0xffffff,
+@@ -74,4 +72,8 @@
+ }
+ 
++export function driverBelt(models,key,root){
++  models.local(models.get('driver-belt',m=>belt(m,-1)),root,...doorSpec(key).seat,.127,0,0,1,MAIN)
++}
++
+ // Lap-and-shoulder webbing from the outside shoulder to the centre buckle.
+ // Modelled in the seated rig's frame so the belt follows braking and cornering.
+--- a/tools/comet/blender/coach.py
++++ b/tools/comet/blender/coach.py
+@@ -204,4 +204,5 @@
+         self.scene.render.fps=30
+         for key in ('left','right','lamps'):
++            if key not in self.nodes:continue
+             node=self.nodes[key];axis=0 if key=='lamps' else 2
+             angle=.433 if key=='lamps' else self.info[key]['angle']
+@@ -213,5 +214,5 @@
+                 node.keyframe_insert(data_path='rotation_euler',index=axis,frame=frame)
+         for name,f in [('Hero',1),('Lights',25),('Open doors',58),('Closed',120)]:
+-            self.scene.timeline_markers.new(name,frame=f)
++            if name!='Lights' or 'lamps' in self.nodes:self.scene.timeline_markers.new(name,frame=f)
+         self.scene.frame_set(1)
+         bpy.context.view_layer.update()
+--- a/tools/comet/blender/packet.py
++++ b/tools/comet/blender/packet.py
+@@ -10,6 +10,6 @@
+ FORMAT=0x01323143
+ 
+-def pack(parts,meshes,folder):
+-    fields=[FORMAT,len(parts),0,RECORD.size]
++def pack(parts,meshes,folder,filename='comet-v1.bin',signature=FORMAT):
++    fields=[signature,len(parts),0,RECORD.size]
+     payload=bytearray()
+     stats={}
+@@ -33,8 +33,8 @@
+     data=gzip.compress(src,compresslevel=9,mtime=0)
+     folder.mkdir(parents=True,exist_ok=True)
+-    (folder/'comet-v1.bin').write_bytes(data)
++    (folder/filename).write_bytes(data)
+     return dict(compressed=len(data),decoded=len(src),buffers=len(payload),parts=stats)
+ 
+-def export(car,folder):
++def export(car,folder,filename='comet-v1.bin',signature=FORMAT):
+     bpy.context.scene.frame_set(1)
+     hidden=[]
+@@ -90,4 +90,4 @@
+     for mod in hidden:mod.show_viewport=True
+     bpy.context.view_layer.update()
+-    return pack(parts,streams,folder)
++    return pack(parts,streams,folder,filename,signature)
+ 
