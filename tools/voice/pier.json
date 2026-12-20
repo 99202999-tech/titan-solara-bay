@@ -1,0 +1,62 @@
+[
+  {
+    "id": "turn-1",
+    "speaker": "jo",
+    "text": "Six of us in that window, every summer for twenty years. Funny thing is, there were seven of us.",
+    "effect": "clear"
+  },
+  {
+    "id": "turn-2",
+    "speaker": "gus",
+    "text": "That blue cap in the corner? That’s Hal. Ten seconds on the timer. He needed eleven.",
+    "effect": "clear"
+  },
+  {
+    "id": "turn-3",
+    "speaker": "liv",
+    "text": "Dad’s retiring tonight. Just once, I’d like a picture of him on this side of the glass.",
+    "effect": "clear"
+  },
+  {
+    "id": "turn-4",
+    "speaker": "nell",
+    "text": "Every Friday I put seven cones out. Hal’s lemon one always melted before he got back.",
+    "effect": "clear"
+  },
+  {
+    "id": "turn-5",
+    "speaker": "ben",
+    "text": "I made him a longer shutter cable. He cut it up to fix a kid’s fishing rod.",
+    "effect": "clear"
+  },
+  {
+    "id": "turn-6",
+    "speaker": "sal",
+    "text": "Try the beach, east of here. Get Hal with the wheel behind him. I’ll see to the lights.",
+    "effect": "clear"
+  },
+  {
+    "id": "turn-7",
+    "speaker": "hal",
+    "text": "Me? Oh, hang on. I never know where to put my hands.",
+    "effect": "clear"
+  },
+  {
+    "id": "turn-8",
+    "speaker": "liv",
+    "text": "Look at him. He’s standing on his toes. He thinks I won’t notice.",
+    "effect": "radio"
+  },
+  {
+    "id": "turn-9",
+    "speaker": "sal",
+    "text": "This last turn is for the man behind the camera. Happy retirement, Hal.",
+    "effect": "radio"
+  },
+  {
+    "id": "turn-10",
+    "speaker": "liv",
+    "text": "There he is. All seven of us, at last. I’m keeping the negative.",
+    "effect": "radio"
+  }
+]

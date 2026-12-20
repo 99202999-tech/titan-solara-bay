@@ -324,6 +324,8 @@ function drawWall(m,library,a,dx,dz,reach,flags){
  }
 }
 
+import {drawVista} from './vista.js'
+
 export function drawFacades(m){
  const {world,r}=m,quality=r.cfg.detail
  if(!(quality>1.08)||!world.upgrades)return
@@ -344,6 +346,7 @@ export function drawFacades(m){
      const b=a.b
      if(y>b.y+b.h+90||Math.abs(x-b.x)>126+b.w*.5||Math.abs(z-b.z)>126+b.d*.5)continue
      for(const [dx,dz] of faces)drawWall(m,library,a,dx,dz,reach,tile.flags)
+     if(a.vista)drawVista(m,b,tile.flags)
    }
  }
 }

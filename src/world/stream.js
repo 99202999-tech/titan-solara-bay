@@ -97,12 +97,12 @@ export class Stream {
       this.worker.postMessage({type:'avatar',source,serial},[source])
    })
  }
- audition(style,fine,key,receive){
+ audition(style,fine,key,receive,fitting=null){
    if(this.prepared.has(key))return
    this.prepared.set(key,receive)
-   this.worker.postMessage({type:'cast',style,fine,key})
+   this.worker.postMessage({type:'cast',style,fine,key,fitting},fitting?[fitting]:[])
  }
- warm(x,z){
+ warm(x,z,{timeout=2200,settle=false}={}){
    this.ticket++
    this.uploads.length=0
    this.retarget(x,z)
@@ -111,8 +111,8 @@ export class Stream {
     const check=()=>{
       this.accept(48)
       const pending=this.queue.some(e=>e[1]===0)
-      if((!pending&&!this.busy&&!this.uploads.length)||performance.now()-start>2000||
-        this.upgrades.get(chunkAt(x,z))?.lod===0&&performance.now()-start>200)resolve()
+      if((!pending&&!this.busy&&!this.uploads.length)||performance.now()-start>timeout||
+        !settle&&this.upgrades.get(chunkAt(x,z))?.lod===0&&performance.now()-start>200)resolve()
       else setTimeout(check,15)
     }
     check()
@@ -186,10 +186,11 @@ export class Stream {
      const cast=cfg.shadow&&Math.abs(x-shadow[0])<r.shadowRange+155&&Math.abs(z-shadow[2])<r.shadowRange+155
      const main=r.visible(x,y,z,rad)
      const mirror=r.mirror&&dist<range*.7&&r.visible(x,-y,z,rad)
-     if(!main&&!cast&&!mirror)return
+     const local=r.probe?.visible(x,y,z,rad)||0
+     if(!main&&!cast&&!mirror&&!local)return
      const culled=main&&dist>220&&this.horizon.covered(x,low,z,103,high-low)
      if(culled)this.occluded++
-     let flags=(main&&!culled?MAIN:0)|(cast?CAST:0)|(mirror?MIRROR:0)
+     let flags=(main&&!culled?MAIN:0)|(cast?CAST:0)|(mirror?MIRROR:0)|local
      if(!flags)return
      if(coarse){
        let entry=this.upgrades.get(id)
@@ -214,7 +215,9 @@ export class Stream {
    }
  }
  dispose(){
-  this.worker.terminate();this.prepared.clear()
+  this.worker.terminate()
+  for(const resolve of this.prepared.values())resolve(null)
+  this.prepared.clear()
   for(const resolve of this.portraits.values())resolve(null)
   this.portraits.clear()
   for(const list of [this.gpu,this.upgrades])for(const x of list.values())this.r.backend.free(x.mesh)

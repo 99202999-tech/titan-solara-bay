@@ -61,7 +61,14 @@ function weave(m,across,up,point,color,material=CLOTH,flip=false,closed=false,ca
         ao*=1-cavity*clamp(curve/4.5)
       }
       if(i)u+=dist(p,l)*.001
-      const k=m.vert(p[0]*.001,p[1]*.001,p[2]*.001,n[0]*inv,n[1]*inv,n[2]*inv,
+      let nx=n[0]*inv,ny=n[1]*inv,nz=n[2]*inv
+      // Only the upper neck shares a normal field with a separate asset.
+      if(p[7]){
+        const a=p[7],w=p[8]
+        const q=unit([lerp(nx,a[0],w),lerp(ny,a[1],w),lerp(nz,a[2],w)])
+        nx=q[0];ny=q[1];nz=q[2]
+      }
+      const k=m.vert(p[0]*.001,p[1]*.001,p[2]*.001,nx,ny,nz,
         p[3]??color,material,p[5]??u,p[6]??v,clamp(ao,.1,1))
       if(i&&j){
         const a=k-stride-1,b=k-1,d=k-stride
@@ -213,7 +220,8 @@ function dress(m,o){
     const wear=.033*sin(2*a+.021*y)+.015*sin(14*a+.012*y)+.0055*fold
     const vertical=cab?.022*(sin(32*a)+.39*sin(47*a)):.012*cos(17*a)
     const tone=shade(o.shell,.968+wear+vertical)
-    return [x,y,zc,tone,ao,(a-PI)*.157,y*.001]
+    const fall=(12+19.7*ease(.08,.72,cz))*ease(506,600,y)
+    return [x,y-fall,zc,tone,ao,(a-PI)*.157,(y-fall)*.001]
   },o.shell,DYE,false,false,.127)
   function at(x,y,side=-1,pad=2.3){
     const t=clamp((y-base)/(top-base)),d=x<0?-1:1
@@ -240,33 +248,19 @@ function dress(m,o){
     p[2]-=pad
     return p
   }
+  at.top=u=>cloth(u,1)
   at.base=base
   return at
 }
 
-function knitAndSkin(m,o){
-  const {skin,f,width:w,depth:z}=o
-  m.labelSection?.('Clavicles and throat')
+function undershirt(m,o){
+  const {f,width:w,depth:z}=o
   const inner=o.cab?0xcbbba1:o.lead?0xb5b5a8:o.sports?denim:0xc2b59e
-  const neck=[
-    [451,143,105,-9],[502,116,95,-13],[528,109,91,-12],[555,96,79,-10],
-    [574,75,68,-11],[591,57,55,-11],[608,47,45,-10],[618,36,37,-9]
-  ]
-  ring(m,40,25,(a,v)=>{
-    const y=lerp(455,618,v),[x,r,c]=cut(neck,y)
-    const sx=sin(a),cz=cos(a),px=x*sx*w
-    const collar=bell((y-549-.147*abs(px))/7.3)*3.9
-    const hollow=bell(px/20)*bell((y-559)/22)
-    const ridge=bell((abs(px)-17-.39*(y-534))/11)*4.3*ease(522,570,y)
-    const contour=max(0,cz)*(collar+ridge-4*hollow)
-    const ao=.88-.14*hollow-.12*ease(542,496,y)-.12*ease(578,606,y)
-    return [px,y,c-r*z*cz-contour,tint(skin,.002*contour),ao,x*a*.001,y*.001]
-  },skin,SKIN,.096)
   m.labelSection?.('Ribbed undershirt')
   const shirt=[[298,153,95,-7],[364,168,104,-9],[422,174,f?122:111,f?-14:-9],
     [461,174,108,-9],[505,169,102,-9],[538,151,98,-6],[574,111,85,-2],[595,83,68,-5]]
   function point(a,v,pad){
-    const cz=cos(a),sx=sin(a),y=lerp(291,592-(o.cab?89:65)*max(0,cz)**2.4,v)
+    const cz=cos(a),sx=sin(a),y=lerp(291,551-(o.cab?48:24)*max(0,cz)**2.4,v)
     const [x,r,c]=cut(shirt,y)
     const ripple=(1.74*sin(19*a+.013*y)+1.16*sin(29*a-.009*y))*ease(315,475,y)
     const t=abs(sx)
@@ -287,28 +281,36 @@ function knitAndSkin(m,o){
   }
 }
 
-// The top of the neck follows the moving jaw pivot. Its base slides out
-// of sight beneath the stationary clavicles and the back of the collar.
+// A single continuous surface runs from the hidden ribcage to the skull.
+// Head-local section heights also anchor the matching portrait transition.
+// Under the jaw a shared contact gradient joins both lighting models.
 function throat(m,o){
-  const {skin,f}=o
-  const k=f?.931:1
-  const rows=[[-54,62,54,4],[-42,65,58,4],[-24,61,56,4],[-7,55,52,3],
-    [9,53,51,2],[27,51,49,1],[42,47,45,3],[56,36,36,3]]
-  ring(m,42,22,(a,v)=>{
-    const y=lerp(-54,56,v),[rx,rz,c]=cut(rows,y)
-    const t=sin(a),d=cos(a)
-    const tendon=bell((abs(t)-.54-.005*y)/.183)
-    const throat=bell((y+1)/9)*bell(t/.218)*(f?1.36:3.72)
-    const tension=max(0,d)*(tendon*3.2+throat-.77*sin(y*.26+a))
-    const ao=.94-.14*ease(-28,37,y)-.08*(1-tendon)*max(0,d)
-    // The cervical muscles flare towards the base of the skull behind
-    // the ears. They cover the rear opening even when looking down.
-    const nape=bell((y+16)/24)*max(0,-d)*(o.cab?1:.786)
-    return [(rx+19*nape+(o.cab?4.7:0)*bell((y+11)/18))*t*k,y,c+(12*nape-rz*d-tension)*k,
-      tint(skin,.016*tendon-.027*max(0,d)),ao,a*.052,.001*y]
-  },skin,SKIN,.072)
+  m.labelSection?.('Clavicles and throat')
+  const {skin,f,cab}=o,k=f?.933:1
+  const rows=[[-193,143,-94,116],[-142,116,-88,102],[-116,109,-83,99],
+    [-89,86,-69,81],[-70,66,-54,69],[-55,54,-47,58],[-40,52,-46,56],
+    [-25,51,-44,55],[-12,51,-42,55],[0,49,-39,53],[10,45,-34,49],[22,34,-23,41]]
+  ring(m,48,43,(a,v)=>{
+    const y=lerp(-193,22,v),[radius,front,back]=cut(rows,y)
+    const t=sin(a),h=cos(a),px=t*(radius+(cab?2.5:0))*k
+    const collar=3.33*bell((y+95-.117*abs(px))/7.3)
+    const hollow=2.74*bell(px/20)*bell((y+85)/21)
+    const path=.425+.00284*(y+64)
+    const tendon=bell((abs(t)-path)/.149)*bell((y+62)/43)
+    const larynx=bell((y+48)/10)*bell(t/.218)*(f?1.32:2.46)
+    const base=lerp(front,back+(cab?1:0),.5-.5*h)
+    const contour=max(0,h)*(collar+1.79*tendon+larynx-hollow)
+    const z=(base-contour)*k
+    const grad=y<-40?lerp(.887,.945,clamp((-40-y)/30)):
+      y<-20?lerp(.852,.887,(-20-y)/20):lerp(.852,.834,clamp((20+y)/23))
+    const shadeJaw=.055*ease(4,-25,z)*ease(-75,-45,y)
+    const ao=grad-shadeJaw-.062*bell((y+106)/23)-.031*hollow
+    const c=tint(skin,.011*tendon*ease(-25,-75,y))
+    const q=.5*(back+(cab?1:0)-front)*k
+    const normal=y>-71?unit([t/((radius+(cab?2.5:0))*k),.00095,(z-front*k-q)/(q*q)]):null
+    return [px,y,z,c,ao,.057*a,.001*y,normal,.947*ease(-71,-44,y)]
+  },skin,SKIN)
 }
-
 
 function fastener(m,p,r,c,thread=true){
   // Turned rim and a slightly recessed centre. The X thread is visible
@@ -340,7 +342,7 @@ function collar(m,at,o){
   // crease under the stand are real surfaces, visible over the shoulder.
   function rim(u,v,offset){
     const a=lerp(gap,TAU-gap,u),cx=sin(a),cz=cos(a)
-    const drop=ease(.09,.87,cz),y=565+v*(lead?40:38)-drop*(38+v*11)
+    const drop=ease(.09,.87,cz),y=565+v*(lead?40:38)-drop*(23+v*5)
     const w=lead?100:91,r=lead?92:84
     const radius=sin(v*PI)*2.1-9*v
     return [cx*(w+radius+offset)*scale,y,-6-(r+radius+offset)*cz*scale,
@@ -357,6 +359,29 @@ function collar(m,at,o){
     p[3]=shade(band,1+.064*sin(v*PI))
     return p
   },band,mat)
+  // Close the standing collar all the way around the neck. The inner
+  // facing is continuous under the top rolled edge and along the opening.
+  weave(m,82,5,(u,v)=>{
+    const p=aim(at.top(u),rim(u,.44,-1.7),v)
+    p[1]-=5.1*sin(PI*v)
+    p[3]=shade(band,.69+.13*v)
+    p[4]=.59+.14*v
+    return p
+  },band,mat)
+  for(const d of sides){
+    const t=d===1?0:1
+    weave(m,3,7,(u,v)=>{
+      const p=rim(t,v,lerp(1,-4.7,u))
+      p[3]=shade(band,.83-.13*u)
+      return p
+    },band,mat,d>0)
+    weave(m,5,12,(u,v)=>{
+      const p=aim(at.edge(d,523+77*v,1.3,-1.2),rim(t,.11+.67*v,-2.16),u)
+      p[3]=shade(band,.76-.17*sin(PI*u))
+      p[4]=.79-.19*sin(PI*u)
+      return p
+    },band,mat,d>0)
+  }
   if(lead)for(const y of [.757,.842]){
     filament(m,sample(55,t=>rim(t,y,1.33)),y<.8?1.8:1.04,y<.8?woven:o.flash,CLOTH)
   }
@@ -506,7 +531,7 @@ function cabPockets(m,at,o){
   // A rubbed brass St Elmo medallion. The chain descends by gravity.
   m.labelSection?.('Medallion')
   for(const d of sides){
-    const links=[[0,12,491,-120],[.17,29,505,-116],[.52,43,536,-103],[.77,48,557,-87],[1,65,576,-65]]
+    const links=[[0,12,491,-120],[.17,28,505,-116],[.48,42,536,-103],[.71,51,557,-87],[.88,56,568,-66],[1,58,576,-36]]
     const path=sample(16,t=>{
       const [x,y,z]=cut(links,t)
       return [d*(x-12*bell(t/.16)),y,z,undefined,.87]
@@ -584,7 +609,7 @@ function racing(m,at,o){
 }
 
 function body(m,o){
-  knitAndSkin(m,o)
+  undershirt(m,o)
   const at=dress(m,o)
   facing(m,at,o)
   collar(m,at,o)
@@ -686,6 +711,27 @@ function armhole(m,o,d,fore){
       p[5]=.061*a;p[6]=.001*y
       return p
     },color,mat)
+    if(!short)for(const edge of [0,1]){
+      ring(m,count,1,(a,v)=>{
+        const offset=edge?1-v:v
+        const y=(edge?y1:y0)+(edge?1:-1)*.44*(1-offset)
+        const p=point(.5+a/TAU,y,lerp(-.89,depth,offset))
+        p[3]=shade(color,.74+.21*offset)
+        return p
+      },color,mat)
+    }
+  }
+  if(!fore){
+    // Close the gathered sleeve crown, also visible on a high-angle shot.
+    const p=surface(.5,1),q=surface(0,1)
+    const v=m.vert(.0005*(p[0]+q[0]),.001*(high+.92),.0005*(p[2]+q[2]),0,1,0,
+      shade(o.shell,.97),DYE,0,.001*high)
+    for(let i=0;i<=count;i++){
+      const a=surface(i/count,1)
+      const j=m.vert(a[0]*.001,a[1]*.001,a[2]*.001,0,1,0,shade(o.shell,.97),
+        DYE,.061*TAU*(i/count-.5),.001*high)
+      if(i)m.index(j-1,v,j)
+    }
   }
   const seamU=.5-d*.387
   filament(m,sample(29,t=>point(seamU,lerp(low+6,high-27,t),.73)),.84,shade(o.color,.83),CLOTH,4)
@@ -987,8 +1033,10 @@ function flex(out,key,hand,x,y,z,rx,ry,rz){
  * bone matrices. The coarse street and vehicle rigs need no new work. */
 export function costumePose(frames,action='idle',phase=0,speed=0,speaking){
   const h=frames.head,b=frames.body
-  const neck=blend(frames,'nape',b,h,.63)
-  for(let i=0;i<3;i++)neck[12+i]+=-.042*h[i+4]+.005*h[i+8]
+  // A small fraction of the gaze rotates about the base of the neck.
+  // This keeps the clavicles inside the shirt and preserves the jawline.
+  const neck=blend(frames,'nape',b,h,.19)
+  for(let i=0;i<3;i++)neck[12+i]+=.059*(neck[i+4]-b[i+4])
   const voice=Number.isFinite(speaking)?clamp(speaking):Number(action==='talk')
   for(const d of sides){
     const l=axis(d),arm=frames['arm'+l],fore=frames['fore'+l],hand=frames['hand'+l]

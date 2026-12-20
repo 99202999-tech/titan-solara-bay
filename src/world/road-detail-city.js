@@ -692,7 +692,6 @@ export function signalPole(m,o,lod){
 // Flush iron tree grates anchor the trunks to their actual planting
 // positions. These are inset surfaces with no collision or navigation cost.
 export function streetPlantings(m,tile,block,lod){
- if(lod===2)return
  const full=lod===0,near=[]
  const soil=0x665342,rim=0x868179
  for(const o of tile.foliage){
@@ -715,9 +714,9 @@ export function streetPlantings(m,tile,block,lod){
  if(near.length<3)return
  const x=near[0].x,y=block.y+.236
  const top=Math.max(...near.map(o=>o.z)),bottom=Math.min(...near.map(o=>o.z))
- const points=[]
- for(const s of [-1,1])for(let i=0;i<=6;i++){
-   const a=PI*i/6
+ const points=[],arcs=lod===2?2:6
+ for(const s of [-1,1])for(let i=0;i<=arcs;i++){
+   const a=PI*i/arcs
    points.push([Math.cos(a)*s,Math.sin(a)*s,s>0?top:bottom])
  }
  const at=(i,r,h=0)=>{

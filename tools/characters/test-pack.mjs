@@ -1,10 +1,12 @@
 import {readFile} from 'node:fs/promises'
+import {join} from 'node:path'
 import {decodeFace} from '../../src/assets/face-format.js'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 const [id='12',stage='out']=process.argv.slice(2)
-const bytes=await readFile('./public/cast/'+id+'/face.bin')
-const input=await readFile('./'+stage+'/head.bin')
+const base=process.env.STUDIO==='1'?'./studio':'./'
+const bytes=await readFile(base+'/public/cast/'+id+'/face.bin')
+const input=await readFile(join(stage,'head.bin'))
 const raw=gunzipSync(bytes)
 const nv=input.readUInt32LE(0)
 const nt=input.readUInt32LE(4)

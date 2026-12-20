@@ -7,6 +7,14 @@ import numpy as np
 # Model, voice seed, length scale, vocal variation and timing variation.
 # Teo's older voice is slower and lower than the 1969 workbench recording.
 CAST = {
+    # Six pier vendors and Hal, the pier photographer.
+    "jo":    ("en_GB-vctk:p225", 19890901, 1.063, .428, .36),
+    "gus":   ("en_GB-vctk:p237", 19890902, 1.093, .407, .365),
+    "liv":   ("en_GB-vctk:p229", 19890903, 1.077, .421, .381),
+    "nell":  ("en_GB-vctk:p240", 19890904, 1.133, .409, .37),
+    "ben":   ("en_GB-vctk:p251", 19890905, 1.092, .426, .38),
+    "sal":   ("en_GB-vctk:p247", 19890906, 1.102, .421, .385),
+    "hal":   ("en_GB-vctk:p243", 19890907, 1.108, .412, .38),
     "mira":  ("en_GB-vctk:p239", 19890617, 1.204, .401, .374),
     "teo":   ("en_GB-vctk:p245", 19890708, 1.044, .397, .351),
     "rafa":  ("en_GB-vctk:p226", 19890718, 1.024, .429, .365),

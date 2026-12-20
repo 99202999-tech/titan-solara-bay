@@ -1,3 +1,5 @@
+import {timber} from './timber.js'
+import {probeRead,mirrorGlass,capture} from './probe-shader.js'
 import {palmMaterial,palmLight,palmShadow,palmDecode} from '../assets/palm-shading.js'
 import {cometLens,cometGlass} from './comet-shader.js'
 import {photoLib,photoShade} from './scanned.js'
@@ -10,7 +12,7 @@ export const fields = {
   vp:'mat4x4f',inv:'mat4x4f',light:'mat4x4f',prev:'mat4x4f',
   eye:'vec4f',sun:'vec4f',key:'vec4f',ambient:'vec4f',zenith:'vec4f',horizon:'vec4f',
   fog:'vec4f',weather:'vec4f',view:'vec4f',fx:'vec4f',lamp:'vec4f',axis:'vec4f',
-  params:'vec4f',tone:'vec4f',misc:'vec4f',sky:'vec4f',envFx:'vec4f',surface:'vec4f',practical:'vec4f',scan:'vec4f'
+  params:'vec4f',tone:'vec4f',misc:'vec4f',sky:'vec4f',envFx:'vec4f',surface:'vec4f',practical:'vec4f',scan:'vec4f',localProbe:'vec4f',rear:'vec4f'
 }
 export const uniformSize=Object.values(fields).reduce((a,v)=>a+(v[0]==='m'?16:4),0)
 export const attributes = {
@@ -127,7 +129,7 @@ const skyFrag=`
   }
   return vec4f(col+vec3f(u.weather.z),1.0);
 `
-const surfaceLib=photoLib+detailLib+palmDecode+`
+const surfaceLib=probeRead+photoLib+detailLib+palmDecode+`
 fn shadowFactor(w:vec3f,normal:vec3f,cosLight:f32) -> f32 {
   if(u.view.z<=0.0 || cosLight<=0.0 || u.params.w<0.0){return 1.0;}
   let slope:f32=sqrt(max(0.0,1.0-cosLight*cosLight));
@@ -325,6 +327,8 @@ const sceneFrag=`
   }else if(id==32 || id==33){
     emit=color*(0.31+night*0.8);
   }
+  ${timber}
+  ${mirrorGlass}
   ${cometLens}
   ${photoShade}
   if(!mapped){${normalMapping}}
@@ -380,7 +384,10 @@ const sceneFrag=`
     let f0:vec3f=mix(vec3f(0.04),color,metal);
     let fresnel:vec3f=f0+(vec3f(1.0)-f0)*pow5(1.0-HoV);
     let spec:vec3f=d*g*fresnel/max(0.02,4.0*cosV);
-    let skyCol:vec3f=glassEnv(w,refl,dist);
+    var skyCol:vec3f=glassEnv(w,refl,dist);
+    if(id==1 || id==2 || id==3 || id==13 || id==36){
+       skyCol=reflected(w,refl,skyCol);
+    }
     let reflectAmount:f32=clamp(env*(0.62+0.84*pow5(1.0-cosV)),0.0,0.95);
     lit=mix(lit,skyCol,reflectAmount)+direct*min(spec,vec3f(1.44));
   }
@@ -402,14 +409,14 @@ const sceneFrag=`
   }
   return vec4f(mix(lit,fogAt(dir),fade),mask);
 `
-const reflectionProbe=`
+const reflectionProbe=probeRead+`
 fn probeLight(w:vec3f,reflectDir:vec3f,roughness:f32) -> vec3f{
    let backdrop:vec3f=skyLight(reflectDir);
    let pos:vec2f=w.xz*0.02+reflectDir.xz*0.55;
    let low:vec3f=mix(vec3f(0.018,0.023,0.046),vec3f(0.251,0.222,0.208),u.sun.w);
    let edge:f32=0.16*grain(pos*0.12).g-0.037;
    let spread:f32=0.007+roughness*0.23;
-   return mix(low,backdrop,smoothstep(edge-spread,edge+spread,reflectDir.y));
+   return reflected(w,reflectDir,mix(low,backdrop,smoothstep(edge-spread,edge+spread,reflectDir.y)));
 }
 `
 const transparentFrag=`
@@ -504,11 +511,11 @@ const resources = {
     ['shadows','shadowRead','depth'],['mirror','reflectionRead','color'],
     ['groundAtlas','groundRead','packed'],['wallAtlas','wallRead','packed'],
     ['photoBase','baseLayer','array'],['photoDetail','detailLayer','array'],
-    ['palmAtlas','palmRead','packed'],['palmNormals','palmDetail','packed']
+    ['palmAtlas','palmRead','packed'],['palmNormals','palmDetail','packed'],['streetCube','localRead','cube']
   ],
   post:[['baseTex','sceneRead','color'],['zBuffer','depthRead','depth']]
 }
-export const programs=['shadow','palmShadow','world','sky','blend','post']
+export const programs=['shadow','palmShadow','capture','world','sky','blend','post']
 const types={vec2f:'vec2',vec3f:'vec3',vec4f:'vec4',mat4x4f:'mat4',i32:'int',u32:'uint',f32:'float'}
 const table=(obj,fn)=>Object.entries(obj).map(([k,v],i)=>fn(k,v,i)).join('\n')
 const textureHelper=(gpu,post)=>resourcesCode(gpu,post)+(post?(gpu?'\nfn wetRead(st:vec2f) -> f32 {return textureSampleLevel(baseTex,bilinear,vec2f(st.x,1.0-st.y),0.0).a;}':'\nfloat wetRead(vec2 st){return texture(baseTex,st).a;}'):'')
@@ -517,6 +524,7 @@ const resourcesCode=(gpu,post)=>{
  if(gpu){
   return '@group(1) @binding(0) var bilinear: sampler;\n'+list.map(([name,fn,type],i)=>{
     const dep=type==='depth',rep=type==='repeat'
+    if(type==='cube')return '@group(1) @binding('+(i+1)+') var '+name+': texture_cube<f32>;\nfn '+fn+'(ray:vec3f) -> vec4f {return textureSampleLevel('+name+',bilinear,ray,0.0);}'
     if(type==='array')return '@group(1) @binding('+(i+1)+') var '+name+': texture_2d_array<f32>;\nfn '+fn+'(st:vec2f,layer:i32,dx:vec2f,dy:vec2f) -> vec4f {return textureSampleGrad('+name+',bilinear,st,layer,dx,dy);}'
     if(type==='packed')return '@group(1) @binding('+(i+1)+') var '+name+': texture_2d<f32>;\nfn '+fn+'(st:vec2f,lod:f32) -> vec4f {return textureSampleLevel('+name+',bilinear,st,lod);}'
     const res=dep?'texture_depth_2d':'texture_2d<f32>'
@@ -526,7 +534,7 @@ const resourcesCode=(gpu,post)=>{
     return '@group(1) @binding('+(i+1)+') var '+name+': '+res+';\nfn '+fn+'(st:vec2f) -> '+(dep?'f32':'vec3f')+' {'+sample+'}'
   }).join('\n')
  }
- return list.map(([name,fn,type])=>type==='array'?'uniform highp sampler2DArray '+name+';\nvec4 '+fn+'(vec2 st,int layer,vec2 dx,vec2 dy){return textureGrad('+name+',vec3(st,float(layer)),dx,dy);}':type==='packed'?'uniform highp sampler2D '+name+';\nvec4 '+fn+'(vec2 st,float lod){return textureLod('+name+',st,lod);}':'uniform highp sampler2D '+name+';\n'+(type==='depth'?'float':'vec3')+' '+fn+'(vec2 st){return texture('+name+',st).'+(type==='depth'?'r':'rgb')+';}').join('\n')
+ return list.map(([name,fn,type])=>type==='cube'?'uniform highp samplerCube '+name+';\nvec4 '+fn+'(vec3 ray){return textureLod('+name+',ray,0.0);}':type==='array'?'uniform highp sampler2DArray '+name+';\nvec4 '+fn+'(vec2 st,int layer,vec2 dx,vec2 dy){return textureGrad('+name+',vec3(st,float(layer)),dx,dy);}':type==='packed'?'uniform highp sampler2D '+name+';\nvec4 '+fn+'(vec2 st,float lod){return textureLod('+name+',st,lod);}':'uniform highp sampler2D '+name+';\n'+(type==='depth'?'float':'vec3')+' '+fn+'(vec2 st){return texture('+name+',st).'+(type==='depth'?'r':'rgb')+';}').join('\n')
 }
 export const texnames=post=>resources[post?'post':'main'].map(e=>e[0])
 export function glsl(s) {
@@ -537,18 +545,23 @@ export function glsl(s) {
       .replace(/\ba\.(position|nrm|colour|tex|r0|r1|r2|tint|accent|state)\b/g,'in_$1').replace(/\bv\.clip/g,'gl_Position').replace(/\bv\./g,'io_')
 }
 export function makeShader(name,gpu,msaa=false) {
- const masked=name==='palmShadow',shadow=name==='shadow'||masked,post=name==='post',screen=post||name==='sky'
+ const cube=name==='capture',masked=name==='palmShadow',shadow=name==='shadow'||masked,post=name==='post',screen=post||name==='sky'
  const vary=masked?{mask:'vec3f'}:shadow?{}:screen?screenOut:outputs
- const vert=masked?shadowVert+'v.mask=vec3f(a.tex,0.0); if(code==34){v.mask.z=1.0;}':shadow?shadowVert:screen?screenVert:vertex
+ const vert=masked?shadowVert+'v.mask=vec3f(a.tex,0.0); if(code==34){v.mask.z=1.0;}':shadow?shadowVert:screen?screenVert:vertex+(cube&&gpu?'v.clip.y=-v.clip.y;':'')
  const lib=(name==='world'?foliageSample(gpu)+'\n':'')+utilities+(name==='sky'||name==='world'||name==='blend'?atmosphere:'')+(name==='world'?surfaceLib:name==='blend'?reflectionProbe:'')
- const frag=name==='sky'?skyFrag:post?postFrag:name==='blend'?transparentFrag:sceneFrag
+ const frag=cube?capture:name==='sky'?skyFrag:post?postFrag:name==='blend'?transparentFrag:sceneFrag
  if(gpu){
    const header='diagnostic(off, derivative_uniformity);\nstruct Global {\n'+table(fields,(k,t)=>k+':'+t+',')+'\n}\n@group(0) @binding(0) var<uniform> u: Global;\n'
    const input=screen?'':'struct Vert {\n'+table(attributes,(k,a,i)=>'@location('+i+') '+k+':'+a[0]+',')+'\n}\n'
    const output='struct Vary {\n@builtin(position) clip:vec4f,\n'+table(vary,(k,t,i)=>'@location('+i+') '+k+':'+t+',')+'\n}\n'
    const vs=header+input+output+'@vertex fn vs('+(screen?'@builtin(vertex_index) idx:u32':'a:Vert')+') -> Vary {\nvar v:Vary;'+vert+' v.clip.z=(v.clip.z+v.clip.w)*0.5;return v;\n}'
    // The last argument of textureLoad is sample 0 for MS depth and mip 0 otherwise.
-   let textures=textureHelper(true,post)
+   let textures=cube?`
+@group(1) @binding(0) var shadowSampler:sampler;
+@group(1) @binding(1) var palmAtlas:texture_2d<f32>;
+fn maskRead(st:vec2f,lod:f32) -> vec4f {return textureSampleLevel(palmAtlas,shadowSampler,st,lod);}
+${palmDecode}
+`:textureHelper(true,post)
    if(post&&msaa)textures=textures.replace('texture_depth_2d','texture_depth_multisampled_2d')
    const fs=masked?header+output+`
 @group(1) @binding(0) var shadowSampler:sampler;
@@ -568,6 +581,10 @@ uniform highp sampler2D palmAtlas;
 vec4 maskRead(vec2 st,float lod){return textureLod(palmAtlas,st,lod);}
 ${glsl(palmDecode)}
 void main(){ ${glsl(palmShadow)} }
-`:shadow?header+'void main(){}':header+vi('in')+'\nout vec4 result;\n'+textureHelper(false,post)+'\n'+glsl(lib)+'\nvec4 shade(){'+glsl(frag)+'}\nvoid main(){ result=shade(); }'
+`:shadow?header+'void main(){}':header+vi('in')+'\nout vec4 result;\n'+(cube?`
+uniform highp sampler2D palmAtlas;
+vec4 maskRead(vec2 st,float lod){return textureLod(palmAtlas,st,lod);}
+${glsl(palmDecode)}
+`:textureHelper(false,post))+'\n'+glsl(lib)+'\nvec4 shade(){'+glsl(frag)+'}\nvoid main(){ result=shade(); }'
  return {vs,fs}
 }

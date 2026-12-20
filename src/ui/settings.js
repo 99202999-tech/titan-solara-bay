@@ -72,6 +72,7 @@ function settingsBody(p,which){
     ${T('fineHair','Pier close-ups · experimental','Extra strands on classic models when detailed faces are off. Requires High or at least 1.28× model detail.')}
     ${section('Lighting and effects')}
     ${O('shadow','Dynamic shadows',[[0,'Off'],[512,'512 px'],[1024,'1024 px'],[2048,'2048 px'],[3072,'3072 px'],[4096,'4096 px']])}
+    ${O('probe','Vehicle reflections',[[0,'Sky only'],[128,'128 px'],[192,'192 px'],[256,'256 px'],[384,'384 px']],'Captures the street and traffic for bodywork, glass and mirrors while driving.')}
     ${O('reflection','Water reflections',[[0,'Environment'],[.25,'Low'],[.35,'High'],[.52,'Ultra'],[.67,'Extreme'],[1,'Cinematic']])}
     ${R('ssr','Rain reflections (SSR)',0,100,1,'%')}
     ${R('bounce','Indirect lighting',0,100,1,'%')}

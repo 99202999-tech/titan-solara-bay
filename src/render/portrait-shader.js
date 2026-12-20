@@ -197,9 +197,12 @@ const fragment=`
     rough=clamp(bump.b,0.288,0.92);
     thin=bump.a;
     ao=albedo.a;
+    base=mix(base,pow(v.paint.rgb,vec3f(2.2)),v.detail.y);
+    ao=mix(ao,v.detail.z,v.detail.y);
+    rough=mix(rough,0.61,v.detail.y);
     wrap=0.263;
     index=0.031;
-    N=reliefNormal(N,v.local,v.uv,(bump.rg*2.0-vec2f(1.0))*r.pupil.w);
+    N=reliefNormal(N,v.local,v.uv,(bump.rg*2.0-vec2f(1.0))*r.pupil.w*(1.0-v.detail.y));
   }else if(kind==3 || kind==4){
     ao=0.438;
     if(kind==3){ao=0.579-0.18*v.detail.x;}

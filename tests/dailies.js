@@ -40,7 +40,8 @@ window.dailies=async(preset,gpu,portraits=false,aa='')=>{
     sim.time=46.62
     const frame=new ShotList(sim,stage)
     if(portraits){
-      await models.portraits.prepare(frame.actors)
+      await models.prepareCast(frame.actors,stage)
+      if(cfg.detail>=1.28)for(const {style} of frame.actors)if([0,12].includes(style)&&!models.fitted.has(style))throw Error('Missing Blender costume '+style)
       if(models.portraits.problem)throw Error(models.portraits.problem)
     }
     frame.cut(line)
@@ -50,13 +51,13 @@ window.dailies=async(preset,gpu,portraits=false,aa='')=>{
     const loc=line.shot==='wheel'?'wheel':id
     if(last!==loc){
        fx.reset()
-       await s.warm(cam.eye[0],cam.eye[2])
+       await s.warm(cam.eye[0],cam.eye[2],{timeout:60000,settle:true})
        last=loc
     }
     r.frames=0
     models.draw(sim,cam,1/60)
     if(r.backend.device)await r.backend.device.queue.onSubmittedWorkDone()
-    return {scans:r.photos.loaded,samples:r.backend.msaa?4:1,targetMiB:+(r.backend.targetBytes/1048576).toFixed(2),portraits:models.portraits.queue.length,fov:cam.fov,near:cam.near,eye:cam.eye.map(v=>+v.toFixed(2)),focus:+cam.focus.toFixed(2),issues,tri:r.batch.triangles,
+    return {outfits:[...models.fitted],scans:r.photos.loaded,samples:r.backend.msaa?4:1,targetMiB:+(r.backend.targetBytes/1048576).toFixed(2),portraits:models.portraits.queue.length,fov:cam.fov,near:cam.near,eye:cam.eye.map(v=>+v.toFixed(2)),focus:+cam.focus.toFixed(2),issues,tri:r.batch.triangles,
          err:r.backend.gl?.getError(),calls:r.backend.calls,MB:+(r.backend.ram/1e6).toFixed(2)}
  }
  return r.backend.name

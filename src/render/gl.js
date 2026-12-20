@@ -153,7 +153,33 @@ export class GLBackend {
    this.targets.push(ms)
    return ms
  }
- resize(w,h,shadow,res,post,hdr=false,ms=false){
+ freeCube(){
+  if(!this.street)return
+  const gl=this.gl,{tex,depth,fb}=this.street
+  gl.deleteTexture(tex);gl.deleteRenderbuffer(depth);gl.deleteFramebuffer(fb)
+  this.street=null
+ }
+ cubeMap(size){
+  if(this.street?.size===size)return
+  this.freeCube()
+  const gl=this.gl,fb=gl.createFramebuffer(),depth=gl.createRenderbuffer(),tex=gl.createTexture(),cube=gl.TEXTURE_CUBE_MAP
+  gl.bindTexture(cube,tex)
+  gl.texStorage2D(cube,1,gl.RGBA8,size,size)
+  gl.texParameteri(cube,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  gl.texParameteri(cube,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(cube,k,gl.CLAMP_TO_EDGE)
+  gl.bindTexture(cube,null)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+  gl.bindRenderbuffer(gl.RENDERBUFFER,depth)
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,size,size)
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_CUBE_MAP_POSITIVE_X,tex,0)
+  gl.bindRenderbuffer(gl.RENDERBUFFER,null)
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Unsupported vehicle reflection format')
+  this.street={size,tex,depth,fb}
+ }
+ resize(w,h,shadow,res,post,hdr=false,ms=false,cube=0){
+  this.cubeMap(cube||1)
   this.hdr=hdr&&this.half&&post
   this.clearTargets()
   this.w=this.canvas.width=w;this.h=this.canvas.height=h
@@ -162,7 +188,7 @@ export class GLBackend {
   this.main=post?this.target(w,h):{fb:null,w,h}
   this.multisampled=ms&&post&&(this.hdr?this.msHdr:this.msColor)?this.multisample(w,h):null
   this.msaa=!!this.multisampled
-  this.targetBytes=this.targets.reduce((n,t)=>n+t.w*t.h*(t.ms?4:1)*(t.rgb?(this.hdr?12:8):4),0)
+  this.targetBytes=28*this.street.size**2+this.targets.reduce((n,t)=>n+t.w*t.h*(t.ms?4:1)*(t.rgb?(this.hdr?12:8):4),0)
  }
  bind(t){
   const gl=this.gl
@@ -222,8 +248,24 @@ export class GLBackend {
   gl.bufferSubData(gl.ARRAY_BUFFER,0,data)
   gl.enable(gl.DEPTH_TEST)
   gl.depthMask(true)
-  this.uniforms(frame.main)
   this.texture(8,this.trees.maps[0]||this.sourceTex[0]);this.texture(9,this.trees.maps[1]||this.sourceTex[0])
+  gl.activeTexture(gl.TEXTURE0+10)
+  if(frame.faces?.length){
+     const {fb,size,tex}=this.street
+     gl.bindTexture(gl.TEXTURE_CUBE_MAP,null)
+     gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+     gl.viewport(0,0,size,size)
+     gl.clearColor(0,0,0,0)
+     for(const f of frame.faces){
+       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_CUBE_MAP_POSITIVE_X+f.id,tex,0)
+       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+       this.uniforms(f.u.data)
+       this.drawPass(batch,f.flag,'capture')
+     }
+     gl.clearColor(.35,.65,.82,1)
+  }
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP,this.street.tex)
+  this.uniforms(frame.main)
   if(frame.cast){
     this.bind(this.shadow)
     this.drawPass(batch,CAST,'shadow')
@@ -261,6 +303,7 @@ export class GLBackend {
   const gl=this.gl
   for(const m of this.meshes)this.free(m)
   this.clearTargets()
+  this.freeCube()
   for(const tex of this.textures)gl.deleteTexture(tex)
   for(const p of Object.values(this.pipes))gl.deleteProgram(p)
   gl.deleteBuffer(this.instances);gl.deleteBuffer(this.constants);gl.deleteVertexArray(this.vao)

@@ -2457,16 +2457,16 @@ function carCabin(m,key) {
     const mx=s*(width+.093),my=eye-.192,mz=z-.774;
     bezel(m,mx,my,mz+.041,.196,big?.171:.116,.036,PAINT,1,.082,-s*.241);
     bezel(m,mx,my,mz+.049,.184,big?.154:.101,.03,TRIM,10,.011,-s*.241);
-    bezel(m,mx,my,mz+.055,.165,big?.133:.082,.023,0x6a8299,3,0,-s*.241);
+    bezel(m,mx,my,mz+.055,.165,big?.133:.082,.023,0x6a8299,s<0?38:39,0,-s*.241);
     ray(m,[s*width,lip,z-.706],[mx,my-.036,mz],.024,TRIM,10);
     seat(m,s>0&&(key==='cab'||key==='dune')?doorSpec(key,1).seat:[-s*x,eye-.588,z+.12],sport,classic);
   }
   // Rear-view mirror and bracket. No HUD numbers are baked into the model.
   const mx=x+.293;
-  m.box(mx,eye+.186,z-.421,.039,.079,.041,TRIM,10,.336);
-  bezel(m,mx,eye+.139,z-.395,.212,.067,.013,BLACK,10,.031,-.139);
-  bezel(m,mx,eye+.139,z-.39,.197,.053,.009,0x778698,3,0,-.139);
-  m.box(mx,eye+.104,z-.395,.042,.007,.019,TRIM,10);
+  m.box(mx,eye+.176,z-.421,.039,.099,.041,TRIM,10,.336);
+  bezel(m,mx,eye+.12,z-.395,.212,.067,.013,BLACK,10,.031,-.139);
+  bezel(m,mx,eye+.12,z-.39,.197,.053,.009,0x778698,37,0,-.139);
+  m.box(mx,eye+.085,z-.395,.042,.007,.019,TRIM,10);
 }
 
 function motoCabin(m) {

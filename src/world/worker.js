@@ -46,7 +46,7 @@ self.onmessage=async({data})=>{
    const {style,fine,key}=data
    try{
      const {perform}=await moduleAt('./performers.js')
-     const parts=perform(style,fine)
+     const parts=perform(style,fine,data.fitting)
      self.postMessage({type:'cast',key,parts},parts.flatMap(p=>buffers(p.mesh)))
    }catch{self.postMessage({type:'cast',key,parts:null})}
    return

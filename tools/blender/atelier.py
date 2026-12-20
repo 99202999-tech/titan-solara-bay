@@ -171,7 +171,7 @@ class Part:
             mod.thresh=.001
         return obj
 
-def export(filename,objects,blend=False):
+def export(filename,objects,blend=False,uv=False):
     for ob in bpy.context.selected_objects:ob.select_set(False)
     for obj in objects:obj.select_set(True)
     dest=ROOT/'public'/'models'/filename
@@ -183,7 +183,7 @@ def export(filename,objects,blend=False):
     bpy.ops.export_scene.gltf(
        filepath=str(dest),export_format='GLB',use_selection=True,
        export_apply=True,export_yup=True,export_materials='EXPORT',
-       export_animations=False,export_texcoords=False,export_normals=True,
+       export_animations=False,export_texcoords=uv,export_normals=True,
        export_vertex_color='ACTIVE',export_cameras=False,export_lights=False,
        export_extras=False,export_skins=False,export_morph=False)
     print(f'TITAN export • {len(objects)} parts • {dest} • {dest.stat().st_size} bytes')

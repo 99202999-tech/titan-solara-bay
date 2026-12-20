@@ -17,6 +17,7 @@ for(const gpu of (process.argv[2]?[process.argv[2]==='gpu']:[true,false])){
        assert.equal(sample.samples,sample.aa.startsWith('MSAA')?4:1)
        assert.equal(sample.layerCount,sample.samples===4?13:0)
        assert.equal(sample.canopy,sample.samples===4?1024:512)
+       assert.equal(sample.probe,sample.aa==='Off'?1:sample.hdr?192:128)
        assert.ok(!sample.glError&&!sample.treeError)
        assert.deepEqual(sample.photos,[])
     }

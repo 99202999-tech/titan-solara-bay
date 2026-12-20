@@ -16,3 +16,7 @@ __pycache__/
 /tools/characters/out/
 /tools/characters/refs/
 /tools/characters/public/
+/tools/characters/studio/public/
+/tools/characters/studio/*/*.png
+/tools/characters/studio/*/*.bin
+*.blend1

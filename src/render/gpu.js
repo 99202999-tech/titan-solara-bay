@@ -22,9 +22,9 @@ export class GPUBackend {
   const constants=this.constantLayout=d.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{type:'uniform'}}]})
   const makeLayout=(types,multi=false)=>d.createBindGroupLayout({entries:[
    {binding:0,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}},
-   ...types.map((sampleType,i)=>({binding:i+1,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:sampleType==='array'?'float':sampleType,viewDimension:sampleType==='array'?'2d-array':'2d',multisampled:multi&&sampleType==='depth'}}))
+   ...types.map((sampleType,i)=>({binding:i+1,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:sampleType==='array'||sampleType==='cube'?'float':sampleType,viewDimension:sampleType==='array'?'2d-array':sampleType==='cube'?'cube':'2d',multisampled:multi&&sampleType==='depth'}}))
   ]})
-  const resources=this.resourceLayout=makeLayout(['float','float','depth','float','float','float','array','array','float','float'])
+  const resources=this.resourceLayout=makeLayout(['float','float','depth','float','float','float','array','array','float','float','cube'])
   this.palmLayout=makeLayout(['float'])
   const postTextures=this.postLayout=makeLayout(['float','depth'])
   this.msPostLayout=makeLayout(['float','depth'],true)
@@ -33,7 +33,7 @@ export class GPUBackend {
     const bind=d.createBindGroup({layout:constants,entries:[{binding:0,resource:{buffer}}]})
     return {buffer,bind}
   }
-  this.normal=alloc();this.flipped=alloc()
+  this.normal=alloc();this.flipped=alloc();this.cubeConstants=Array.from({length:6},alloc)
   this.bc=d.features.has('texture-compression-bc')
   this.noise=this.upload(sources[0]);this.art=this.upload(sources[1],this.bc)
   const vAttr=Object.values(attributes).map(([,offset,format],shaderLocation)=>({shaderLocation,offset,format}))
@@ -48,7 +48,7 @@ export class GPUBackend {
   await Promise.all(programs.map(async name=>{
     const shader=makeShader(name,true)
     const masked=name==='palmShadow',shadow=name==='shadow'||masked,post=name==='post',screen=post||name==='sky'
-    const layout=d.createPipelineLayout({bindGroupLayouts:masked?[constants,this.palmLayout]:shadow?[constants]:[constants,post?postTextures:resources]})
+    const layout=d.createPipelineLayout({bindGroupLayouts:masked||name==='capture'?[constants,this.palmLayout]:shadow?[constants]:[constants,post?postTextures:resources]})
     const descriptor={
       label:name,layout,
       vertex:{module:d.createShaderModule({code:shader.vs}),entryPoint:'vs',buffers:screen?[]:layouts},
@@ -57,7 +57,7 @@ export class GPUBackend {
     if(!post)descriptor.depthStencil={format:'depth24plus',depthWriteEnabled:name!=='blend'&&name!=='sky',depthCompare:'less-equal'}
     if(masked)descriptor.fragment={module:d.createShaderModule({code:shader.fs}),entryPoint:'fs',targets:[]}
     if(!shadow){
-      const target={format:this.format}
+      const target={format:name==='capture'?'rgba8unorm':this.format}
       if(name==='blend')target.blend={
         color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},
         alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}
@@ -66,7 +66,7 @@ export class GPUBackend {
     }
     this.descriptors[name]=descriptor
     this.pipes[name]=await d.createRenderPipelineAsync(descriptor)
-    if(!shadow&&!post){
+    if(!shadow&&!post&&name!=='capture'){
       descriptor.fragment.targets[0].format='rgba16float'
       this.hdrPipes[name]=await d.createRenderPipelineAsync(descriptor)
     }
@@ -143,7 +143,19 @@ export class GPUBackend {
   const format=this.hdr?'rgba16float':this.format
   return {rgb:color?alloc(format):null,depth:alloc('depth24plus',ms?4:1),multi:ms?alloc(format,4,true):null}
  }
- resize(w,h,shadow,res,post,hdr=false,ms=false){
+ cubeMap(n){
+   if(this.street?.size===n)return
+   this.street?.color.destroy()
+   this.street?.depth.destroy()
+   const d=this.device
+   const color=d.createTexture({label:'Vehicle environment',size:[n,n,6],format:'rgba8unorm',
+     usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING})
+   const depth=d.createTexture({size:[n,n],format:'depth24plus',usage:GPUTextureUsage.RENDER_ATTACHMENT})
+   const views=Array.from({length:6},(_,i)=>color.createView({dimension:'2d',baseArrayLayer:i,arrayLayerCount:1}))
+   this.street={color,depth,size:n,map:color.createView({dimension:'cube'}),views,target:{depth:depth.createView(),cube:true}}
+ }
+ resize(w,h,shadow,res,post,hdr=false,ms=false,cube=0){
+  this.cubeMap(cube||1)
   this.hdr=hdr&&post
   this.msaa=ms&&post
   if(this.msaa)this.ensureMS()
@@ -153,7 +165,7 @@ export class GPUBackend {
   this.shadow=this.target(shadow||1,shadow||1,false)
   this.reflection=this.target(Math.max(1,Math.floor(w*res)),Math.max(1,Math.floor(h*res)))
   this.main=this.target(w,h,post,this.msaa)
-  this.targetBytes=this.targets.reduce((n,t)=>n+t.width*t.height*t.sampleCount*(t.format==='rgba16float'?8:4),0)
+  this.targetBytes=28*this.street.size**2+this.targets.reduce((n,t)=>n+t.width*t.height*t.sampleCount*(t.format==='rgba16float'?8:4),0)
   this.refreshBindings()
  }
  setMaterial(i,levels){
@@ -168,7 +180,7 @@ export class GPUBackend {
   maps.push(...this.photos.arrays.map(a=>a.view))
   const palm=this.trees.maps[0]?.createView()||shared[0]
   this.alphaGroup=group(this.palmLayout,[palm])
-  maps.push(palm,this.trees.maps[1]?.createView()||shared[0])
+  maps.push(palm,this.trees.maps[1]?.createView()||shared[0],this.street.map)
   this.worldGroup=group(this.resourceLayout,[...shared,this.reflection.rgb,...maps])
   this.mirrorGroup=group(this.resourceLayout,[...shared,shared[0],...maps])
   this.postGroup=this.main.rgb?group(this.msaa?this.msPostLayout:this.postLayout,[this.main.rgb,this.main.depth]):null
@@ -176,7 +188,7 @@ export class GPUBackend {
  start(encoder,t,output){
   const desc={colorAttachments:[]}
   if(output)desc.colorAttachments.push({view:t?.multi||output,resolveTarget:t?.multi?output:undefined,
-    loadOp:'clear',storeOp:t?.multi?'discard':'store',clearValue:{r:0.35,g:0.65,b:0.82,a:1}})
+    loadOp:'clear',storeOp:t?.multi?'discard':'store',clearValue:t?.cube?{r:0,g:0,b:0,a:0}:{r:0.35,g:0.65,b:0.82,a:1}})
   if(t?.depth)desc.depthStencilAttachment={view:t.depth,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}
   this.timer.pass(desc,!t||t===this.main&&!this.postGroup)
   this.isMulti=!!t?.multi
@@ -221,6 +233,15 @@ export class GPUBackend {
   d.queue.writeBuffer(this.instances,0,data)
   d.queue.writeBuffer(this.normal.buffer,0,frame.main)
   const encoder=d.createCommandEncoder()
+  for(const f of frame.faces||[]){
+    const binding=this.cubeConstants[f.id]
+    d.queue.writeBuffer(binding.buffer,0,f.u.data)
+    const p=this.start(encoder,this.street.target,this.street.views[f.id])
+    p.setBindGroup(0,binding.bind)
+    p.setBindGroup(1,this.alphaGroup)
+    this.drawPass(p,batch,f.flag,'capture')
+    p.end()
+  }
   if(frame.cast){
     const p=this.start(encoder,this.shadow)
     p.setBindGroup(0,this.normal.bind)
@@ -256,6 +277,7 @@ export class GPUBackend {
  dispose(){
    for(const m of this.meshes)this.free(m)
    for(const t of this.targets)t.destroy()
+   this.street?.color.destroy();this.street?.depth.destroy()
    this.context.unconfigure()
    this.device.destroy()
  }

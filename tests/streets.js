@@ -18,7 +18,9 @@ window.initStreet=async(gpu,preset)=>{
  const s=new Stream(r)
  await s.boot()
  const models=new Models(r,s)
- await Promise.all([...models.props.pending.values()])
+ if(cfg.detail>1.08)models.props.request('vista')
+ await Promise.all([models.palmLoad,...models.props.pending.values()])
+ if(!models.palms)throw Error('Missing palm family')
  if(cfg.detail>=1&&!models.props.loaded.has("comet-v1"))throw Error("C12 high detail model unavailable")
  const v={...start,y:5.09,key:'comet',paint:0xff3120}
  const sim={time:127,weather:{hour:17.52,rain:0,cloud:.1},vehicle:v,player:{style:0,dir:start.dir},vehicles:[v],people:[]}
@@ -26,13 +28,16 @@ window.initStreet=async(gpu,preset)=>{
    sim.vehicles.push({...p,y:p.key==='jet'?0:s.terrain.ground(p.x,p.z,10)})
  }
  for(let i=0;i<18;i++)sim.people.push({x:206+i*4.77,z:i%2?705.6:735,y:i%2?5.21:5.12,action:'walk',dir:i%3?Math.PI*.5:-Math.PI*.5,phase:i,style:5+i%9,speed:1.55})
- const initial=performance.now()
+ const initial=performance.now(),defaultProbe=cfg.probe
  document.getElementById('home').hidden=true
- window.show=async({x=start.x,z=start.z,angle=-90,h=17.52,alt=0,rain=0,fov=64,key='comet',fp=false,back=6.9,lucero,ride=false,angleAt=0}={})=>{
+ window.show=async({x=start.x,z=start.z,angle=-90,h=17.52,alt=0,rain=0,fov=64,key='comet',fp=false,patrol=0,probe,back=6.9,lucero,ride=false,angleAt=0}={})=>{
+   cfg.probe=probe??defaultProbe
+   sim.vehicles=sim.vehicles.filter(car=>!car.staged)
    sim.weather={hour:h,rain,cloud:.04+rain*.7,mist:0}
    const y=alt||s.terrain.ground(x,z,s.roads.nearest(x,z,16)?.y??10)
    const d=angle*Math.PI/180
    Object.assign(v,{x,y,z,dir:d,key,light:h>18||h<6})
+   if(patrol)sim.vehicles.push({staged:true,x:x-Math.sin(d)*patrol,y,z:z+Math.cos(d)*patrol,dir:d,key:'patrol',paint:0x234576})
    let cam={first:fp,fov,eye:[x-Math.sin(d)*back,y+2.69,z+Math.cos(d)*back],target:[x+Math.sin(d)*4,y+1,z-Math.cos(d)*4]}
    if(fp)cam={first:true,fov:66,near:.045,eye:[x+.055,y+1.009,z+.395],target:[x-8,y+.41,z+.395]}
    sim.ride=null
@@ -52,12 +57,12 @@ window.initStreet=async(gpu,preset)=>{
       }else cam={eye:lucero,target:[-360,29,899],fov,near:.06}
       x=-360;z=899
    }
-   await s.warm(x,z)
+   await s.warm(x,z,{timeout:60000,settle:true})
    r.frames=0
    const before=performance.now()
    models.draw(sim,cam,0)
    if(r.backend.device)await r.backend.device.queue.onSubmittedWorkDone()
-   return {chunks:s.active,decor:models.used,culled:s.occluded,backend:r.backend.name,warning:r.warning,issues,glError:r.backend.gl?.getError(),calls:r.backend.calls,tri:r.batch.triangles,buffers:r.backend.ram/1e6,submit:performance.now()-before}
+   return {sides:r.probe.faces.length,chunks:s.active,decor:models.used,culled:s.occluded,backend:r.backend.name,warning:r.warning,issues,glError:r.backend.gl?.getError(),calls:r.backend.calls,tri:r.batch.triangles,buffers:r.backend.ram/1e6,submit:performance.now()-before}
  }
  window.world={r,s,models,sim}
  return {base:s.base.size,baseMB:s.bytes/1e6,rendererMS:rendererTime-startAt,creationMS:initial-rendererTime}

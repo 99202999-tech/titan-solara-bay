@@ -52,7 +52,9 @@ function inspect(source, label, view=null) {
       assert.ok(!blocked(view.origin,dir,a,u,v),label+' blocked windscreen at '+dir)
     assert.ok(area2>1e-8, label+' degenerate triangle '+i/3)
   }
-  assert.ok([...slots].every(id=>id<=15),label+' material slot')
+  const mirrors=view?.mirrors?[37,38,39]:[]
+  assert.ok([...slots].every(id=>id<=15||mirrors.includes(id)),label+' material slot')
+  for(const id of mirrors)assert.ok(slots.has(id),label+' missing mirror '+id)
   return {triangles:indices.length/3,slots,lowest:Math.min(...points.map(p=>p[1]))}
 }
 
@@ -227,7 +229,7 @@ for (const [key,v] of Object.entries(VEHICLES)) {
         speedNeedle(needle)
         m.add(needle,pos)
       }
-    },key+' cockpit',{origin:v.driver,rays})
+    },key+' cockpit',{origin:v.driver,rays,mirrors:v.kind==='car'||v.kind==='truck'})
     assert.ok(inside.slots.has(4),key+' illuminated instruments')
 
     const controls=inspect(m=>steering(m,key),key+' controls')

@@ -1,12 +1,12 @@
 import {clamp} from './math.js'
 export const PRESETS={
- Potato: {scale:60,dynamic:true,goal:30,limit:60,draw:650,detail:.5,traffic:9,people:10,shadow:0,reflection:0,ao:0,bloom:0,aa:'Off',blur:0,particles:18,textures:0,scans:0,relief:0,clouds:0,ssr:0,shafts:0,dof:0,hdr:false,bounce:0},
- Low: {scale:85,dynamic:true,goal:30,limit:60,draw:1000,detail:.68,traffic:16,people:18,shadow:0,reflection:0,ao:0,bloom:0,aa:'Off',blur:0,particles:40,textures:512,scans:0,relief:30,clouds:1,ssr:0,shafts:0,dof:0,hdr:false,bounce:35},
- Medium: {scale:100,dynamic:true,goal:45,limit:60,draw:1500,detail:1,traffic:30,people:32,shadow:1024,reflection:0,ao:0,bloom:20,aa:'FXAA',blur:0,particles:75,textures:1024,scans:512,relief:56,clouds:1,ssr:0,shafts:0,dof:0,hdr:false,bounce:54},
- High: {scale:100,dynamic:true,goal:60,limit:120,draw:2100,detail:1.28,traffic:52,people:56,shadow:2048,reflection:.35,ao:46,bloom:43,aa:'FXAA',blur:7,particles:100,textures:2048,scans:1024,relief:84,clouds:2,ssr:0,shafts:27,dof:0,hdr:true,bounce:72},
- Ultra: {scale:100,dynamic:true,goal:60,limit:144,draw:2850,detail:1.56,traffic:72,people:80,shadow:3072,reflection:.52,ao:62,bloom:50,aa:'FXAA',blur:10,particles:125,textures:2048,scans:1024,relief:100,clouds:2,ssr:40,shafts:44,dof:0,hdr:true,bounce:85},
- Extreme: {scale:100,dynamic:true,goal:60,limit:144,draw:3300,detail:1.82,traffic:92,people:108,shadow:4096,reflection:.67,ao:72,bloom:56,aa:'MSAA',blur:13,particles:165,textures:4096,scans:2048,relief:113,clouds:3,ssr:67,shafts:58,dof:9,hdr:true,bounce:95},
- Cinematic: {scale:100,dynamic:false,goal:30,limit:60,draw:3600,detail:2,traffic:104,people:128,shadow:4096,reflection:1,ao:79,bloom:62,aa:'MSAA+FXAA',blur:15,particles:200,textures:4096,scans:2048,relief:124,clouds:3,ssr:85,shafts:72,dof:28,hdr:true,bounce:100}
+ Potato: {scale:60,dynamic:true,goal:30,limit:60,draw:650,detail:.5,traffic:9,people:10,shadow:0,reflection:0,probe:0,ao:0,bloom:0,aa:'Off',blur:0,particles:18,textures:0,scans:0,relief:0,clouds:0,ssr:0,shafts:0,dof:0,hdr:false,bounce:0},
+ Low: {scale:85,dynamic:true,goal:30,limit:60,draw:1000,detail:.68,traffic:16,people:18,shadow:0,reflection:0,probe:0,ao:0,bloom:0,aa:'Off',blur:0,particles:40,textures:512,scans:0,relief:30,clouds:1,ssr:0,shafts:0,dof:0,hdr:false,bounce:35},
+ Medium: {scale:100,dynamic:true,goal:45,limit:60,draw:1500,detail:1,traffic:30,people:32,shadow:1024,reflection:0,probe:0,ao:0,bloom:20,aa:'FXAA',blur:0,particles:75,textures:1024,scans:512,relief:56,clouds:1,ssr:0,shafts:0,dof:0,hdr:false,bounce:54},
+ High: {scale:100,dynamic:true,goal:60,limit:120,draw:2100,detail:1.28,traffic:52,people:56,shadow:2048,reflection:.35,probe:128,ao:46,bloom:43,aa:'FXAA',blur:7,particles:100,textures:2048,scans:1024,relief:84,clouds:2,ssr:0,shafts:27,dof:0,hdr:true,bounce:72},
+ Ultra: {scale:100,dynamic:true,goal:60,limit:144,draw:2850,detail:1.56,traffic:72,people:80,shadow:3072,reflection:.52,probe:192,ao:62,bloom:50,aa:'FXAA',blur:10,particles:125,textures:2048,scans:1024,relief:100,clouds:2,ssr:40,shafts:44,dof:0,hdr:true,bounce:85},
+ Extreme: {scale:100,dynamic:true,goal:60,limit:144,draw:3300,detail:1.82,traffic:92,people:108,shadow:4096,reflection:.67,probe:256,ao:72,bloom:56,aa:'MSAA',blur:13,particles:165,textures:4096,scans:2048,relief:113,clouds:3,ssr:67,shafts:58,dof:9,hdr:true,bounce:95},
+ Cinematic: {scale:100,dynamic:false,goal:30,limit:60,draw:3600,detail:2,traffic:104,people:128,shadow:4096,reflection:1,probe:384,ao:79,bloom:62,aa:'MSAA+FXAA',blur:15,particles:200,textures:4096,scans:2048,relief:124,clouds:3,ssr:85,shafts:72,dof:28,hdr:true,bounce:100}
 }
 
 export const wantsMSAA=aa=>aa==='MSAA'||aa==='MSAA+FXAA'
@@ -94,6 +94,7 @@ export function preferences(hw,defaultsOnly=false){
 
  try{
   const c=!defaultsOnly&&JSON.parse(localStorage.getItem(configKey))
+  if(c&&!Object.hasOwn(c,'probe')&&PRESETS[c.preset])initial.probe=PRESETS[c.preset].probe
   if(c&&typeof c==='object')for(const [k,v] of Object.entries(initial)){
     if(typeof c[k]!==typeof v)continue
     if(k==='subtitleLanguage'){

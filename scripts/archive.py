@@ -13,12 +13,13 @@ roots=('public/','docs/','src/','scripts/','tools/','tests/')
 def include(path):
     if path in allowed: return True
     if not path.startswith(roots): return False
-    return not any(x.startswith('.') or x=='__pycache__' for x in path.split('/')) and P(path).suffix in {'.png','.webp','.jpg','.glb','.bin','.cs','.jslib','.shader','.md','.html','.css','.js','.mjs','.ogg','.svg','.py','.cpp','.h','.txt','.json','.sh'}
+    return not any(x.startswith('.') or x=='__pycache__' for x in path.split('/')) and P(path).suffix in {'.png','.webp','.jpg','.glb','.blend','.bin','.cs','.jslib','.shader','.md','.html','.css','.js','.mjs','.ogg','.svg','.py','.cpp','.h','.txt','.json','.sh'}
 # Keep immutable large assets at the front. Edits to dialogue or a screenshot
 # should never require re-uploading the Unity player and the whole soundtrack.
-stored={'.webp','.ogg','.png','.jpg','.bin'}
+stored={'.blend','.webp','.ogg','.png','.jpg','.bin'}
 def order(path):
-    if path.startswith(('public/models/lucero.', 'public/models/comet-', 'public/models/park-', 'public/models/vista', 'public/models/palms-', 'public/models/boardwalk', 'public/models/carousel')): return 5,'('+path
+    if path.startswith('tools/') and path.endswith('.blend'):return 5,'$'+path
+    if path.startswith(('public/models/lucero.', 'public/models/comet-', 'public/models/park-', 'public/models/vista', 'public/models/palms', 'public/models/boardwalk', 'public/models/carousel')): return 5,'('+path
     if path.startswith('public/surfaces/photo/'): return 5,'!'+path
 
     if path.startswith(('public/surfaces/palm-', 'public/vehicles/')): return 5,'#'+path

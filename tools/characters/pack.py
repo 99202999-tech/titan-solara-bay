@@ -39,7 +39,8 @@ def chunk(v,idx):
     return header+vertices+bytes((-len(vertices))%4)+diffs.tobytes()
 def pack(style='12',stage=None):
     stage=Path(stage) if stage else root/'out'
-    dst=root/'public'/'cast'/style
+    base=root/'studio' if os.environ.get('STUDIO')=='1' else root
+    dst=base/'public'/'cast'/style
     dst.mkdir(exist_ok=True,parents=True)
     v,idx=read(stage/'head.bin')
     src=chunk(v,idx)

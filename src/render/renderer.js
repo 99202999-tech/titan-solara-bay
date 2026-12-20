@@ -1,4 +1,5 @@
 import {mat4,vec3} from 'gl-matrix'
+import {LocalProbe,probeSize} from './probe.js'
 import {Batch} from './batch.js'
 import {Mesh} from '../core/mesh.js'
 import {DEG,clamp} from '../core/math.js'
@@ -64,6 +65,7 @@ export class Renderer {
    this.surfaces.update(cfg.textures||0)
    this.auto=new AutoScale(cfg,hw)
    this.u=uniforms();this.v=uniforms()
+   this.probe=new LocalProbe(uniforms)
    this.view=mat4.create();this.proj=mat4.create()
    this.shadowView=mat4.create();this.shadowProjection=mat4.create()
    this.screen=new Float32Array(4)
@@ -83,10 +85,11 @@ export class Renderer {
    const w=Math.max(4,Math.round(ww*scale/2)*2),h=Math.max(4,Math.round(hh*scale/2)*2)
    const ms=wantsMSAA(cfg.aa)
    const post=Boolean(ms||cfg.hdr||cfg.ssr||cfg.dof||cfg.shafts||wantsFXAA(cfg.aa)||cfg.ao||cfg.bloom||cfg.blur||cfg.brightness!==100||cfg.contrast!==104||cfg.saturation!==106||cfg.vignette!==15)
-   const key=[w,h,cfg.shadow,cfg.reflection,post,cfg.hdr,ms,ww,hh].join()
+   const cube=probeSize(cfg.probe)
+   const key=[w,h,cube,cfg.shadow,cfg.reflection,post,cfg.hdr,ms,ww,hh].join()
    if(this.sizeKey===key&&!force)return
    this.sizeKey=key;this.width=ww;this.height=hh;this.w=w;this.h=h;this.post=post
-   this.backend.resize(w,h,cfg.shadow,cfg.reflection,post,cfg.hdr,ms)
+   this.backend.resize(w,h,cfg.shadow,cfg.reflection,post,cfg.hdr,ms,cube)
  }
  model(fn){
    const m=new Mesh()
@@ -178,6 +181,7 @@ export class Renderer {
       }
    }
    u.misc[2]=cam.focus||Math.max(7,vec3.distance(cam.eye,cam.target)+2);u.misc[3]=cfg.preset==='Potato'?1:0
+   this.probe.begin(u,cam.film?null:lights.probe,probeSize(cfg.probe),cam.first,this.frames===0)
    v.data.set(u.data);v.params[3]=-1;v.eye[1]=-v.eye[1];v.view[3]=0
    this.batch.begin()
    return this.batch
@@ -185,7 +189,7 @@ export class Renderer {
  end(){
    const b=this.backend
    b.timer.start(this.cfg.meter===2||this.measuring)
-   b.render(this.batch,{cast:!!this.cfg.shadow,main:this.u.data,mirror:this.mirror?this.v.data:null})
+   b.render(this.batch,{faces:this.probe.faces,cast:!!this.cfg.shadow,main:this.u.data,mirror:this.mirror?this.v.data:null})
    b.timer.finish()
    this.frames++
  }

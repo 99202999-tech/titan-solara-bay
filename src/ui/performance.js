@@ -90,7 +90,7 @@ export class Run {
    this.sim=new Simulation(app.stream,app.cfg,fresh('sandbox'))
    this.sim.rules.freeze=true;this.sim.rules.police=false
    this.n=-1;this.rows=[];this.all=[];this.details=[];this.settings={}
-   for(const option of ['preset','scale','goal','dynamic','limit','draw','detail','shadow','reflection','ao','bloom','aa','blur','particles','traffic','people','textures','scans','portraits','fineHair','relief','clouds','ssr','shafts','dof','hdr','bounce'])this.settings[option]=app.cfg[option]
+   for(const option of ['preset','scale','goal','dynamic','limit','draw','detail','shadow','reflection','probe','ao','bloom','aa','blur','particles','traffic','people','textures','scans','portraits','fineHair','relief','clouds','ssr','shafts','dof','hdr','bounce'])this.settings[option]=app.cfg[option]
    this.duration=8
    this.priming=1.4
    this.advance(app)

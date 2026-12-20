@@ -1,3 +1,4 @@
+import {loadPalms} from '../assets/palm-pack.js'
 import {drawLucero} from './lucero.js'
 import {omega} from '../game/lucero.js'
 import {drawFacades} from './facades.js'
@@ -28,6 +29,9 @@ export class Models {
    this.r=renderer;this.world=stream;this.cache=new Map();this.rigs=new Map()
    this.temp=transform();this.child=transform();this.shades=new Map();this.personTmp={}
    this.used=0;this.props=new Props(this);this.portraits=new Portraits(this);this.stones=new WeakMap()
+   this.tailoring=new Map();this.fitted=new Set()
+   this.palms=null
+   this.palmLoad=loadPalms(this.props.abort.signal).then(p=>this.palms=p)
    primeComet(this)
  }
  get(id,make){
@@ -62,6 +66,7 @@ export class Models {
  attachRig(style,fine,parts){
    const key=fine==='tailored'?'cast:'+style:fine?'pier:'+style:style*4-1
    if(this.rigs.has(key))return
+   if(parts[0]?.fitted)this.fitted.add(style)
    if(fine===true){
      const original=this.rigs.get(style*4-1)
      const head=parts.find(p=>p.id==='head')
@@ -72,18 +77,29 @@ export class Models {
  prepareCast(actors,stage){
    const detailed=this.portraits.prepare(actors)
    if(!this.world.audition||this.r.cfg.detail<1.28)return detailed
+   const jobs=[detailed]
    for(const actor of actors){
       const style=actor.style
       const premium=castEnabled(this.r.cfg)&&[0,12].includes(style)
       const variations=premium?['tailored']:wantsStrands(this.r.cfg,actor,{film:{stage,shot:'close'}})?[false,true]:[false]
       for(const fine of variations){
          const key=fine==='tailored'?'cast:'+style:fine?'pier:'+style:style*4-1
-         if(!this.rigs.has(key))this.world.audition(style,fine,key,parts=>{
-            if(parts)this.attachRig(style,fine,parts)
-         })
+         if(this.rigs.has(key))continue
+         if(!this.tailoring.has(key)){
+            const stream=fine==='tailored'?this.props.file('./wardrobe/'+style+'.bin').catch(()=>null):Promise.resolve(null)
+            const job=stream.then(fitting=>{
+              if(this.props.abort.signal.aborted)return
+              return new Promise(resolve=>this.world.audition(style,fine,key,parts=>{
+                if(parts&&!this.props.abort.signal.aborted)this.attachRig(style,fine,parts)
+                resolve()
+              },fitting))
+            }).finally(()=>this.tailoring.delete(key))
+            this.tailoring.set(key,job)
+         }
+         jobs.push(this.tailoring.get(key))
       }
    }
-   return detailed
+   return Promise.all(jobs)
  }
  person(actor,priority=false,base=null){
    const {x,y,z,dir,action,phase,speed,style=0}=actor
@@ -120,6 +136,14 @@ export class Models {
    const spec=VEHICLES[key];if(!spec)return
    const d=Math.hypot(x-cam.eye[0],y-cam.eye[1],z-cam.eye[2])
    const threshold=cfg.detail*230+80
+   if(!priority&&r.probe?.active){
+      const reflect=r.probe.visible(x,y+.9,z,spec.length)
+      if(reflect){
+        const cheap=this.get('car'+key+'2:0:0',m=>vehicle(m,key,2))
+        transform(x,y+(car.bounce||0),z,car.pitch||0,-dir,car.roll||0,1,1,1,this.temp)
+        b.instance(cheap,this.temp,reflect,paint,accent,clamp(damage)*.89,car.brake?1:0,1,turn)
+      }
+   }
    if(!priority&&(d>threshold||!r.visible(x,y+.9,z,spec.length)||this.world.horizon.covered(x,y,z,spec.length*.5,spec.height)))return
    const lod=priority||d<14*cfg.detail?0:d<70*cfg.detail?1:2
    const root=car.model??(car.model=transform())
@@ -238,6 +262,13 @@ export class Models {
        const main=tile.flags&MAIN&&r.visible(x,y+rad*.47,z,rad)
        const cast=(tile.flags&CAST)&&Math.abs(shadow[0]-x)<r.shadowRange*1.3+rad&&Math.abs(shadow[2]-z)<r.shadowRange*1.3+rad
        const mirror=(tile.flags&MIRROR)&&d<470&&r.visible(x,-y-rad*.45,z,rad)
+       if(tile.flags>15&&d<169&&!o.understory&&rad>1.3){
+          const probe=r.probe.visible(x,y+rad*.47,z,rad)
+          if(probe){
+            const proxy=(plants&&this.palms?.model(this,key,2,o.variant||0))||this.get('reflection.'+key,m=>plants?plant(m,key,2,0,false):landmark(m,key,1))
+            b.place(proxy,x,y,z,rot,scale,probe,o.color)
+          }
+       }
        if(!main&&!cast&&!mirror)continue
        if(!cast&&!mirror&&s.horizon.covered(x,y,z,Math.max(1,rad*.32),rad*1.14)){s.occluded++;continue}
        const flags=(main?MAIN:0)|(cast?CAST:0)|(mirror?MIRROR:0)
@@ -254,7 +285,7 @@ export class Models {
        const variant=plants?(o.variant||0):0
        const arid=key==='rock'&&x>1200&&z<-600
        const id=(plants?'tree':'decor')+key+lod+(plants?variant:'')+(arid?'sand':'')
-       const model=this.get(id,m=>plants?plant(m,key,lod,variant,arid):landmark(m,key,lod))
+       const model=(plants&&this.palms?.model(this,key,lod,variant))||this.get(id,m=>plants?plant(m,key,lod,variant,arid):landmark(m,key,lod))
        if(plants&&key==='rock'){
           let matrix=this.stones.get(o)
           if(!matrix){matrix=outcrop(o,s.terrain);this.stones.set(o,matrix)}
@@ -295,7 +326,8 @@ export class Models {
  draw(sim,cam,dt){
    const r=this.r
    const v=sim.vehicle
-   const lights=v?{pos:[v.x,v.y+.36,v.z,v.light?1:0],axis:[Math.sin(v.dir),-Math.cos(v.dir),v.brake?1:0,0],damage:sim.impact||0}:{damage:sim.impact||0}
+   const probe=v&&['car','truck','moto'].includes(VEHICLES[v.key]?.kind)?v:null
+   const lights=v?{probe,pos:[v.x,v.y+.36,v.z,v.light?1:0],axis:[Math.sin(v.dir),-Math.cos(v.dir),v.brake?1:0,0],damage:sim.impact||0}:{damage:sim.impact||0}
    r.begin(cam,sim.weather,sim.time,dt,lights)
    this.world.draw(dt)
    this.station=sim.save?.radio??-1

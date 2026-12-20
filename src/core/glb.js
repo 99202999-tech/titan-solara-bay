@@ -41,6 +41,8 @@ export function readGLB(data){
       const a=p.attributes
       const pos=attribute(a.POSITION,3,3),norm=attribute(a.NORMAL,3,3)
       const idx=attribute(p.indices,1,1),col=a.COLOR_0==null?null:attribute(a.COLOR_0,3,4)
+      const uv=a.TEXCOORD_0==null?null:attribute(a.TEXCOORD_0,2,2)
+      need(!uv||uv.count===pos.count,'texture coordinates')
       need(pos.count===norm.count&&(!col||col.count===pos.count)&&idx.count%3===0,'vertex count')
       const material=doc.materials?.[p.material]
       const match=/^T(\d\d)-([a-f0-9]{6})/i.exec(material?.name||'')
@@ -58,7 +60,9 @@ export function readGLB(data){
         const ao=col?.size===4?clamp(col.values[at+3]*col.scale,.09,1):1
         const mag=Math.hypot(n[k],n[k+1],n[k+2])
         need(Number.isFinite(xyz[k]+xyz[k+1]+xyz[k+2]+mag)&&mag>.0001,'non-finite vertex or normal')
-        chunk.vert(xyz[k],xyz[k+1],xyz[k+2],n[k]/mag,n[k+1]/mag,n[k+2]/mag,rgb,shader,0,0,ao)
+        const s=uv?uv.values[2*j]*uv.scale:0,t=uv?uv.values[2*j+1]*uv.scale:0
+        need(Number.isFinite(s+t),'invalid UV')
+        chunk.vert(xyz[k],xyz[k+1],xyz[k+2],n[k]/mag,n[k+1]/mag,n[k+2]/mag,rgb,shader,s,t,ao)
       }
       const tri=idx.values
       for(let k=0;k<idx.count;k+=3){
