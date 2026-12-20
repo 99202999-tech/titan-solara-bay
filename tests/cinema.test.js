@@ -113,7 +113,9 @@ test('Existing v3 trips preserve their destination when new scenes are inserted'
   }
 })
 test('Local Blender files keep all required separately animated parts',()=>{
- const models={stage:['stage','stageDistant','stageYoke','stageSpot','stageKeys','stageGuitar'],horizonte:['recorder','mic','vu','spool'],radio:['radio','radioDial','radioNeedle','cassette','cassetteSpool'],
+ const models={studio:['studio','studioBin','studioBoom','studioBulletin','studioChannel','studioCovers','studioHour','studioLibrary',
+     'studioLounge','studioMinute','studioMixer','studioMonitor','studioNeedle','studioPendant','studioPlayer','studioRecord','studioShade','studioTools'],
+   stage:['stage','stageDistant','stageYoke','stageSpot','stageKeys','stageGuitar'],horizonte:['recorder','mic','vu','spool'],radio:['radio','radioDial','radioNeedle','cassette','cassetteSpool'],
    rescue:['bollard','divemask','lantern','lifering'],camera:['camera','flash','roll','lens'],arcade:['arcade','arcadeStick']}
  for(const [name,nodes] of Object.entries(models)){
     const bytes=readFileSync('public/models/'+name+'.glb')
